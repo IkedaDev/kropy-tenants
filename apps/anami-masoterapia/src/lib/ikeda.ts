@@ -261,7 +261,7 @@ function formatClpPrice(amount: number, currency = "CLP"): string {
 }
 
 const EXCLUDED_CATEGORY_IDS = new Set<string>([
-  "6547f994-bf95-41cc-98ff-67d7d48f947e", // Hotel
+  "d7516a00-f2ea-4eb6-813a-157411dd2ad3", // Hotel
 ]);
 
 /**
