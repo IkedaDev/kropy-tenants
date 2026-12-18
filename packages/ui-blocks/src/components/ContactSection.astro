@@ -1,0 +1,163 @@
+---
+import { sanitizeSafeUrl } from '@kropy/astro-kit';
+
+export interface ContactLink {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  schedule?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  socialLinks?: ContactLink[];
+  allowHttpUrls?: boolean;
+}
+
+const {
+  id = 'contacto',
+  eyebrow,
+  title = 'Contacto',
+  subtitle,
+  email,
+  phone,
+  address,
+  schedule,
+  ctaLabel,
+  ctaHref,
+  socialLinks = [],
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeCtaHref = sanitizeSafeUrl(ctaHref, { allowHttp: allowHttpUrls });
+const safeEmailHref = email ? sanitizeSafeUrl(`mailto:${email.trim()}`) : null;
+const safePhoneHref = phone ? sanitizeSafeUrl(`tel:${phone.replace(/\s+/g, '')}`) : null;
+const validSocialLinks = socialLinks
+  .map((link) => ({
+    label: link.label,
+    href: sanitizeSafeUrl(link.href, { allowHttp: allowHttpUrls }),
+  }))
+  .filter((link): link is { label: string; href: string } => Boolean(link.href));
+---
+
+<section id={id} class="kropy-section" aria-labelledby={`${id}-heading`}>
+  <div class="kropy-container">
+    <div class="kropy-contact__card">
+      <div class="kropy-contact__intro">
+        {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+        <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+        {subtitle && <p class="kropy-section__subtitle">{subtitle}</p>}
+        {ctaLabel && safeCtaHref && (
+          <div class="kropy-contact__cta">
+            <a
+              class="kropy-btn kropy-btn--primary"
+              href={safeCtaHref}
+              rel={safeCtaHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+            >
+              {ctaLabel}
+            </a>
+          </div>
+        )}
+      </div>
+
+      <dl class="kropy-contact__details">
+        {email && safeEmailHref && (
+          <div class="kropy-contact__row">
+            <dt>Correo</dt>
+            <dd><a href={safeEmailHref}>{email}</a></dd>
+          </div>
+        )}
+        {phone && safePhoneHref && (
+          <div class="kropy-contact__row">
+            <dt>Teléfono</dt>
+            <dd><a href={safePhoneHref}>{phone}</a></dd>
+          </div>
+        )}
+        {address && (
+          <div class="kropy-contact__row">
+            <dt>Dirección</dt>
+            <dd>{address}</dd>
+          </div>
+        )}
+        {schedule && (
+          <div class="kropy-contact__row">
+            <dt>Horario</dt>
+            <dd>{schedule}</dd>
+          </div>
+        )}
+        {validSocialLinks.length > 0 && (
+          <div class="kropy-contact__row">
+            <dt>Redes</dt>
+            <dd class="kropy-contact__socials">
+              {validSocialLinks.map((link) => (
+                <a href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
+              ))}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .kropy-contact__card {
+    display: grid;
+    gap: 2rem;
+    padding: clamp(1.75rem, 5vw, 3rem);
+    background-color: var(--kropy-color-surface);
+    border: 1px solid var(--kropy-color-border);
+    border-radius: var(--kropy-radius-lg);
+  }
+
+  @media (min-width: 52rem) {
+    .kropy-contact__card {
+      grid-template-columns: 1.1fr 0.9fr;
+      align-items: start;
+    }
+  }
+
+  .kropy-contact__cta {
+    margin-top: 1.5rem;
+  }
+
+  .kropy-contact__details {
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .kropy-contact__row {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .kropy-contact__row dt {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .kropy-contact__row dd {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--kropy-color-text);
+  }
+
+  .kropy-contact__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+</style>

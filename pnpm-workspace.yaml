@@ -1,0 +1,23 @@
+packages:
+  - 'packages/*'
+  - 'templates/*'
+  - 'templates/*/*'
+  - 'apps/*'
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+catalog:
+  '@ikedadev/sdk': 0.1.2
+  astro: ^7.5.2
+  '@astrojs/sitemap': ^3.7.8
+  '@astrojs/check': ^0.9.12
+  wrangler: ^4.176.0
+  vitest: ^5.1.2
+  typescript: ^5.9.3
+
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-utils@0.67.0'
+  - miniflare@5.20261216.0
+  - wrangler@4.176.0

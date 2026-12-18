@@ -1,0 +1,129 @@
+---
+import { sanitizeSafeUrl } from '@kropy/astro-kit';
+
+export interface NavLinkItem {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  brandName: string;
+  brandHref?: string;
+  navItems: NavLinkItem[];
+  cvUrl?: string | null;
+  cvLabel?: string;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  brandName,
+  brandHref = '/',
+  navItems,
+  cvUrl,
+  cvLabel = 'Descargar CV',
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeCvUrl = sanitizeSafeUrl(cvUrl, { allowHttp: allowHttpUrls, allowRelative: false });
+const visibleLinks = navItems
+  .map((item) => ({
+    label: item.label,
+    href: sanitizeSafeUrl(item.href, { allowHttp: allowHttpUrls, allowRelative: true }),
+  }))
+  .filter((item): item is NavLinkItem => Boolean(item.href));
+---
+
+<header class="kropy-pheader">
+  <div class="kropy-container kropy-pheader__inner">
+    <a class="kropy-pheader__brand" href={brandHref}>{brandName}</a>
+
+    {(visibleLinks.length > 0 || safeCvUrl) && (
+      <div class="kropy-pheader__right">
+        {visibleLinks.length > 0 && (
+          <nav class="kropy-pheader__nav" aria-label="Navegación principal">
+            <ul class="kropy-pheader__list">
+              {visibleLinks.map((item) => (
+                <li>
+                  <a class="kropy-pheader__link" href={item.href}>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        {safeCvUrl && (
+          <a
+            class="kropy-btn kropy-btn--secondary kropy-pheader__cv"
+            href={safeCvUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {cvLabel}
+          </a>
+        )}
+      </div>
+    )}
+  </div>
+</header>
+
+<style>
+  .kropy-pheader {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background-color: var(--kropy-color-bg);
+    border-bottom: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-pheader__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-block: 0.95rem;
+  }
+
+  .kropy-pheader__brand {
+    font-family: var(--kropy-font-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--kropy-color-text);
+    text-decoration: none;
+  }
+
+  .kropy-pheader__right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .kropy-pheader__list {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 0.5rem 1.125rem;
+  }
+
+  .kropy-pheader__link {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--kropy-color-text-muted);
+    text-decoration: none;
+  }
+
+  .kropy-pheader__link:hover {
+    color: var(--kropy-color-primary);
+  }
+
+  .kropy-pheader__cv {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.85rem;
+  }
+</style>

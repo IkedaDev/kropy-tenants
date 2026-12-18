@@ -1,0 +1,88 @@
+---
+import { buildSeoMeta, type GalleryDetail } from '@kropy/astro-kit';
+import { BaseLayout, GalleryGrid, NotFoundView } from '@kropy/ui-blocks';
+import SiteFooter from '../../components/SiteFooter.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { loadGalleryBySlug, loadSiteBundle } from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const bundle = await loadSiteBundle();
+  if (bundle.siteStatus.suspended || bundle.galleries.length === 0) {
+    return [];
+  }
+
+  return [
+    { params: { slug: undefined } },
+    ...bundle.galleries.map((gallery) => ({
+      params: { slug: gallery.slug },
+    })),
+  ];
+}
+
+const slugParam = Astro.params.slug;
+const isIndexRoute = !slugParam;
+
+const [bundle, gallery] = await Promise.all([
+  loadSiteBundle(),
+  isIndexRoute ? Promise.resolve(null) : loadGalleryBySlug(slugParam),
+]);
+
+const { context, siteStatus, siteName, galleries, navItems } = bundle;
+const resolvedGallery: GalleryDetail | null = siteStatus.suspended ? null : gallery;
+
+const seo = isIndexRoute
+  ? buildSeoMeta({
+      title: 'Galería',
+      siteName,
+      description: `Galería de imágenes de ${siteName}.`,
+      canonicalUrl: context.siteUrl ? `${context.siteUrl.replace(/\/$/, '')}/galeria/` : undefined,
+      noindex: siteStatus.suspended || galleries.length === 0,
+      allowHttpUrls: context.allowHttpUrls,
+    })
+  : buildSeoMeta({
+      title: resolvedGallery?.title || 'Galería no encontrada',
+      siteName,
+      description: resolvedGallery?.description || `Galería de ${siteName}.`,
+      canonicalUrl:
+        context.siteUrl && resolvedGallery
+          ? `${context.siteUrl.replace(/\/$/, '')}/galeria/${encodeURIComponent(resolvedGallery.slug)}/`
+          : undefined,
+      ogImage: resolvedGallery?.cover_image_url || undefined,
+      noindex: siteStatus.suspended || !resolvedGallery,
+      allowHttpUrls: context.allowHttpUrls,
+    });
+---
+
+<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+  <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
+
+  {
+    isIndexRoute ? (
+      <GalleryGrid
+        eyebrow="Portafolio"
+        title="Galería"
+        galleries={galleries}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    ) : resolvedGallery ? (
+      <GalleryGrid
+        eyebrow="Galería"
+        title={resolvedGallery.title}
+        subtitle={resolvedGallery.description}
+        galleries={[resolvedGallery]}
+        viewAllHref="/galeria"
+        viewAllLabel="← Ver todas las galerías"
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    ) : (
+      <NotFoundView
+        title="Galería no encontrada"
+        description="La galería que buscas no existe o fue retirada."
+        homeHref="/galeria"
+        homeLabel="Volver a la galería"
+      />
+    )
+  }
+
+  <SiteFooter slot="footer" siteName={siteName} />
+</BaseLayout>

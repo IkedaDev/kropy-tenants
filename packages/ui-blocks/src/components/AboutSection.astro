@@ -1,0 +1,118 @@
+---
+import { normalizeHtmlContent, sanitizeSafeUrl } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title: string;
+  body?: string | null;
+  bodyHtml?: string | null;
+  highlights?: string[];
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  id = 'nosotros',
+  eyebrow,
+  title,
+  body,
+  bodyHtml,
+  highlights = [],
+  imageUrl,
+  imageAlt,
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeHtml = normalizeHtmlContent(bodyHtml);
+const safeImageUrl = sanitizeSafeUrl(imageUrl, { allowHttp: allowHttpUrls });
+---
+
+<section id={id} class="kropy-section" aria-labelledby={`${id}-heading`}>
+  <div class:list={['kropy-container', 'kropy-about', { 'kropy-about--split': Boolean(safeImageUrl) }]}>
+    <div class="kropy-about__content">
+      {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+      <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+      {safeHtml ? (
+        <div class="kropy-about__body" set:html={safeHtml} />
+      ) : (
+        body && <p class="kropy-about__body">{body}</p>
+      )}
+      {highlights.length > 0 && (
+        <ul class="kropy-about__highlights">
+          {highlights.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    {safeImageUrl && (
+      <div class="kropy-about__media">
+        <img
+          src={safeImageUrl}
+          alt={imageAlt || title}
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          class="kropy-about__image"
+        />
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .kropy-about {
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 3rem);
+    align-items: center;
+  }
+
+  @media (min-width: 52rem) {
+    .kropy-about--split {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .kropy-about__body {
+    color: var(--kropy-color-text-muted);
+    font-size: 1.05rem;
+    margin: 0 0 1.25rem;
+  }
+
+  .kropy-about__highlights {
+    list-style: none;
+    padding: 0;
+    margin: 1.25rem 0 0;
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .kropy-about__highlights li {
+    position: relative;
+    padding-left: 1.375rem;
+    color: var(--kropy-color-text);
+  }
+
+  .kropy-about__highlights li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--kropy-color-primary);
+    font-weight: 700;
+  }
+
+  .kropy-about__media {
+    border-radius: var(--kropy-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-about__image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+</style>

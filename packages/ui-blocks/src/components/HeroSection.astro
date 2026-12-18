@@ -1,0 +1,122 @@
+---
+import { sanitizeSafeUrl } from '@kropy/astro-kit';
+
+export interface Props {
+  eyebrow?: string | null;
+  title: string;
+  subtitle?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  secondaryCtaLabel?: string | null;
+  secondaryCtaHref?: string | null;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  eyebrow,
+  title,
+  subtitle,
+  ctaLabel,
+  ctaHref,
+  secondaryCtaLabel,
+  secondaryCtaHref,
+  imageUrl,
+  imageAlt,
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeCtaHref = sanitizeSafeUrl(ctaHref, { allowHttp: allowHttpUrls });
+const safeSecondaryHref = sanitizeSafeUrl(secondaryCtaHref, { allowHttp: allowHttpUrls });
+const safeImageUrl = sanitizeSafeUrl(imageUrl, { allowHttp: allowHttpUrls });
+---
+
+<section class="kropy-hero" aria-labelledby="hero-heading">
+  <div class:list={['kropy-container', 'kropy-hero__grid', { 'kropy-hero__grid--split': Boolean(safeImageUrl) }]}>
+    <div class="kropy-hero__content">
+      {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+      <h1 id="hero-heading" class="kropy-hero__title">{title}</h1>
+      {subtitle && <p class="kropy-hero__subtitle">{subtitle}</p>}
+      {(ctaLabel && safeCtaHref) || (secondaryCtaLabel && safeSecondaryHref) ? (
+        <div class="kropy-hero__actions">
+          {ctaLabel && safeCtaHref && (
+            <a class="kropy-btn kropy-btn--primary" href={safeCtaHref}>
+              {ctaLabel}
+            </a>
+          )}
+          {secondaryCtaLabel && safeSecondaryHref && (
+            <a class="kropy-btn kropy-btn--secondary" href={safeSecondaryHref}>
+              {secondaryCtaLabel}
+            </a>
+          )}
+        </div>
+      ) : null}
+    </div>
+
+    {safeImageUrl && (
+      <div class="kropy-hero__media">
+        <img
+          src={safeImageUrl}
+          alt={imageAlt || title}
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          class="kropy-hero__image"
+        />
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .kropy-hero {
+    padding-block: clamp(3.5rem, 8vw, 6.5rem);
+    background-color: var(--kropy-color-surface);
+    border-bottom: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-hero__grid {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    align-items: center;
+  }
+
+  @media (min-width: 52rem) {
+    .kropy-hero__grid--split {
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+  }
+
+  .kropy-hero__title {
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .kropy-hero__subtitle {
+    margin: 0 0 1.75rem;
+    font-size: clamp(1.05rem, 2vw, 1.2rem);
+    color: var(--kropy-color-text-muted);
+    max-width: 40rem;
+  }
+
+  .kropy-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .kropy-hero__media {
+    border-radius: var(--kropy-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--kropy-shadow-md);
+    border: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-hero__image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+</style>

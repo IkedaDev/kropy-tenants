@@ -1,0 +1,147 @@
+---
+import { formatMoney, sanitizeSafeUrl, type CatalogItemView } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  items: CatalogItemView[];
+  locale?: string;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  id = 'servicios',
+  eyebrow,
+  title = 'Servicios y Catálogo',
+  subtitle,
+  items,
+  locale = 'es-CL',
+  allowHttpUrls = false,
+} = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section id={id} class="kropy-section kropy-section--alt" aria-labelledby={`${id}-heading`}>
+      <div class="kropy-container">
+        <header class="kropy-section__header">
+          {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+          <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+          {subtitle && <p class="kropy-section__subtitle">{subtitle}</p>}
+        </header>
+
+        <div class="kropy-services__grid">
+          {items.map((item) => {
+            const safeImg = sanitizeSafeUrl(item.image_url, { allowHttp: allowHttpUrls });
+            const formattedPrice =
+              item.base_price > 0 ? formatMoney(item.base_price, item.currency, locale) : null;
+            return (
+              <article class="kropy-service-card">
+                {safeImg && (
+                  <div class="kropy-service-card__media">
+                    <img
+                      src={safeImg}
+                      alt={item.name}
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      class="kropy-service-card__image"
+                    />
+                  </div>
+                )}
+                <div class="kropy-service-card__body">
+                  <h3 class="kropy-service-card__title">{item.name}</h3>
+                  {item.description && <p class="kropy-service-card__desc">{item.description}</p>}
+                  {(formattedPrice || item.duration_minutes) && (
+                    <div class="kropy-service-card__meta">
+                      {formattedPrice && <span class="kropy-service-card__price">{formattedPrice}</span>}
+                      {item.duration_minutes && (
+                        <span class="kropy-service-card__duration">{item.duration_minutes} min</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .kropy-services__grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  }
+
+  .kropy-service-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--kropy-color-bg);
+    border: 1px solid var(--kropy-color-border);
+    border-radius: var(--kropy-radius-md);
+    overflow: hidden;
+    box-shadow: var(--kropy-shadow-sm);
+  }
+
+  .kropy-service-card__media {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--kropy-color-surface-alt);
+  }
+
+  .kropy-service-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .kropy-service-card__body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.5rem;
+  }
+
+  .kropy-service-card__title {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .kropy-service-card__desc {
+    margin: 0;
+    color: var(--kropy-color-text-muted);
+    font-size: 0.95rem;
+    flex: 1;
+  }
+
+  .kropy-service-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.875rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-service-card__price {
+    font-weight: 700;
+    color: var(--kropy-color-primary);
+    font-size: 1.05rem;
+  }
+
+  .kropy-service-card__duration {
+    font-size: 0.85rem;
+    color: var(--kropy-color-text-muted);
+    background-color: var(--kropy-color-surface-alt);
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--kropy-radius-pill);
+  }
+</style>

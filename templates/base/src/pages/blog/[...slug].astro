@@ -1,0 +1,83 @@
+---
+import { buildSeoMeta, type BlogArticleDetail } from '@kropy/astro-kit';
+import { BaseLayout, BlogList, BlogPostView, NotFoundView } from '@kropy/ui-blocks';
+import SiteFooter from '../../components/SiteFooter.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { loadArticleBySlug, loadSiteBundle } from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const bundle = await loadSiteBundle();
+  if (bundle.siteStatus.suspended || bundle.articles.length === 0) {
+    return [];
+  }
+
+  return [
+    { params: { slug: undefined } },
+    ...bundle.articles.map((article) => ({
+      params: { slug: article.slug },
+    })),
+  ];
+}
+
+const slugParam = Astro.params.slug;
+const isIndexRoute = !slugParam;
+
+const [bundle, article] = await Promise.all([
+  loadSiteBundle(),
+  isIndexRoute ? Promise.resolve(null) : loadArticleBySlug(slugParam),
+]);
+
+const { context, siteStatus, siteName, articles, navItems } = bundle;
+const resolvedArticle: BlogArticleDetail | null = siteStatus.suspended ? null : article;
+
+const seo = isIndexRoute
+  ? buildSeoMeta({
+      title: 'Blog',
+      siteName,
+      description: `Artículos y novedades de ${siteName}.`,
+      canonicalUrl: context.siteUrl ? `${context.siteUrl.replace(/\/$/, '')}/blog/` : undefined,
+      noindex: siteStatus.suspended || articles.length === 0,
+      allowHttpUrls: context.allowHttpUrls,
+    })
+  : buildSeoMeta({
+      title: resolvedArticle?.seo.meta_title || resolvedArticle?.title || 'Artículo no encontrado',
+      siteName,
+      description: resolvedArticle?.seo.meta_description || resolvedArticle?.excerpt || undefined,
+      canonicalUrl:
+        resolvedArticle?.seo.canonical_url ||
+        (context.siteUrl && resolvedArticle
+          ? `${context.siteUrl.replace(/\/$/, '')}/blog/${encodeURIComponent(resolvedArticle.slug)}/`
+          : undefined),
+      ogImage: resolvedArticle?.seo.og_image_url || resolvedArticle?.cover_image_url || undefined,
+      ogType: resolvedArticle ? 'article' : 'website',
+      noindex: siteStatus.suspended || !resolvedArticle || resolvedArticle.seo.noindex,
+      allowHttpUrls: context.allowHttpUrls,
+    });
+---
+
+<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+  <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
+
+  {
+    isIndexRoute ? (
+      <BlogList
+        eyebrow="Editorial"
+        title="Blog"
+        subtitle={`Todas las publicaciones recientes de ${siteName}.`}
+        articles={articles}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    ) : resolvedArticle ? (
+      <BlogPostView article={resolvedArticle} allowHttpUrls={context.allowHttpUrls} />
+    ) : (
+      <NotFoundView
+        title="Artículo no encontrado"
+        description="El artículo que buscas no existe o fue retirado."
+        homeHref="/blog"
+        homeLabel="Volver al blog"
+      />
+    )
+  }
+
+  <SiteFooter slot="footer" siteName={siteName} />
+</BaseLayout>

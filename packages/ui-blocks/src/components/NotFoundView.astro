@@ -1,0 +1,57 @@
+---
+export interface Props {
+  title?: string;
+  description?: string;
+  homeHref?: string;
+  homeLabel?: string;
+}
+
+const {
+  title = 'Página no encontrada',
+  description = 'La ruta que buscas no existe o fue movida.',
+  homeHref = '/',
+  homeLabel = 'Volver al inicio',
+} = Astro.props;
+---
+
+<section class="kropy-not-found" aria-labelledby="not-found-title">
+  <div class="kropy-container kropy-not-found__inner">
+    <p class="kropy-not-found__code" aria-hidden="true">404</p>
+    <h1 id="not-found-title" class="kropy-not-found__title">{title}</h1>
+    <p class="kropy-not-found__desc">{description}</p>
+    <a class="kropy-btn kropy-btn--primary" href={homeHref}>{homeLabel}</a>
+  </div>
+</section>
+
+<style>
+  .kropy-not-found {
+    padding-block: clamp(4rem, 10vw, 7rem);
+    text-align: center;
+  }
+
+  .kropy-not-found__inner {
+    max-width: 34rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .kropy-not-found__code {
+    margin: 0;
+    font-size: clamp(3rem, 8vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--kropy-color-primary);
+  }
+
+  .kropy-not-found__title {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+  }
+
+  .kropy-not-found__desc {
+    margin: 0 0 1rem;
+    color: var(--kropy-color-text-muted);
+  }
+</style>

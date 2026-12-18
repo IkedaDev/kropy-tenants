@@ -1,0 +1,36 @@
+{
+  "name": "@kropy/ui-blocks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/tokens.css": "./src/styles/tokens.css",
+    "./layouts/BaseLayout.astro": "./src/layouts/BaseLayout.astro",
+    "./components/SeoHead.astro": "./src/components/SeoHead.astro",
+    "./components/ServiceUnavailable.astro": "./src/components/ServiceUnavailable.astro",
+    "./components/NotFoundView.astro": "./src/components/NotFoundView.astro",
+    "./components/HeroSection.astro": "./src/components/HeroSection.astro",
+    "./components/AboutSection.astro": "./src/components/AboutSection.astro",
+    "./components/ServicesGrid.astro": "./src/components/ServicesGrid.astro",
+    "./components/GalleryGrid.astro": "./src/components/GalleryGrid.astro",
+    "./components/BlogList.astro": "./src/components/BlogList.astro",
+    "./components/BlogPostView.astro": "./src/components/BlogPostView.astro",
+    "./components/ContactSection.astro": "./src/components/ContactSection.astro",
+    "./components/PortfolioHeader.astro": "./src/components/PortfolioHeader.astro",
+    "./components/ProjectsGrid.astro": "./src/components/ProjectsGrid.astro",
+    "./components/ExperienceTimeline.astro": "./src/components/ExperienceTimeline.astro",
+    "./components/SkillsSection.astro": "./src/components/SkillsSection.astro"
+  },
+  "peerDependencies": {
+    "astro": ">=5.0.0"
+  },
+  "dependencies": {
+    "@kropy/astro-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "astro": "catalog:",
+    "@astrojs/check": "catalog:",
+    "typescript": "catalog:"
+  }
+}

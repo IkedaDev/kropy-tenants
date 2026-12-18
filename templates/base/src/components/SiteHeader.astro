@@ -1,0 +1,76 @@
+---
+import type { SiteNavigationItem } from '../lib/ikeda';
+
+export interface Props {
+  siteName: string;
+  navItems: SiteNavigationItem[];
+}
+
+const { siteName, navItems } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="kropy-container site-header__inner">
+    <a class="site-header__brand" href="/">{siteName}</a>
+    {navItems.length > 1 && (
+      <nav class="site-header__nav" aria-label="Navegación principal">
+        <ul class="site-header__list">
+          {navItems.map((item) => (
+            <li>
+              <a class="site-header__link" href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background-color: var(--kropy-color-bg);
+    border-bottom: 1px solid var(--kropy-color-border);
+  }
+
+  .site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-block: 1rem;
+  }
+
+  .site-header__brand {
+    font-family: var(--kropy-font-heading);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--kropy-color-text);
+    text-decoration: none;
+  }
+
+  .site-header__list {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .site-header__link {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--kropy-color-text-muted);
+    text-decoration: none;
+  }
+
+  .site-header__link:hover {
+    color: var(--kropy-color-primary);
+  }
+</style>

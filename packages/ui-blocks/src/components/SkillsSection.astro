@@ -1,0 +1,86 @@
+---
+import type { PortfolioSkillGroup } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  groups: PortfolioSkillGroup[];
+}
+
+const {
+  id = 'habilidades',
+  eyebrow,
+  title = 'Habilidades',
+  subtitle,
+  groups,
+} = Astro.props;
+---
+
+{
+  groups.length > 0 && (
+    <section id={id} class="kropy-section" aria-labelledby={`${id}-heading`}>
+      <div class="kropy-container">
+        <header class="kropy-section__header">
+          {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+          <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+          {subtitle && <p class="kropy-section__subtitle">{subtitle}</p>}
+        </header>
+
+        <div class="kropy-skills__grid">
+          {groups.map((group) => (
+            <div class="kropy-skills__group">
+              <h3 class="kropy-skills__category">{group.category}</h3>
+              <ul class="kropy-skills__list">
+                {group.items.map((skill) => (
+                  <li class="kropy-skills__chip">{skill}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .kropy-skills__grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  }
+
+  .kropy-skills__group {
+    padding: 1.25rem;
+    border-radius: var(--kropy-radius-md);
+    border: 1px solid var(--kropy-color-border);
+    background-color: var(--kropy-color-surface);
+  }
+
+  .kropy-skills__category {
+    margin: 0 0 0.875rem;
+    font-size: 1rem;
+    color: var(--kropy-color-text);
+  }
+
+  .kropy-skills__list {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 0.45rem;
+  }
+
+  .kropy-skills__chip {
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--kropy-radius-pill);
+    background-color: var(--kropy-color-bg);
+    border: 1px solid var(--kropy-color-border);
+    color: var(--kropy-color-text);
+  }
+</style>

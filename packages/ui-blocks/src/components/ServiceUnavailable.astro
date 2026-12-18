@@ -1,0 +1,76 @@
+---
+import type { PublicSuspensionReason } from '@kropy/astro-kit';
+
+export interface Props {
+  reason?: PublicSuspensionReason;
+  siteName?: string;
+}
+
+const { reason = 'UNAVAILABLE', siteName } = Astro.props;
+const isMaintenance = reason === 'MAINTENANCE';
+
+const heading = isMaintenance ? 'Sitio en mantenimiento' : 'Sitio web fuera de servicio';
+const description = isMaintenance
+  ? 'Estamos realizando tareas de mantenimiento programado. Vuelve a intentarlo en unos minutos.'
+  : 'Este sitio web no se encuentra disponible temporalmente. Por favor, intenta nuevamente más tarde.';
+---
+
+<main class="kropy-unavailable" role="main" aria-labelledby="unavailable-title">
+  <div class="kropy-unavailable__card">
+    <span class="kropy-unavailable__badge" aria-hidden="true">
+      {isMaintenance ? 'Mantenimiento' : 'No disponible'}
+    </span>
+    <h1 id="unavailable-title" class="kropy-unavailable__title">{heading}</h1>
+    <p class="kropy-unavailable__desc">{description}</p>
+    {siteName && <p class="kropy-unavailable__brand">{siteName}</p>}
+  </div>
+</main>
+
+<style>
+  .kropy-unavailable {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 2rem var(--kropy-space-gutter);
+    background-color: var(--kropy-color-surface);
+  }
+
+  .kropy-unavailable__card {
+    width: 100%;
+    max-width: 32rem;
+    background-color: var(--kropy-color-bg);
+    border: 1px solid var(--kropy-color-border);
+    border-radius: var(--kropy-radius-lg);
+    padding: clamp(1.75rem, 5vw, 3rem);
+    text-align: center;
+    box-shadow: var(--kropy-shadow-md);
+  }
+
+  .kropy-unavailable__badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--kropy-radius-pill);
+    background-color: var(--kropy-color-surface-alt);
+    color: var(--kropy-color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  .kropy-unavailable__title {
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    margin-bottom: 0.75rem;
+  }
+
+  .kropy-unavailable__desc {
+    margin: 0;
+    color: var(--kropy-color-text-muted);
+    font-size: 1rem;
+  }
+
+  .kropy-unavailable__brand {
+    margin: 1.5rem 0 0;
+    font-size: 0.875rem;
+    color: var(--kropy-color-text-muted);
+  }
+</style>

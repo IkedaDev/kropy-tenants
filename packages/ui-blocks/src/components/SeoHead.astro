@@ -1,0 +1,35 @@
+---
+import { sanitizeSafeUrl, type SeoMeta } from '@kropy/astro-kit';
+
+export interface Props {
+  seo: SeoMeta;
+  faviconHref?: string;
+}
+
+const { seo, faviconHref = '/favicon.svg' } = Astro.props;
+const safeCanonical = sanitizeSafeUrl(seo.canonicalUrl, { allowRelative: false });
+const safeOgImage = sanitizeSafeUrl(seo.ogImage, { allowRelative: true });
+const jsonLdString = seo.jsonLd ? JSON.stringify(seo.jsonLd) : null;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{seo.title}</title>
+{seo.description && <meta name="description" content={seo.description} />}
+<meta name="robots" content={seo.robots} />
+<link rel="icon" type="image/svg+xml" href={faviconHref} />
+{safeCanonical && <link rel="canonical" href={safeCanonical} />}
+
+<meta property="og:title" content={seo.title} />
+{seo.description && <meta property="og:description" content={seo.description} />}
+<meta property="og:type" content={seo.ogType} />
+<meta property="og:locale" content={seo.locale} />
+{safeCanonical && <meta property="og:url" content={safeCanonical} />}
+{safeOgImage && <meta property="og:image" content={safeOgImage} />}
+
+<meta name="twitter:card" content={safeOgImage ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={seo.title} />
+{seo.description && <meta name="twitter:description" content={seo.description} />}
+{safeOgImage && <meta name="twitter:image" content={safeOgImage} />}
+
+{jsonLdString && <script type="application/ld+json" set:html={jsonLdString} />}

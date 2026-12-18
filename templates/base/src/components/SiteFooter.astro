@@ -1,0 +1,36 @@
+---
+export interface Props {
+  siteName: string;
+}
+
+const { siteName } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="kropy-container site-footer__inner">
+    <p class="site-footer__copy">© {year} {siteName}. Todos los derechos reservados.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--kropy-color-border);
+    background-color: var(--kropy-color-surface);
+    padding-block: 1.75rem;
+  }
+
+  .site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .site-footer__copy {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--kropy-color-text-muted);
+  }
+</style>

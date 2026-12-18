@@ -1,0 +1,171 @@
+---
+import { sanitizeSafeUrl, type BlogArticleSummary } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  articles: BlogArticleSummary[];
+  basePath?: string;
+  viewAllHref?: string | null;
+  viewAllLabel?: string;
+  locale?: string;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  id = 'blog',
+  eyebrow,
+  title = 'Blog',
+  subtitle,
+  articles,
+  basePath = '/blog',
+  viewAllHref,
+  viewAllLabel = 'Ver todos los artículos',
+  locale = 'es-CL',
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeViewAllHref = sanitizeSafeUrl(viewAllHref, { allowHttp: allowHttpUrls });
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+---
+
+{
+  articles.length > 0 && (
+    <section id={id} class="kropy-section kropy-section--alt" aria-labelledby={`${id}-heading`}>
+      <div class="kropy-container">
+        <header class="kropy-section__header">
+          {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+          <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+          {subtitle && <p class="kropy-section__subtitle">{subtitle}</p>}
+        </header>
+
+        <div class="kropy-blog__grid">
+          {articles.map((article) => {
+            const safeCover = sanitizeSafeUrl(article.cover_image_url, { allowHttp: allowHttpUrls });
+            const dateLabel = formatDate(article.published_at);
+            const href = `${basePath.replace(/\/$/, '')}/${encodeURIComponent(article.slug)}`;
+            return (
+              <article class="kropy-blog-card">
+                {safeCover && (
+                  <a href={href} class="kropy-blog-card__media" tabindex="-1" aria-hidden="true">
+                    <img
+                      src={safeCover}
+                      alt={article.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      class="kropy-blog-card__image"
+                    />
+                  </a>
+                )}
+                <div class="kropy-blog-card__body">
+                  <div class="kropy-blog-card__meta">
+                    {article.category_name && <span>{article.category_name}</span>}
+                    {dateLabel && <time datetime={article.published_at ?? undefined}>{dateLabel}</time>}
+                    <span>{article.reading_time_minutes} min lectura</span>
+                  </div>
+                  <h3 class="kropy-blog-card__title">
+                    <a href={href}>{article.title}</a>
+                  </h3>
+                  {article.excerpt && <p class="kropy-blog-card__excerpt">{article.excerpt}</p>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {safeViewAllHref && (
+          <div class="kropy-blog__footer">
+            <a class="kropy-btn kropy-btn--secondary" href={safeViewAllHref}>
+              {viewAllLabel}
+            </a>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .kropy-blog__grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+
+  .kropy-blog-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--kropy-color-bg);
+    border: 1px solid var(--kropy-color-border);
+    border-radius: var(--kropy-radius-md);
+    overflow: hidden;
+    box-shadow: var(--kropy-shadow-sm);
+  }
+
+  .kropy-blog-card__media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--kropy-color-surface-alt);
+  }
+
+  .kropy-blog-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .kropy-blog-card__body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+  }
+
+  .kropy-blog-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.875rem;
+    font-size: 0.8125rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .kropy-blog-card__title {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .kropy-blog-card__title a {
+    color: var(--kropy-color-text);
+    text-decoration: none;
+  }
+
+  .kropy-blog-card__title a:hover {
+    color: var(--kropy-color-primary);
+    text-decoration: underline;
+  }
+
+  .kropy-blog-card__excerpt {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .kropy-blog__footer {
+    margin-top: 2rem;
+  }
+</style>

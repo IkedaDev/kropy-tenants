@@ -1,0 +1,177 @@
+---
+import { sanitizeSafeUrl, type PortfolioHero } from '@kropy/astro-kit';
+
+export interface Props {
+  hero: PortfolioHero;
+  allowHttpUrls?: boolean;
+}
+
+const { hero, allowHttpUrls = false } = Astro.props;
+
+const safeAvatar = sanitizeSafeUrl(hero.avatarUrl, {
+  allowHttp: allowHttpUrls,
+  allowRelative: true,
+});
+const safeCvUrl = sanitizeSafeUrl(hero.cvUrl, {
+  allowHttp: allowHttpUrls,
+  allowRelative: false,
+});
+const safeCtaHref = sanitizeSafeUrl(hero.primaryCtaHref, {
+  allowHttp: allowHttpUrls,
+  allowRelative: true,
+});
+---
+
+<section class="p-hero" aria-labelledby="portfolio-hero-name">
+  <div class:list={['kropy-container', 'p-hero__inner', { 'p-hero__inner--with-avatar': Boolean(safeAvatar) }]}>
+    <div class="p-hero__content">
+      {hero.availableForWork && hero.availabilityLabel && (
+        <div class="p-hero__badge">
+          <span class="p-hero__dot" aria-hidden="true" />
+          <span>{hero.availabilityLabel}</span>
+        </div>
+      )}
+
+      <h1 id="portfolio-hero-name" class="p-hero__name">{hero.name}</h1>
+      {hero.role && <p class="p-hero__role">{hero.role}</p>}
+      {hero.headline && <p class="p-hero__headline">{hero.headline}</p>}
+      {hero.summary && <p class="p-hero__summary">{hero.summary}</p>}
+      {hero.location && <p class="p-hero__location">{hero.location}</p>}
+
+      {((hero.primaryCtaLabel && safeCtaHref) || safeCvUrl) && (
+        <div class="p-hero__actions">
+          {hero.primaryCtaLabel && safeCtaHref && (
+            <a
+              class="kropy-btn kropy-btn--primary"
+              href={safeCtaHref}
+              target={safeCtaHref.startsWith('http') ? '_blank' : undefined}
+              rel={safeCtaHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+            >
+              {hero.primaryCtaLabel}
+            </a>
+          )}
+          {safeCvUrl && (
+            <a
+              class="kropy-btn kropy-btn--secondary"
+              href={safeCvUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Descargar CV
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+
+    {safeAvatar && (
+      <div class="p-hero__avatar-wrap">
+        <img
+          src={safeAvatar}
+          alt={hero.name}
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          class="p-hero__avatar"
+        />
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .p-hero {
+    padding-block: clamp(3.25rem, 8vw, 6rem);
+    border-bottom: 1px solid var(--kropy-color-border);
+  }
+
+  .p-hero__inner {
+    display: grid;
+    gap: clamp(1.75rem, 5vw, 3rem);
+    align-items: center;
+  }
+
+  @media (min-width: 48rem) {
+    .p-hero__inner--with-avatar {
+      grid-template-columns: 1fr auto;
+    }
+  }
+
+  .p-hero__content {
+    max-width: 44rem;
+  }
+
+  .p-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--kropy-radius-pill);
+    border: 1px solid var(--kropy-color-border);
+    background-color: var(--kropy-color-surface);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--kropy-color-text);
+    margin-bottom: 1.25rem;
+  }
+
+  .p-hero__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--kropy-color-accent);
+  }
+
+  .p-hero__name {
+    font-size: clamp(2.15rem, 5.5vw, 3.35rem);
+    letter-spacing: -0.025em;
+    margin: 0 0 0.4rem;
+  }
+
+  .p-hero__role {
+    margin: 0 0 1.15rem;
+    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+    font-weight: 600;
+    color: var(--kropy-color-primary);
+  }
+
+  .p-hero__headline {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+    color: var(--kropy-color-text);
+    font-weight: 500;
+  }
+
+  .p-hero__summary {
+    margin: 0 0 0.85rem;
+    font-size: 1rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .p-hero__location {
+    margin: 0 0 1.75rem;
+    font-size: 0.9rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .p-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .p-hero__avatar-wrap {
+    width: clamp(8rem, 20vw, 12.5rem);
+    aspect-ratio: 1 / 1;
+    border-radius: var(--kropy-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--kropy-color-border);
+    box-shadow: var(--kropy-shadow-sm);
+  }
+
+  .p-hero__avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

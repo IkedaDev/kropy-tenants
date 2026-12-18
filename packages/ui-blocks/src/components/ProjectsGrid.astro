@@ -1,0 +1,217 @@
+---
+import { sanitizeSafeUrl, type PortfolioProjectItem } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  items: PortfolioProjectItem[];
+  allowHttpUrls?: boolean;
+}
+
+const {
+  id = 'proyectos',
+  eyebrow,
+  title = 'Proyectos',
+  subtitle,
+  items,
+  allowHttpUrls = false,
+} = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section id={id} class="kropy-section" aria-labelledby={`${id}-heading`}>
+      <div class="kropy-container">
+        <header class="kropy-section__header">
+          {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+          <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+          {subtitle && <p class="kropy-section__subtitle">{subtitle}</p>}
+        </header>
+
+        <div class="kropy-projects__grid">
+          {items.map((project) => {
+            const safeImage = sanitizeSafeUrl(project.imageUrl, {
+              allowHttp: allowHttpUrls,
+              allowRelative: true,
+            });
+            const safeDemo = sanitizeSafeUrl(project.demoUrl, {
+              allowHttp: allowHttpUrls,
+              allowRelative: false,
+            });
+            const safeRepo = sanitizeSafeUrl(project.repoUrl, {
+              allowHttp: allowHttpUrls,
+              allowRelative: false,
+            });
+
+            return (
+              <article
+                class:list={[
+                  'kropy-project-card',
+                  { 'kropy-project-card--featured': project.featured },
+                ]}
+              >
+                {safeImage && (
+                  <div class="kropy-project-card__media">
+                    <img
+                      src={safeImage}
+                      alt={project.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      class="kropy-project-card__image"
+                    />
+                  </div>
+                )}
+
+                <div class="kropy-project-card__body">
+                  {(project.role || project.period) && (
+                    <div class="kropy-project-card__meta">
+                      {project.role && <span>{project.role}</span>}
+                      {project.period && <span>{project.period}</span>}
+                    </div>
+                  )}
+
+                  <h3 class="kropy-project-card__title">{project.title}</h3>
+                  {project.summary && (
+                    <p class="kropy-project-card__summary">{project.summary}</p>
+                  )}
+
+                  {project.tags.length > 0 && (
+                    <ul class="kropy-project-card__tags" aria-label="Tecnologías">
+                      {project.tags.map((tag) => (
+                        <li class="kropy-project-card__tag">{tag}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {(safeDemo || safeRepo) && (
+                    <div class="kropy-project-card__actions">
+                      {safeDemo && (
+                        <a
+                          class="kropy-btn kropy-btn--primary kropy-project-card__btn"
+                          href={safeDemo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Ver demo
+                        </a>
+                      )}
+                      {safeRepo && (
+                        <a
+                          class="kropy-btn kropy-btn--secondary kropy-project-card__btn"
+                          href={safeRepo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Repositorio
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .kropy-projects__grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+
+  .kropy-project-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--kropy-color-bg);
+    border: 1px solid var(--kropy-color-border);
+    border-radius: var(--kropy-radius-md);
+    overflow: hidden;
+    box-shadow: var(--kropy-shadow-sm);
+  }
+
+  .kropy-project-card--featured {
+    border-color: var(--kropy-color-primary);
+  }
+
+  .kropy-project-card__media {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--kropy-color-surface-alt);
+    border-bottom: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-project-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .kropy-project-card__body {
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    flex: 1;
+  }
+
+  .kropy-project-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .kropy-project-card__title {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .kropy-project-card__summary {
+    margin: 0;
+    color: var(--kropy-color-text-muted);
+    font-size: 0.95rem;
+    flex: 1;
+  }
+
+  .kropy-project-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    gap: 0.4rem;
+  }
+
+  .kropy-project-card__tag {
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--kropy-radius-pill);
+    background-color: var(--kropy-color-surface-alt);
+    color: var(--kropy-color-text-muted);
+  }
+
+  .kropy-project-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-top: 0.75rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-project-card__btn {
+    padding: 0.5rem 0.95rem;
+    font-size: 0.85rem;
+  }
+</style>

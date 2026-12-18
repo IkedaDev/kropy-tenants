@@ -1,0 +1,71 @@
+---
+import type { PortfolioNavItem } from '../lib/ikeda';
+
+export interface Props {
+  siteName: string;
+  navItems: PortfolioNavItem[];
+}
+
+const { siteName, navItems } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="p-footer">
+  <div class="kropy-container p-footer__inner">
+    <p class="p-footer__copy">© {year} {siteName}.</p>
+    {navItems.length > 0 && (
+      <nav aria-label="Navegación de pie de página">
+        <ul class="p-footer__links">
+          {navItems.map((item) => (
+            <li>
+              <a class="p-footer__link" href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</footer>
+
+<style>
+  .p-footer {
+    border-top: 1px solid var(--kropy-color-border);
+    background-color: var(--kropy-color-surface);
+    padding-block: 1.75rem;
+  }
+
+  .p-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .p-footer__copy {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .p-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 0.5rem 1.125rem;
+  }
+
+  .p-footer__link {
+    font-size: 0.875rem;
+    color: var(--kropy-color-text-muted);
+    text-decoration: none;
+  }
+
+  .p-footer__link:hover {
+    color: var(--kropy-color-primary);
+  }
+</style>

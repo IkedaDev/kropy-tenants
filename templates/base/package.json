@@ -1,0 +1,26 @@
+{
+  "name": "@kropy/site-base",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "deploy:dry-run": "wrangler deploy --config wrangler.jsonc --dry-run"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "catalog:",
+    "@ikedadev/sdk": "catalog:",
+    "@kropy/astro-kit": "workspace:*",
+    "@kropy/ui-blocks": "workspace:*",
+    "astro": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "catalog:",
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

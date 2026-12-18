@@ -1,0 +1,132 @@
+---
+import type { PortfolioExperienceItem, PortfolioExperienceType } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  eyebrow?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  items: PortfolioExperienceItem[];
+}
+
+const {
+  id = 'experiencia',
+  eyebrow,
+  title = 'Experiencia y Formación',
+  subtitle,
+  items,
+} = Astro.props;
+
+const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
+  work: 'Experiencia',
+  education: 'Formación',
+  certification: 'Certificación',
+};
+---
+
+{
+  items.length > 0 && (
+    <section id={id} class="kropy-section kropy-section--alt" aria-labelledby={`${id}-heading`}>
+      <div class="kropy-container">
+        <header class="kropy-section__header">
+          {eyebrow && <span class="kropy-section__eyebrow">{eyebrow}</span>}
+          <h2 id={`${id}-heading`} class="kropy-section__title">{title}</h2>
+          {subtitle && <p class="kropy-section__subtitle">{subtitle}</p>}
+        </header>
+
+        <ol class="kropy-timeline">
+          {items.map((entry) => (
+            <li class="kropy-timeline__item">
+              <div class="kropy-timeline__marker" aria-hidden="true" />
+              <div class="kropy-timeline__content">
+                <div class="kropy-timeline__top">
+                  <span class="kropy-timeline__badge">{TYPE_LABELS[entry.type]}</span>
+                  {entry.period && <span class="kropy-timeline__period">{entry.period}</span>}
+                </div>
+                <h3 class="kropy-timeline__role">{entry.role}</h3>
+                <p class="kropy-timeline__org">
+                  {entry.organization}
+                  {entry.location ? ` · ${entry.location}` : ''}
+                </p>
+                {entry.summary && <p class="kropy-timeline__summary">{entry.summary}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .kropy-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.5rem;
+    max-width: 48rem;
+  }
+
+  .kropy-timeline__item {
+    position: relative;
+    padding-left: 1.75rem;
+    border-left: 2px solid var(--kropy-color-border);
+  }
+
+  .kropy-timeline__marker {
+    position: absolute;
+    left: -0.4rem;
+    top: 0.35rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background-color: var(--kropy-color-primary);
+  }
+
+  .kropy-timeline__content {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .kropy-timeline__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+  }
+
+  .kropy-timeline__badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.55rem;
+    border-radius: var(--kropy-radius-pill);
+    background-color: var(--kropy-color-surface-alt);
+    color: var(--kropy-color-primary);
+  }
+
+  .kropy-timeline__period {
+    font-size: 0.85rem;
+    color: var(--kropy-color-text-muted);
+  }
+
+  .kropy-timeline__role {
+    margin: 0.15rem 0 0;
+    font-size: 1.125rem;
+  }
+
+  .kropy-timeline__org {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--kropy-color-text);
+  }
+
+  .kropy-timeline__summary {
+    margin: 0.35rem 0 0;
+    color: var(--kropy-color-text-muted);
+    font-size: 0.95rem;
+  }
+</style>

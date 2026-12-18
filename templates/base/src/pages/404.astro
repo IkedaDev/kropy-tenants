@@ -1,0 +1,23 @@
+---
+import { buildSeoMeta } from '@kropy/astro-kit';
+import { BaseLayout, NotFoundView } from '@kropy/ui-blocks';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { loadSiteBundle } from '../lib/ikeda';
+
+const { context, siteStatus, siteName, navItems } = await loadSiteBundle();
+
+const seo = buildSeoMeta({
+  title: 'Página no encontrada',
+  siteName,
+  description: 'La ruta solicitada no existe.',
+  noindex: true,
+  allowHttpUrls: context.allowHttpUrls,
+});
+---
+
+<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+  <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
+  <NotFoundView />
+  <SiteFooter slot="footer" siteName={siteName} />
+</BaseLayout>

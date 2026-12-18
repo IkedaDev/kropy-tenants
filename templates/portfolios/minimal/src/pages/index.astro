@@ -1,0 +1,144 @@
+---
+import { buildSeoMeta } from '@kropy/astro-kit';
+import {
+  AboutSection,
+  BaseLayout,
+  BlogList,
+  ContactSection,
+  ExperienceTimeline,
+  GalleryGrid,
+  PortfolioHeader,
+  ProjectsGrid,
+  SkillsSection,
+} from '@kropy/ui-blocks';
+import PortfolioFooter from '../components/PortfolioFooter.astro';
+import PortfolioHero from '../components/PortfolioHero.astro';
+import { loadPortfolioBundle } from '../lib/ikeda';
+
+const {
+  context,
+  siteStatus,
+  siteName,
+  portfolio,
+  articles,
+  blogStatus,
+  galleries,
+  galleryStatus,
+  navItems,
+} = await loadPortfolioBundle();
+
+const seo = buildSeoMeta({
+  title: portfolio.hero?.role ? `${siteName} — ${portfolio.hero.role}` : siteName,
+  description:
+    portfolio.hero?.summary || portfolio.hero?.headline || `Portafolio profesional de ${siteName}.`,
+  canonicalUrl: context.siteUrl,
+  ogImage: portfolio.hero?.avatarUrl,
+  noindex: siteStatus.suspended,
+  allowHttpUrls: context.allowHttpUrls,
+});
+
+const contactSocialLinks = [
+  ...(portfolio.about?.socialLinks.map((s) => ({ label: s.label, href: s.url })) ?? []),
+  ...(portfolio.contact?.linkedinUrl
+    ? [{ label: 'LinkedIn', href: portfolio.contact.linkedinUrl }]
+    : []),
+  ...(portfolio.contact?.githubUrl
+    ? [{ label: 'GitHub', href: portfolio.contact.githubUrl }]
+    : []),
+  ...(portfolio.contact?.whatsappUrl
+    ? [{ label: 'WhatsApp', href: portfolio.contact.whatsappUrl }]
+    : []),
+].filter((item, idx, arr) => arr.findIndex((other) => other.href === item.href) === idx);
+
+const previewGalleries = galleryStatus === 'ENABLED' ? galleries.slice(0, 2) : [];
+const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
+---
+
+<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+  <PortfolioHeader
+    slot="header"
+    brandName={siteName}
+    navItems={navItems}
+    cvUrl={portfolio.hero?.cvUrl}
+    allowHttpUrls={context.allowHttpUrls}
+  />
+
+  {portfolio.hero && (
+    <PortfolioHero hero={portfolio.hero} allowHttpUrls={context.allowHttpUrls} />
+  )}
+
+  {portfolio.about && (
+    <AboutSection
+      id="sobre-mi"
+      title={portfolio.about.title}
+      bodyHtml={portfolio.about.bodyHtml}
+      highlights={portfolio.about.highlights}
+      allowHttpUrls={context.allowHttpUrls}
+    />
+  )}
+
+  {portfolio.projects && (
+    <ProjectsGrid
+      id="proyectos"
+      title={portfolio.projects.title}
+      subtitle={portfolio.projects.subtitle}
+      items={portfolio.projects.items}
+      allowHttpUrls={context.allowHttpUrls}
+    />
+  )}
+
+  {portfolio.experience && (
+    <ExperienceTimeline
+      id="experiencia"
+      title={portfolio.experience.title}
+      items={portfolio.experience.items}
+    />
+  )}
+
+  {portfolio.skills && (
+    <SkillsSection
+      id="habilidades"
+      title={portfolio.skills.title}
+      groups={portfolio.skills.groups}
+    />
+  )}
+
+  {previewGalleries.length > 0 && (
+    <GalleryGrid
+      id="galeria"
+      eyebrow="Galería"
+      title="Muestra Visual"
+      galleries={previewGalleries}
+      viewAllHref="/galeria"
+      allowHttpUrls={context.allowHttpUrls}
+    />
+  )}
+
+  {latestArticles.length > 0 && (
+    <BlogList
+      id="blog"
+      eyebrow="Artículos"
+      title="Blog"
+      articles={latestArticles}
+      viewAllHref={articles.length > 3 ? '/blog' : undefined}
+      allowHttpUrls={context.allowHttpUrls}
+    />
+  )}
+
+  {portfolio.contact && (
+    <ContactSection
+      id="contacto"
+      title={portfolio.contact.title}
+      subtitle={portfolio.contact.subtitle}
+      email={portfolio.contact.email}
+      phone={portfolio.contact.phone}
+      address={portfolio.contact.location}
+      ctaLabel={portfolio.contact.email ? 'Enviar correo' : portfolio.contact.whatsappUrl ? 'Escribir por WhatsApp' : null}
+      ctaHref={portfolio.contact.email ? `mailto:${portfolio.contact.email}` : portfolio.contact.whatsappUrl}
+      socialLinks={contactSocialLinks}
+      allowHttpUrls={context.allowHttpUrls}
+    />
+  )}
+
+  <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
+</BaseLayout>

@@ -1,0 +1,69 @@
+---
+import '../styles/tokens.css';
+import type { SeoMeta, SiteStatus, SiteTheme } from '@kropy/astro-kit';
+import SeoHead from '../components/SeoHead.astro';
+import ServiceUnavailable from '../components/ServiceUnavailable.astro';
+
+export interface Props {
+  siteStatus: SiteStatus;
+  seo: SeoMeta;
+  theme?: SiteTheme;
+  lang?: string;
+  siteName?: string;
+  faviconHref?: string;
+}
+
+const {
+  siteStatus,
+  seo,
+  theme = 'default',
+  lang = 'es',
+  siteName,
+  faviconHref = '/favicon.svg',
+} = Astro.props;
+
+const isSuspended = siteStatus?.suspended === true;
+const suspendedTitle =
+  siteStatus?.reason === 'MAINTENANCE'
+    ? 'Sitio en mantenimiento'
+    : 'Sitio web fuera de servicio';
+---
+
+<!doctype html>
+<html lang={lang} data-theme={theme}>
+  <head>
+    {
+      isSuspended ? (
+        <>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+          <title>{suspendedTitle}</title>
+        </>
+      ) : (
+        <SeoHead seo={seo} faviconHref={faviconHref} />
+      )
+    }
+  </head>
+  <body>
+    {
+      isSuspended ? (
+        <ServiceUnavailable reason={siteStatus.reason} siteName={siteName} />
+      ) : (
+        <>
+          <slot name="header" />
+          <main class="kropy-main" id="main-content">
+            <slot />
+          </main>
+          <slot name="footer" />
+        </>
+      )
+    }
+  </body>
+</html>
+
+<style>
+  .kropy-main {
+    flex: 1;
+  }
+</style>

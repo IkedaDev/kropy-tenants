@@ -1,0 +1,141 @@
+---
+import { buildSeoMeta } from '@kropy/astro-kit';
+import {
+  AboutSection,
+  BaseLayout,
+  BlogList,
+  ContactSection,
+  GalleryGrid,
+  HeroSection,
+  ServicesGrid,
+} from '@kropy/ui-blocks';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { loadSiteBundle } from '../lib/ikeda';
+
+const bundle = await loadSiteBundle();
+const { context, siteStatus, siteName, sections, catalog, articles, galleries, navItems } = bundle;
+
+const hero = sections.hero;
+const about = sections.about;
+const contact = sections.contact;
+
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+}
+
+const heroHeadline = asString(hero?.content.headline) ?? hero?.title ?? siteName;
+const heroSubtitle = asString(hero?.content.subtitle) ?? hero?.description ?? null;
+
+const seo = buildSeoMeta({
+  title: siteName,
+  description: heroSubtitle ?? 'Sitio web oficial.',
+  canonicalUrl: context.siteUrl,
+  ogImage: asString(hero?.content.image_url),
+  noindex: siteStatus.suspended,
+  allowHttpUrls: context.allowHttpUrls,
+});
+
+const latestArticles = articles.slice(0, 3);
+const previewGalleries = galleries.slice(0, 2);
+---
+
+<BaseLayout
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={context.theme}
+  siteName={siteName}
+>
+  <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
+
+  {
+    hero && (
+      <HeroSection
+        eyebrow={asString(hero.content.eyebrow)}
+        title={heroHeadline}
+        subtitle={heroSubtitle}
+        ctaLabel={asString(hero.content.cta_label)}
+        ctaHref={asString(hero.content.cta_href)}
+        secondaryCtaLabel={asString(hero.content.secondary_cta_label)}
+        secondaryCtaHref={asString(hero.content.secondary_cta_href)}
+        imageUrl={asString(hero.content.image_url)}
+        imageAlt={asString(hero.content.image_alt) ?? heroHeadline}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    )
+  }
+
+  {
+    about && (
+      <AboutSection
+        eyebrow={asString(about.content.eyebrow)}
+        title={about.title}
+        body={asString(about.content.body) ?? about.description}
+        bodyHtml={asString(about.content.body_html)}
+        highlights={asStringArray(about.content.highlights)}
+        imageUrl={asString(about.content.image_url)}
+        imageAlt={asString(about.content.image_alt) ?? about.title}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    )
+  }
+
+  {
+    catalog.length > 0 && (
+      <ServicesGrid
+        eyebrow="Catálogo"
+        title="Servicios y Productos"
+        items={catalog}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    )
+  }
+
+  {
+    previewGalleries.length > 0 && (
+      <GalleryGrid
+        eyebrow="Galería"
+        title="Nuestro Trabajo"
+        galleries={previewGalleries}
+        viewAllHref="/galeria"
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    )
+  }
+
+  {
+    latestArticles.length > 0 && (
+      <BlogList
+        eyebrow="Blog"
+        title="Últimos Artículos"
+        articles={latestArticles}
+        viewAllHref={articles.length > 3 ? '/blog' : undefined}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    )
+  }
+
+  {
+    contact && (
+      <ContactSection
+        eyebrow={asString(contact.content.eyebrow)}
+        title={contact.title}
+        subtitle={contact.description}
+        email={asString(contact.content.email)}
+        phone={asString(contact.content.phone)}
+        address={asString(contact.content.address)}
+        schedule={asString(contact.content.schedule)}
+        ctaLabel={asString(contact.content.cta_label)}
+        ctaHref={asString(contact.content.cta_href)}
+        allowHttpUrls={context.allowHttpUrls}
+      />
+    )
+  }
+
+  <SiteFooter slot="footer" siteName={siteName} />
+</BaseLayout>

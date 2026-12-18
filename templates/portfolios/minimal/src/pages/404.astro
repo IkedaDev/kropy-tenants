@@ -1,0 +1,28 @@
+---
+import { buildSeoMeta } from '@kropy/astro-kit';
+import { BaseLayout, NotFoundView, PortfolioHeader } from '@kropy/ui-blocks';
+import PortfolioFooter from '../components/PortfolioFooter.astro';
+import { loadPortfolioBundle } from '../lib/ikeda';
+
+const { context, siteStatus, siteName, portfolio, navItems } = await loadPortfolioBundle();
+
+const seo = buildSeoMeta({
+  title: 'Página no encontrada',
+  siteName,
+  description: 'La ruta solicitada no existe.',
+  noindex: true,
+  allowHttpUrls: context.allowHttpUrls,
+});
+---
+
+<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+  <PortfolioHeader
+    slot="header"
+    brandName={siteName}
+    navItems={navItems}
+    cvUrl={portfolio.hero?.cvUrl}
+    allowHttpUrls={context.allowHttpUrls}
+  />
+  <NotFoundView />
+  <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
+</BaseLayout>

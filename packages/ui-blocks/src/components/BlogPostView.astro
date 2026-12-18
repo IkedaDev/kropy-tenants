@@ -1,0 +1,163 @@
+---
+import { normalizeHtmlContent, sanitizeSafeUrl, type BlogArticleDetail } from '@kropy/astro-kit';
+
+export interface Props {
+  article: BlogArticleDetail;
+  backHref?: string;
+  backLabel?: string;
+  locale?: string;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  article,
+  backHref = '/blog',
+  backLabel = '← Volver al blog',
+  locale = 'es-CL',
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeCover = sanitizeSafeUrl(article.cover_image_url, { allowHttp: allowHttpUrls });
+const safeHtml = normalizeHtmlContent(article.content_html);
+const publishedLabel = article.published_at
+  ? new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(new Date(article.published_at))
+  : null;
+---
+
+<article class="kropy-post">
+  <div class="kropy-container kropy-post__container">
+    <a class="kropy-post__back" href={backHref}>{backLabel}</a>
+
+    <header class="kropy-post__header">
+      {article.category_name && (
+        <span class="kropy-section__eyebrow">{article.category_name}</span>
+      )}
+      <h1 class="kropy-post__title">{article.title}</h1>
+      <div class="kropy-post__meta">
+        {article.author_name && <span>Por {article.author_name}</span>}
+        {publishedLabel && (
+          <time datetime={article.published_at ?? undefined}>{publishedLabel}</time>
+        )}
+        <span>{article.reading_time_minutes} min de lectura</span>
+      </div>
+    </header>
+
+    {safeCover && (
+      <div class="kropy-post__cover">
+        <img
+          src={safeCover}
+          alt={article.title}
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          class="kropy-post__cover-img"
+        />
+      </div>
+    )}
+
+    {safeHtml ? (
+      <div class="kropy-post__content" set:html={safeHtml} />
+    ) : (
+      article.excerpt && <p class="kropy-post__content">{article.excerpt}</p>
+    )}
+
+    {article.tags.length > 0 && (
+      <footer class="kropy-post__tags" aria-label="Etiquetas">
+        {article.tags.map((tag) => (
+          <span class="kropy-post__tag">#{tag}</span>
+        ))}
+      </footer>
+    )}
+  </div>
+</article>
+
+<style>
+  .kropy-post {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .kropy-post__container {
+    max-width: 48rem;
+  }
+
+  .kropy-post__back {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    font-size: 0.925rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .kropy-post__back:hover {
+    text-decoration: underline;
+  }
+
+  .kropy-post__title {
+    font-size: clamp(1.85rem, 4.5vw, 2.75rem);
+    margin-bottom: 0.875rem;
+  }
+
+  .kropy-post__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    color: var(--kropy-color-text-muted);
+    font-size: 0.925rem;
+    margin-bottom: 2rem;
+  }
+
+  .kropy-post__cover {
+    border-radius: var(--kropy-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--kropy-color-border);
+    margin-bottom: 2rem;
+  }
+
+  .kropy-post__cover-img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .kropy-post__content {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--kropy-color-text);
+  }
+
+  .kropy-post__content :global(h2),
+  .kropy-post__content :global(h3) {
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .kropy-post__content :global(p) {
+    margin-block: 0 1.25rem;
+  }
+
+  .kropy-post__content :global(img) {
+    border-radius: var(--kropy-radius-md);
+    margin-block: 1.5rem;
+  }
+
+  .kropy-post__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--kropy-color-border);
+  }
+
+  .kropy-post__tag {
+    font-size: 0.85rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--kropy-radius-pill);
+    background-color: var(--kropy-color-surface-alt);
+    color: var(--kropy-color-text-muted);
+  }
+</style>
