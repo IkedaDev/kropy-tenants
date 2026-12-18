@@ -29,7 +29,7 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 
 - `pnpm dev:base` — Desarrollo local de `templates/base`.
 - `pnpm dev:portfolio-minimal` — Desarrollo local de `templates/portfolios/minimal`.
-- `pnpm --filter @kropy/anami-masoterapia build` — Build estático de `apps/anami-masoterapia` (Worker `anami-masoterapia`).
+- `pnpm --filter @kropy/anami-masoterapia build` — Build estático de `apps/anami-masoterapia` (Worker `anami-web`).
 - `pnpm check` — TypeScript + `astro check` en todo el workspace.
 - `pnpm test` — Tests unitarios en el workspace (`@kropy/astro-kit` y `@kropy/anami-masoterapia`).
 - `pnpm build` — Build estático de todos los sitios.

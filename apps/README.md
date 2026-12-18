@@ -4,7 +4,7 @@ Este directorio aloja sitios públicos que requieren diseño, rutas o BFF propio
 
 ## Sitios Migrados (Fase 2)
 
-- `apps/anami-masoterapia` (`@kropy/anami-masoterapia`): Web pública custom de Anami Masoterapia (`temucomasajes.cl`) conectada a `ikedadev-platform` (`@ikedadev/sdk`) y `anami-backend` (`AnamiCalendar`), desplegada en el Worker `anami-masoterapia`.
+- `apps/anami-masoterapia` (`@kropy/anami-masoterapia`): Web pública custom de Anami Masoterapia (`temucomasajes.cl`) conectada a `ikedadev-platform` (`@ikedadev/sdk`) y `anami-backend` (`AnamiCalendar`), desplegada en el Worker `anami-web` (cuenta Cloudflare `Temuco Masajes`).
   - Build: `pnpm --filter @kropy/anami-masoterapia build`
   - Dev: `pnpm --filter @kropy/anami-masoterapia dev`
 

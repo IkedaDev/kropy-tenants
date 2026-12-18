@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "anami-masoterapia",
+  "name": "anami-web",
   "compatibility_date": "2026-12-18",
   "assets": {
     "directory": "./dist",
