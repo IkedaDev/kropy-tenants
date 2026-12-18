@@ -1,0 +1,208 @@
+---
+export interface ArticleSeoMeta {
+  headline: string;
+  datePublished: string;
+  dateModified?: string;
+  authorName: string;
+  image?: string;
+  category?: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  imageAlt?: string;
+  canonicalURL?: string;
+  noindex?: boolean;
+  telephone?: string;
+  article?: ArticleSeoMeta;
+}
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://temucomasajes.cl';
+const defaultImagePath = '/images/p2-s2-1.jpeg';
+const defaultImageUrl = `${siteUrl}${defaultImagePath}`;
+const defaultImageAlt = 'Anette Lagos, masoterapeuta certificada en Anami Masoterapia, Temuco y Padre las Casas';
+
+const { 
+  title, 
+  description, 
+  image = defaultImagePath,
+  imageAlt = defaultImageAlt,
+  canonicalURL = Astro.url.href,
+  noindex = false,
+  telephone = "+56963564897",
+  article,
+} = Astro.props;
+
+const siteName = "Anami Masoterapia";
+const resolvedImageUrl = new URL(image, siteUrl).href;
+const isDefaultImage = resolvedImageUrl === defaultImageUrl;
+const articleImageUrl = article?.image
+  ? new URL(article.image, siteUrl).href
+  : resolvedImageUrl;
+
+const blogPostingNode = article
+  ? {
+      "@type": "BlogPosting",
+      "@id": `${canonicalURL}#article`,
+      "headline": article.headline,
+      "description": description,
+      "image": [articleImageUrl],
+      "datePublished": article.datePublished,
+      "dateModified": article.dateModified ?? article.datePublished,
+      "author": {
+        "@type": "Person",
+        "name": article.authorName
+      },
+      "publisher": {
+        "@id": `${siteUrl}/#business`
+      },
+      "mainEntityOfPage": {
+        "@id": `${canonicalURL}#webpage`
+      },
+      ...(article.category ? { "articleSection": article.category } : {}),
+      "inLanguage": "es-CL"
+    }
+  : null;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      "url": siteUrl,
+      "name": siteName,
+      "inLanguage": "es-CL"
+    },
+    {
+      "@type": "ImageObject",
+      "@id": `${siteUrl}/#primaryimage`,
+      "url": resolvedImageUrl,
+      "contentUrl": resolvedImageUrl,
+      ...(isDefaultImage ? { "width": 1080, "height": 1350 } : {}),
+      "caption": imageAlt
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${canonicalURL}#webpage`,
+      "url": canonicalURL,
+      "name": `${title} | ${siteName}`,
+      "description": description,
+      "isPartOf": { "@id": `${siteUrl}/#website` },
+      "primaryImageOfPage": { "@id": `${siteUrl}/#primaryimage` },
+      "image": { "@id": `${siteUrl}/#primaryimage` },
+      "inLanguage": "es-CL"
+    },
+    {
+      "@type": ["LocalBusiness", "HealthAndBeautyBusiness"],
+      "@id": `${siteUrl}/#business`,
+      "name": siteName,
+      "image": [defaultImageUrl],
+      "url": siteUrl,
+      "telephone": telephone,
+      "address": [
+        {
+          "@type": "PostalAddress",
+          "streetAddress": "Newuen Antu 962",
+          "addressLocality": "Temuco",
+          "addressRegion": "Araucanía",
+          "addressCountry": "CL"
+        },
+        {
+          "@type": "PostalAddress",
+          "streetAddress": "Manuel Ladino Curiqueo 1212",
+          "addressLocality": "Padre las Casas",
+          "addressRegion": "Araucanía",
+          "addressCountry": "CL"
+        }
+      ],
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": -38.7397,
+        "longitude": -72.5901
+      },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+          "opens": "09:00",
+          "closes": "23:00"
+        }
+      ]
+    },
+    ...(blogPostingNode ? [blogPostingNode] : [])
+  ]
+};
+---
+
+<!-- Global Metadata -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="generator" content={Astro.generator} />
+
+<!-- Canonical URL -->
+<link rel="canonical" href={canonicalURL} />
+
+<!-- Primary Meta Tags -->
+<title>{title} | {siteName}</title>
+<meta name="title" content={`${title} | ${siteName}`} />
+<meta name="description" content={description} />
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content={article ? "article" : "website"} />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content="es_CL" />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={resolvedImageUrl} />
+<meta property="og:image:secure_url" content={resolvedImageUrl} />
+<meta property="og:image:alt" content={imageAlt} />
+{article && (
+  <>
+    <meta property="article:published_time" content={article.datePublished} />
+    {article.dateModified && (
+      <meta property="article:modified_time" content={article.dateModified} />
+    )}
+    {article.category && (
+      <meta property="article:section" content={article.category} />
+    )}
+  </>
+)}
+{isDefaultImage && (
+  <>
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1080" />
+    <meta property="og:image:height" content="1350" />
+  </>
+)}
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalURL} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={resolvedImageUrl} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+<!-- Carga de fuentes optimizada (Outfit) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link
+  href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Outfit+Display:wght@400;700&display=swap"
+  rel="stylesheet"
+/>
+<link
+  href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@300;400;500&family=Outfit+Display:wght@400;700&display=swap"
+  rel="stylesheet"
+/>
+<link
+  href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400&family=Outfit:wght@300;400;500&display=swap"
+  rel="stylesheet"
+/>
+
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

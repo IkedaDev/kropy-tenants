@@ -1,0 +1,649 @@
+---
+// src/pages/blog/index.astro
+import Layout from '../../layouts/HomeLayout.astro';
+import BlogCard from '../../components/home/BlogCard.astro';
+import { getMergedBlogPosts } from '../../lib/ikeda';
+
+const sortedPosts = await getMergedBlogPosts();
+
+const featuredPost =
+  sortedPosts.length > 1
+    ? (sortedPosts.find((p) => p.featured) ?? sortedPosts[0])
+    : null;
+
+const categoryMap = new Map<string, { label: string; count: number }>();
+for (const post of sortedPosts) {
+  const label = post.category?.trim() || 'Bienestar';
+  const key = label.toLowerCase();
+  const existing = categoryMap.get(key);
+  if (existing) {
+    existing.count += 1;
+  } else {
+    categoryMap.set(key, { label, count: 1 });
+  }
+}
+const categories = Array.from(categoryMap.entries())
+  .map(([key, value]) => ({ key, ...value }))
+  .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
+
+const tagMap = new Map<string, { label: string; count: number }>();
+for (const post of sortedPosts) {
+  for (const rawTag of post.tags) {
+    const label = rawTag.trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    const existing = tagMap.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      tagMap.set(key, { label, count: 1 });
+    }
+  }
+}
+const allTags = Array.from(tagMap.entries())
+  .map(([key, value]) => ({ key, ...value }))
+  .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
+
+function formatShortDate(date: Date): string {
+  return date.toLocaleDateString('es-CL', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function formatLongDate(date: Date): string {
+  return date.toLocaleDateString('es-CL', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+---
+
+<Layout
+  title="Blog de Masoterapia y Bienestar | Anami Masoterapia"
+  description="Artículos sobre masoterapia terapéutica, alivio del estrés, aromaterapia y autocuidado corporal en Temuco y Padre las Casas."
+>
+  <section class="an-blog-page">
+    <header class="an-blog-page__header">
+      <h1 class="an-blog-page__title">
+        <span class="an-blog-page__accent">Diario de bienestar</span>
+        Masoterapia y autocuidado
+      </h1>
+      <p class="an-blog-page__subtitle">
+        Guías terapéuticas, beneficios del masaje profesional y pausas conscientes desde nuestra consulta en Temuco y Padre las Casas.
+      </p>
+    </header>
+
+    {featuredPost && (
+      <article class="an-blog-featured" data-blog-featured>
+        <a
+          href={`/blog/${featuredPost.slug}`}
+          class="an-blog-featured__media"
+          aria-label={`Leer artículo destacado: ${featuredPost.title}`}
+        >
+          <div class="an-blog-featured__blob" aria-hidden="true"></div>
+          <img
+            src={featuredPost.image}
+            alt={featuredPost.title}
+            decoding="async"
+            fetchpriority="high"
+            class="an-blog-featured__img"
+          />
+        </a>
+
+        <div class="an-blog-featured__body">
+          <div class="an-blog-featured__meta">
+            <span class="an-blog-featured__category">
+              {featuredPost.category || 'Bienestar'}
+            </span>
+            <span class="an-blog-featured__sep" aria-hidden="true">·</span>
+            <time class="an-blog-featured__date" datetime={featuredPost.pubDate.toISOString()}>
+              {formatLongDate(featuredPost.pubDate)}
+            </time>
+          </div>
+
+          <h2 class="an-blog-featured__title">
+            <a href={`/blog/${featuredPost.slug}`}>{featuredPost.title}</a>
+          </h2>
+
+          <p class="an-blog-featured__excerpt">{featuredPost.description}</p>
+
+          {featuredPost.tags.length > 0 && (
+            <ul class="an-blog-featured__tags" aria-label="Etiquetas">
+              {featuredPost.tags.slice(0, 4).map((tag) => (
+                <li class="an-blog-featured__tag">#{tag}</li>
+              ))}
+            </ul>
+          )}
+
+          <div class="an-blog-featured__footer">
+            <span class="an-blog-featured__author">
+              Por <strong>{featuredPost.author}</strong>
+              {featuredPost.readingTimeMinutes && (
+                <> · {featuredPost.readingTimeMinutes} min de lectura</>
+              )}
+            </span>
+
+            <a href={`/blog/${featuredPost.slug}`} class="an-button an-button--sm">
+              Leer artículo
+            </a>
+          </div>
+        </div>
+      </article>
+    )}
+
+    <div class="an-blog-filters" aria-label="Filtrar artículos del blog">
+      <div class="an-blog-filters__row" role="group" aria-label="Filtrar por categoría">
+        <button
+          type="button"
+          class="an-blog-filters__pill is-active"
+          data-filter-category="all"
+          aria-pressed="true"
+        >
+          Todas
+          <span class="an-blog-filters__count">{sortedPosts.length}</span>
+        </button>
+
+        {categories.map((cat) => (
+          <button
+            type="button"
+            class="an-blog-filters__pill"
+            data-filter-category={cat.key}
+            aria-pressed="false"
+          >
+            {cat.label}
+            <span class="an-blog-filters__count">{cat.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {allTags.length > 0 && (
+        <div class="an-blog-filters__tags-row" role="group" aria-label="Filtrar por etiqueta">
+          {allTags.map((tag) => (
+            <button
+              type="button"
+              class="an-blog-filters__tag"
+              data-filter-tag={tag.key}
+              aria-pressed="false"
+            >
+              #{tag.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div class="an-blog-page__grid" data-blog-grid>
+      {sortedPosts.map((post) => (
+        <div
+          class="an-blog-page__item"
+          data-blog-item
+          data-is-featured={featuredPost && post.slug === featuredPost.slug ? 'true' : 'false'}
+          data-category={(post.category?.trim() || 'Bienestar').toLowerCase()}
+          data-tags={post.tags.map((t) => t.trim().toLowerCase()).join('|')}
+        >
+          <BlogCard
+            title={post.title}
+            excerpt={post.description}
+            imageUrl={post.image}
+            linkHref={`/blog/${post.slug}`}
+            date={formatShortDate(post.pubDate)}
+            category={post.category || 'Bienestar'}
+            author={post.author}
+            tags={post.tags}
+            readingTimeMinutes={post.readingTimeMinutes}
+          />
+        </div>
+      ))}
+    </div>
+
+    <div class="an-blog-empty" data-blog-empty hidden>
+      <p class="an-blog-empty__text">
+        No encontramos artículos con esa combinación de categoría y etiqueta.
+      </p>
+      <button type="button" class="an-button an-button--outline an-button--sm" data-filter-reset>
+        Ver todos los artículos
+      </button>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const categoryButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-filter-category]')
+  );
+  const tagButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]')
+  );
+  const items = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-blog-item]')
+  );
+  const featuredEl = document.querySelector<HTMLElement>('[data-blog-featured]');
+  const emptyEl = document.querySelector<HTMLElement>('[data-blog-empty]');
+  const resetBtn = document.querySelector<HTMLButtonElement>('[data-filter-reset]');
+
+  let activeCategory = 'all';
+  let activeTag = '';
+
+  const applyFilters = () => {
+    const isDefaultView = activeCategory === 'all' && activeTag === '';
+
+    if (featuredEl) {
+      featuredEl.hidden = !isDefaultView;
+    }
+
+    let visibleCount = 0;
+
+    for (const item of items) {
+      const itemCategory = item.dataset.category || '';
+      const itemTags = (item.dataset.tags || '').split('|').filter(Boolean);
+      const isFeaturedItem = item.dataset.isFeatured === 'true';
+
+      const matchesCategory =
+        activeCategory === 'all' || itemCategory === activeCategory;
+      const matchesTag = !activeTag || itemTags.includes(activeTag);
+
+      const shouldShow =
+        matchesCategory && matchesTag && !(isDefaultView && isFeaturedItem && featuredEl);
+
+      item.hidden = !shouldShow;
+      if (shouldShow) visibleCount += 1;
+    }
+
+    if (emptyEl) {
+      emptyEl.hidden = visibleCount > 0 || (isDefaultView && Boolean(featuredEl));
+    }
+
+    for (const btn of categoryButtons) {
+      const isSelected = (btn.dataset.filterCategory || 'all') === activeCategory;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    }
+
+    for (const btn of tagButtons) {
+      const isSelected = (btn.dataset.filterTag || '') === activeTag;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+    }
+  };
+
+  for (const btn of categoryButtons) {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.dataset.filterCategory || 'all';
+      applyFilters();
+    });
+  }
+
+  for (const btn of tagButtons) {
+    btn.addEventListener('click', () => {
+      const clicked = btn.dataset.filterTag || '';
+      activeTag = activeTag === clicked ? '' : clicked;
+      applyFilters();
+    });
+  }
+
+  resetBtn?.addEventListener('click', () => {
+    activeCategory = 'all';
+    activeTag = '';
+    applyFilters();
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const initialCategory = params.get('category')?.trim().toLowerCase();
+  const initialTag = params.get('tag')?.trim().toLowerCase();
+
+  if (
+    initialCategory &&
+    categoryButtons.some((b) => b.dataset.filterCategory === initialCategory)
+  ) {
+    activeCategory = initialCategory;
+  }
+  if (initialTag && tagButtons.some((b) => b.dataset.filterTag === initialTag)) {
+    activeTag = initialTag;
+  }
+
+  applyFilters();
+</script>
+
+<style lang="scss">
+  @use "../../styles/abstracts/colors" as *;
+  @use "../../styles/abstracts/variables" as *;
+
+  .an-blog-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 6.4rem 3.2rem 9.6rem;
+
+    &__header {
+      text-align: center;
+      max-width: 700px;
+      margin: 0 auto 6rem;
+    }
+
+    &__title {
+      font-size: 5.4rem;
+      font-weight: $font-weight-light;
+      color: clr('text', 'main');
+      line-height: 1.08;
+      margin: 0 0 2rem 0;
+      letter-spacing: -0.02em;
+    }
+
+    &__accent {
+      display: block;
+      font-family: $font-accent;
+      font-style: italic;
+      font-weight: $font-weight-light;
+      font-size: 0.62em;
+      color: clr('brand', 'primary');
+      margin-bottom: 0.25em;
+    }
+
+    &__subtitle {
+      font-size: 1.72rem;
+      line-height: 1.7;
+      color: clr('text', 'light');
+      font-weight: $font-weight-light;
+      margin: 0;
+    }
+
+    &__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(34rem, 1fr));
+      gap: 3.6rem;
+    }
+
+    &__item {
+      height: 100%;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      padding: 4.4rem 2rem 7.2rem;
+
+      &__header {
+        margin-bottom: 4.4rem;
+      }
+
+      &__title {
+        font-size: 3.8rem;
+      }
+
+      &__subtitle {
+        font-size: 1.56rem;
+      }
+
+      &__grid {
+        grid-template-columns: 1fr;
+        gap: 2.8rem;
+      }
+    }
+  }
+
+  .an-blog-featured {
+    display: grid;
+    grid-template-columns: 0.95fr 1.05fr;
+    align-items: center;
+    gap: 6.4rem;
+    margin-bottom: 6.4rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:hover {
+      .an-blog-featured__img {
+        transform: scale(1.03);
+      }
+    }
+
+    &__media {
+      position: relative;
+      display: block;
+      width: 100%;
+    }
+
+    &__blob {
+      position: absolute;
+      inset: -1.6rem 1.6rem 1.6rem -1.6rem;
+      background: clr('brand', 'blob');
+      border-radius: 180px 180px 32px 32px;
+      z-index: -1;
+      transform: rotate(-2deg);
+    }
+
+    &__img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 160px 160px 24px 24px;
+      box-shadow: $shadow-soft;
+      display: block;
+      transition: transform 0.6s ease;
+    }
+
+    &__body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &__meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      margin-bottom: 1.6rem;
+    }
+
+    &__category {
+      font-size: 1.24rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: $font-weight-medium;
+      color: clr('brand', 'primary');
+    }
+
+    &__sep {
+      color: clr('brand', 'secondary');
+    }
+
+    &__date {
+      font-size: 1.36rem;
+      color: clr('text', 'light');
+      font-weight: $font-weight-light;
+    }
+
+    &__title {
+      font-family: $font-accent;
+      font-size: 3.6rem;
+      line-height: 1.18;
+      font-weight: $font-weight-regular;
+      color: clr('text', 'main');
+      margin: 0 0 1.8rem 0;
+
+      a {
+        color: inherit;
+        text-decoration: none;
+        transition: color 0.3s ease;
+
+        &:hover {
+          color: clr('brand', 'primary');
+        }
+      }
+    }
+
+    &__excerpt {
+      font-size: 1.68rem;
+      line-height: 1.75;
+      color: clr('text', 'light');
+      font-weight: $font-weight-light;
+      margin: 0 0 2.2rem 0;
+    }
+
+    &__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      list-style: none;
+      margin: 0 0 2.4rem 0;
+      padding: 0;
+    }
+
+    &__tag {
+      font-size: 1.24rem;
+      color: clr('brand', 'primary');
+      background: clr('brand', 'blob');
+      padding: 0.35rem 1.1rem;
+      border-radius: $radius-pill;
+    }
+
+    &__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid clr('brand', 'secondary');
+    }
+
+    &__author {
+      font-size: 1.4rem;
+      color: clr('text', 'light');
+      font-weight: $font-weight-light;
+
+      strong {
+        color: clr('text', 'main');
+        font-weight: $font-weight-medium;
+      }
+    }
+
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr;
+      gap: 3.2rem;
+      margin-bottom: 4.8rem;
+
+      &__blob {
+        display: none;
+      }
+
+      &__img {
+        border-radius: $radius-lg;
+      }
+
+      &__title {
+        font-size: 2.8rem;
+      }
+    }
+  }
+
+  .an-blog-filters {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4rem;
+    margin-bottom: 4.4rem;
+    padding-bottom: 2.8rem;
+    border-bottom: 1px solid rgba(clr('brand', 'secondary'), 0.7);
+
+    &__row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    &__pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.8rem 1.8rem;
+      border-radius: $radius-pill;
+      border: 1px solid clr('brand', 'secondary');
+      background: clr('bg', 'surface');
+      color: clr('text', 'main');
+      font-family: $font-main;
+      font-size: 1.38rem;
+      font-weight: $font-weight-regular;
+      cursor: pointer;
+      transition: $transition-base;
+
+      &:hover {
+        border-color: clr('brand', 'primary');
+        color: clr('brand', 'primary');
+      }
+
+      &.is-active {
+        background: clr('brand', 'primary');
+        border-color: clr('brand', 'primary');
+        color: clr('bg', 'surface');
+
+        .an-blog-filters__count {
+          background: rgba(clr('bg', 'surface'), 0.22);
+          color: clr('bg', 'surface');
+        }
+      }
+    }
+
+    &__count {
+      font-size: 1.14rem;
+      padding: 0.15rem 0.65rem;
+      border-radius: $radius-pill;
+      background: clr('brand', 'blob');
+      color: clr('brand', 'primary');
+      font-weight: $font-weight-medium;
+    }
+
+    &__tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+    }
+
+    &__tag {
+      padding: 0.45rem 1.2rem;
+      border-radius: $radius-pill;
+      border: 1px solid transparent;
+      background: clr('brand', 'blob');
+      color: clr('brand', 'primary');
+      font-family: $font-main;
+      font-size: 1.24rem;
+      cursor: pointer;
+      transition: $transition-base;
+
+      &:hover {
+        border-color: clr('brand', 'primary');
+      }
+
+      &.is-active {
+        background: clr('text', 'main');
+        color: clr('bg', 'surface');
+      }
+    }
+  }
+
+  .an-blog-empty {
+    text-align: center;
+    padding: 4.8rem 2.4rem;
+    background: clr('bg', 'surface');
+    border-radius: $radius-lg;
+    border: 1px dashed clr('brand', 'secondary');
+
+    &[hidden] {
+      display: none;
+    }
+
+    &__text {
+      font-size: 1.68rem;
+      color: clr('text', 'light');
+      margin: 0 0 2rem 0;
+    }
+  }
+</style>

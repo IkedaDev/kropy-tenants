@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://temucomasajes.cl/sitemap-index.xml

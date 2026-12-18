@@ -1,0 +1,18 @@
+@use "../abstracts/variables" as v;
+@use "../abstracts/colors" as c;
+
+html {
+  // Base 62.5%: 1rem = 10px
+  font-size: 62.5%;
+  scroll-behavior: smooth;
+}
+
+body {
+  // Texto base 16px (1.6rem)
+  font-size: 1.6rem;
+  font-family: v.$font-main;
+  background-color: c.clr("bg", "body");
+  color: c.clr("text", "main");
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}

@@ -1,0 +1,106 @@
+@use "sass:color";
+@use "../abstracts/variables" as v;
+@use "../abstracts/mixins" as m;
+@use "../abstracts/colors" as c;
+
+// Estilos Globales y Reset de Base
+body {
+  margin: 0;
+  padding: 0;
+  font-family: v.$font-main;
+  background-color: c.clr("bg", "body");
+  color: c.clr("text", "main");
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+// Sistema de Textos BEM (Anami UI)
+.an-text {
+  // Título de máximo impacto (Hero/Secciones Principales)
+  &--display {
+    @include m.text-style(3.5rem, v.$font-weight-light, 1.1, v.$font-accent);
+    letter-spacing: -0.02em;
+
+    @include m.respond-to("tablet") {
+      font-size: 2.5rem;
+    }
+  }
+
+  // Título de nivel 1
+  &--h1 {
+    @include m.text-style(4rem, v.$font-weight-light, 1.2, v.$font-main);
+
+    @include m.respond-to("tablet") {
+      font-size: 4rem;
+    }
+  }
+
+  // Título de nivel 2 (Secciones)
+  &--h2 {
+    @include m.text-style(2rem, v.$font-weight-light, 1.3, v.$font-main);
+  }
+
+  // Título de nivel 3 (Tarjetas/Componentes)
+  &--h3 {
+    @include m.text-style(1.5rem, v.$font-weight-regular, 1.4, v.$font-main);
+  }
+
+  // Etiqueta superior sutil
+  &--subtitle {
+    display: block;
+    color: c.clr("brand", "primary");
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    font-size: 1.28rem;
+    font-weight: v.$font-weight-medium;
+    margin-bottom: 0.5rem;
+    font-family: v.$font-main;
+  }
+
+  // Cuerpo de texto estándar
+  &--body {
+    @include m.text-style(1.76rem, v.$font-weight-light, 1.8, v.$font-main);
+    color: c.clr("text", "light");
+  }
+
+  &--signature {
+    @include m.text-style(3.2rem, 400, 1.2, v.$font-signature);
+    color: c.clr("brand", "primary");
+    display: block;
+    margin-top: 1.6rem;
+
+    @include m.respond-to("tablet") {
+      font-size: 2.8rem;
+    }
+  }
+
+  &--link {
+    @include m.text-style(1.52rem, v.$font-weight-medium, 1.2);
+    color: c.clr("brand", "primary");
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    cursor: pointer;
+    transition: v.$transition-base;
+
+    &:hover {
+      color: color.adjust(c.clr("brand", "primary"), $lightness: -10%);
+      gap: 1.2rem;
+    }
+  }
+
+  // --- Modificadores de utilidad ---
+  &--center {
+    text-align: center;
+  }
+  &--primary {
+    color: c.clr("brand", "primary");
+  }
+  &--light {
+    color: c.clr("text", "light");
+  }
+  &--white {
+    color: #ffffff;
+  }
+}

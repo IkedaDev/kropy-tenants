@@ -1,0 +1,653 @@
+import { getCollection, type CollectionEntry } from "astro:content";
+import {
+  createIkedaClient,
+  criteria,
+  IkedaApiError,
+  type Article,
+  type IkedaClient,
+  type ServiceCatalogItem,
+  type SiteSection,
+  type SiteStatusResult,
+} from "@ikedadev/sdk";
+import { getAstroSiteStatus } from "@ikedadev/sdk/astro";
+import {
+  defaultLandingSections,
+  toWhatsappPhone,
+  type LandingSectionsData,
+} from "../utils/data";
+import type { FeatureHotel } from "../domain/models/FeatureHotel";
+
+export interface ServiceCardItem {
+  name: string;
+  duration: string;
+  description: string;
+  price: string;
+  imageUrl?: string;
+}
+
+export interface MergedBlogPost {
+  source: "ikeda" | "local";
+  slug: string;
+  title: string;
+  description: string;
+  pubDate: Date;
+  updatedAt?: Date;
+  readingTimeMinutes?: number;
+  author: string;
+  image: string;
+  category?: string;
+  tags: string[];
+  featured?: boolean;
+  contentHtml?: string;
+  localEntry?: CollectionEntry<"blog">;
+  seo: {
+    metaTitle?: string;
+    metaDescription?: string;
+    ogImageUrl?: string;
+    canonicalUrl?: string;
+    noindex?: boolean;
+  };
+}
+
+let clientInstance: IkedaClient | null = null;
+let hasLoggedMissingCreds = false;
+let mergedBlogCache: Promise<MergedBlogPost[]> | null = null;
+
+function getIkedaEnv(): { baseUrl?: string; apiKey?: string } {
+  const baseUrl = (
+    import.meta.env.IKEDA_API_URL ??
+    (typeof process !== "undefined" ? process.env.IKEDA_API_URL : undefined)
+  )?.trim();
+  const apiKey = (
+    import.meta.env.IKEDA_API_KEY ??
+    (typeof process !== "undefined" ? process.env.IKEDA_API_KEY : undefined)
+  )?.trim();
+  return { baseUrl, apiKey };
+}
+
+function getIkedaClient(): IkedaClient | null {
+  const { baseUrl, apiKey } = getIkedaEnv();
+  if (!baseUrl || !apiKey) {
+    if (!hasLoggedMissingCreds) {
+      hasLoggedMissingCreds = true;
+      console.warn(
+        "[ikeda] IKEDA_API_URL o IKEDA_API_KEY no están configuradas; usando fallbacks locales para build/dev."
+      );
+    }
+    return null;
+  }
+
+  if (!clientInstance) {
+    clientInstance = createIkedaClient({
+      routing: {
+        mode: "monolith",
+        baseUrl,
+      },
+      auth: {
+        type: "apiKey",
+        apiKey,
+      },
+      timeoutMs: 10_000,
+    });
+  }
+
+  return clientInstance;
+}
+
+function pickField(
+  source: Record<string, unknown>,
+  ...keys: string[]
+): unknown {
+  for (const key of keys) {
+    if (source[key] !== undefined && source[key] !== null) {
+      return source[key];
+    }
+  }
+  return undefined;
+}
+
+function asNonEmptyString(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : fallback;
+}
+
+function asImageUrl(value: unknown, fallback: string): string {
+  if (typeof value === "string" && value.trim().length > 0) {
+    return value.trim();
+  }
+  if (typeof value === "object" && value !== null && "url" in value) {
+    const url = (value as { url?: unknown }).url;
+    if (typeof url === "string" && url.trim().length > 0) {
+      return url.trim();
+    }
+  }
+  return fallback;
+}
+
+function asImageAlt(
+  explicitAlt: unknown,
+  imageField: unknown,
+  fallback: string
+): string {
+  if (typeof explicitAlt === "string" && explicitAlt.trim().length > 0) {
+    return explicitAlt.trim();
+  }
+  if (
+    typeof imageField === "object" &&
+    imageField !== null &&
+    "alt" in imageField
+  ) {
+    const alt = (imageField as { alt?: unknown }).alt;
+    if (typeof alt === "string" && alt.trim().length > 0) {
+      return alt.trim();
+    }
+  }
+  return fallback;
+}
+
+function asRichText(
+  value: unknown,
+  fallbackText: string
+): { text: string; html?: string } {
+  if (typeof value === "object" && value !== null && "html" in value) {
+    const rawHtml = (value as { html?: unknown }).html;
+    if (typeof rawHtml === "string") {
+      const trimmed = rawHtml.trim();
+      const plain = trimmed
+        .replace(/<[^>]*>/g, "")
+        .replace(/&nbsp;/gi, " ")
+        .trim();
+      if (plain.length > 0) {
+        return { text: fallbackText, html: trimmed };
+      }
+    }
+  }
+
+  if (typeof value === "string" && value.trim().length > 0) {
+    return { text: value.trim() };
+  }
+
+  return { text: fallbackText };
+}
+
+const DEFAULT_HOTEL_ICON: FeatureHotel["icon"] = "renovacion";
+
+function isValidHotelIcon(icon: unknown): icon is FeatureHotel["icon"] {
+  return icon === "renovacion" || icon === "alivio" || icon === "vitalidad";
+}
+
+function normalizeHotelIcon(icon: unknown): FeatureHotel["icon"] {
+  if (typeof icon === "string") {
+    const normalized = icon.trim().toLowerCase();
+    if (isValidHotelIcon(normalized)) return normalized;
+  }
+  return DEFAULT_HOTEL_ICON;
+}
+
+function parseHotelFeatures(
+  value: unknown,
+  fallback: FeatureHotel[]
+): FeatureHotel[] {
+  if (!Array.isArray(value) || value.length === 0) return fallback;
+  const parsed: FeatureHotel[] = [];
+
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item as Record<string, unknown>;
+    const rawLabel = pickField(record, "label");
+    if (typeof rawLabel !== "string" || rawLabel.trim().length === 0) continue;
+
+    parsed.push({
+      icon: normalizeHotelIcon(pickField(record, "icon")),
+      label: rawLabel.trim(),
+    });
+  }
+
+  return parsed.length > 0 ? parsed : fallback;
+}
+
+function isSuspendedOrModuleDisabledError(error: unknown): boolean {
+  if (error instanceof IkedaApiError) {
+    if (error.status === 401) return true;
+    if (error.status === 403 && error.code === "MODULE_DISABLED") return true;
+  }
+  return false;
+}
+
+function handleBuildApiError(context: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  if (isSuspendedOrModuleDisabledError(error)) {
+    const detail =
+      error instanceof IkedaApiError
+        ? `${error.status} ${error.code}`
+        : "401/MODULE_DISABLED";
+    console.warn(`[ikeda] Omitiendo error no bloqueante en ${context} (${detail}): ${message}`);
+    return;
+  }
+  console.error(`[ikeda] Error en ${context}: ${message}`);
+  if (import.meta.env.PROD) {
+    throw new Error(
+      `[ikeda] Fallo crítico en build de producción durante ${context}: ${message}`
+    );
+  }
+}
+
+/**
+ * Verifica el estado del sitio (ACTIVE / SUSPENDED / ERROR) en build-time
+ * usando `getAstroSiteStatus` (memoizado por proceso/tenant dentro del SDK).
+ *
+ * Solo `status === 'SUSPENDED'` marca `suspended: true`. Ante `'ERROR'`
+ * (fallo transitorio) o sin credenciales locales, el sitio no se marca como suspendido.
+ */
+export async function getSiteStatus(): Promise<SiteStatusResult> {
+  const client = getIkedaClient();
+  if (!client) {
+    return {
+      suspended: false,
+      status: "ACTIVE",
+    };
+  }
+
+  const result = await getAstroSiteStatus(client);
+  return {
+    ...result,
+    suspended: result.status === "SUSPENDED" && result.suspended === true,
+  };
+}
+
+function formatClpPrice(amount: number, currency = "CLP"): string {
+  return `$${amount.toLocaleString("es-CL")} ${currency || "CLP"}`;
+}
+
+const EXCLUDED_CATEGORY_IDS = new Set<string>([
+  "6547f994-bf95-41cc-98ff-67d7d48f947e", // Hotel
+]);
+
+/**
+ * Obtiene los servicios activos desde `ikeda-monolith` (`catalog-api`) en build-time,
+ * excluyendo categorías internas/no públicas (ej. Hotel).
+ */
+export async function getActiveServices(): Promise<ServiceCardItem[]> {
+  const siteStatus = await getSiteStatus();
+  if (siteStatus.suspended) return [];
+
+  const client = getIkedaClient();
+  if (!client) return [];
+
+  try {
+    const result = await client.catalog.searchItems(
+      criteria()
+        .eq("is_active", true)
+        .eq("item_type", "SERVICE")
+        .orderBy("created_at", "asc")
+        .paginate(1, 100)
+    );
+
+    const services = result.data.filter(
+      (item): item is ServiceCatalogItem =>
+        item.item_type === "SERVICE" &&
+        item.is_active &&
+        !(item.category_id && EXCLUDED_CATEGORY_IDS.has(item.category_id))
+    );
+
+    return services.map((service) => ({
+      name: service.name,
+      duration: `${service.duration_minutes} min`,
+      description: service.description ?? "",
+      price: formatClpPrice(service.base_price, service.currency),
+      ...(service.image_url ? { imageUrl: service.image_url } : {}),
+    }));
+  } catch (error) {
+    handleBuildApiError("getActiveServices", error);
+    return [];
+  }
+}
+
+/**
+ * Obtiene todas las secciones PUBLISHED en una sola llamada a `content-api`
+ * y las mapea por `section_key` con fallback por campo hacia `src/utils/data.ts`.
+ */
+export async function getPublishedSections(): Promise<LandingSectionsData> {
+  const siteStatus = await getSiteStatus();
+  if (siteStatus.suspended) return defaultLandingSections;
+
+  const client = getIkedaClient();
+  if (!client) return defaultLandingSections;
+
+  try {
+    const response = await client.content.listSections({ status: "PUBLISHED" });
+    const sections: SiteSection[] = response.notModified ? [] : response.data;
+    const byKey = new Map<string, Record<string, unknown>>();
+
+    for (const section of sections) {
+      if (section.status === "PUBLISHED" && section.content) {
+        byKey.set(section.section_key, section.content);
+      }
+    }
+
+    const hero = byKey.get("hero") ?? {};
+    const bio = byKey.get("bio") ?? {};
+    const servicesSection = byKey.get("services") ?? {};
+    const hotel = byKey.get("hotel") ?? {};
+    const cta = byKey.get("cta") ?? {};
+    const contact = byKey.get("contact") ?? {};
+
+    const heroImageField = pickField(hero, "image_url", "image-url", "imageUrl");
+    const bioImageField = pickField(bio, "image_url", "image-url", "imageUrl");
+    const hotelImageField = pickField(
+      hotel,
+      "image_url",
+      "image-url",
+      "imageUrl"
+    );
+    const ctaImageField = pickField(cta, "image_url", "image-url", "imageUrl");
+
+    const bioDescription = asRichText(
+      pickField(bio, "description"),
+      defaultLandingSections.bio.description
+    );
+    const hotelTitle = asNonEmptyString(
+      pickField(hotel, "title"),
+      defaultLandingSections.hotel.title
+    );
+    const hotelDescription = asRichText(
+      pickField(hotel, "description"),
+      defaultLandingSections.hotel.description
+    );
+
+    const contactPhone = asNonEmptyString(
+      pickField(contact, "phone"),
+      defaultLandingSections.contact.phone
+    );
+    const unifiedWhatsappPhone = toWhatsappPhone(contactPhone);
+    const ctaRawPhone = pickField(cta, "phone");
+    const ctaPhone =
+      typeof ctaRawPhone === "string" && ctaRawPhone.trim().length > 0
+        ? toWhatsappPhone(ctaRawPhone, unifiedWhatsappPhone)
+        : unifiedWhatsappPhone;
+
+    return {
+      hero: {
+        accent: asNonEmptyString(
+          pickField(hero, "accent"),
+          defaultLandingSections.hero.accent
+        ),
+        title: asNonEmptyString(
+          pickField(hero, "title"),
+          defaultLandingSections.hero.title
+        ),
+        subtitle: asNonEmptyString(
+          pickField(hero, "subtitle"),
+          defaultLandingSections.hero.subtitle
+        ),
+        imageUrl: asImageUrl(
+          heroImageField,
+          defaultLandingSections.hero.imageUrl
+        ),
+        imageAlt: asImageAlt(
+          pickField(hero, "image_alt", "image-alt", "imageAlt"),
+          heroImageField,
+          defaultLandingSections.hero.imageAlt
+        ),
+        badgeText: asNonEmptyString(
+          pickField(hero, "badge_text", "badge-text", "badgeText"),
+          defaultLandingSections.hero.badgeText
+        ),
+        linkText: asNonEmptyString(
+          pickField(hero, "link_text", "link-text", "linkText"),
+          defaultLandingSections.hero.linkText
+        ),
+        linkHref: asNonEmptyString(
+          pickField(hero, "link_href", "link-href", "linkHref"),
+          defaultLandingSections.hero.linkHref
+        ),
+      },
+      bio: {
+        name: asNonEmptyString(
+          pickField(bio, "name"),
+          defaultLandingSections.bio.name
+        ),
+        subtitle: asNonEmptyString(
+          pickField(bio, "subtitle"),
+          defaultLandingSections.bio.subtitle
+        ),
+        description: bioDescription.text,
+        ...(bioDescription.html ? { descriptionHtml: bioDescription.html } : {}),
+        signature: asNonEmptyString(
+          pickField(bio, "signature"),
+          defaultLandingSections.bio.signature
+        ),
+        imageUrl: asImageUrl(bioImageField, defaultLandingSections.bio.imageUrl),
+        imageAlt: asImageAlt(
+          pickField(bio, "image_alt", "image-alt", "imageAlt"),
+          bioImageField,
+          defaultLandingSections.bio.imageAlt
+        ),
+      },
+      services: {
+        subtitle: asNonEmptyString(
+          pickField(servicesSection, "subtitle"),
+          defaultLandingSections.services.subtitle
+        ),
+        title: asNonEmptyString(
+          pickField(servicesSection, "title"),
+          defaultLandingSections.services.title
+        ),
+      },
+      hotel: {
+        title: hotelTitle,
+        description: hotelDescription.text,
+        ...(hotelDescription.html
+          ? { descriptionHtml: hotelDescription.html }
+          : {}),
+        imageUrl: asImageUrl(
+          hotelImageField,
+          defaultLandingSections.hotel.imageUrl
+        ),
+        imageAlt: asImageAlt(
+          pickField(hotel, "image_alt", "image-alt", "imageAlt"),
+          hotelImageField,
+          hotelTitle
+        ),
+        features: parseHotelFeatures(
+          pickField(hotel, "features"),
+          defaultLandingSections.hotel.features
+        ),
+      },
+      cta: {
+        tag: asNonEmptyString(
+          pickField(cta, "tag"),
+          defaultLandingSections.cta.tag
+        ),
+        title: asNonEmptyString(
+          pickField(cta, "title"),
+          defaultLandingSections.cta.title
+        ),
+        text: asNonEmptyString(
+          pickField(cta, "text"),
+          defaultLandingSections.cta.text
+        ),
+        buttonText: asNonEmptyString(
+          pickField(cta, "button_text", "button-text", "buttonText"),
+          defaultLandingSections.cta.buttonText
+        ),
+        imageUrl: asImageUrl(
+          ctaImageField,
+          defaultLandingSections.cta.imageUrl
+        ),
+        imageAlt: asImageAlt(
+          pickField(cta, "image_alt", "image-alt", "imageAlt"),
+          ctaImageField,
+          defaultLandingSections.cta.imageAlt
+        ),
+        phone: ctaPhone,
+      },
+      contact: {
+        tag: asNonEmptyString(
+          pickField(contact, "tag"),
+          defaultLandingSections.contact.tag
+        ),
+        title: asNonEmptyString(
+          pickField(contact, "title"),
+          defaultLandingSections.contact.title
+        ),
+        subtitle: asNonEmptyString(
+          pickField(contact, "subtitle"),
+          defaultLandingSections.contact.subtitle
+        ),
+        phone: contactPhone,
+        email: asNonEmptyString(
+          pickField(contact, "email"),
+          defaultLandingSections.contact.email
+        ),
+        instagram: asNonEmptyString(
+          pickField(contact, "instagram"),
+          defaultLandingSections.contact.instagram
+        ),
+        address: asNonEmptyString(
+          pickField(contact, "address"),
+          defaultLandingSections.contact.address
+        ),
+      },
+    };
+  } catch (error) {
+    handleBuildApiError("getPublishedSections", error);
+    return defaultLandingSections;
+  }
+}
+
+async function fetchRemoteArticles(client: IkedaClient): Promise<Article[]> {
+  const articles: Article[] = [];
+  let page = 1;
+  let hasNextPage = true;
+
+  while (hasNextPage && page <= 20) {
+    const result = await client.content.listArticles({
+      status: "PUBLISHED",
+      page,
+      limit: 100,
+    });
+    articles.push(...result.data);
+    hasNextPage = result.pagination.has_next_page;
+    page += 1;
+  }
+
+  return articles;
+}
+
+function mapRemoteArticle(article: Article): MergedBlogPost {
+  const dateSource = article.published_at ?? article.created_at;
+  const fallbackImage = "/images/p2-s2-1.jpeg";
+  const excerpt = article.excerpt?.trim() || undefined;
+  const metaDescription = article.seo?.meta_description?.trim() || undefined;
+  const updatedAt = article.updated_at ? new Date(article.updated_at) : undefined;
+  const readingTimeMinutes =
+    typeof article.reading_time_minutes === "number" &&
+      article.reading_time_minutes > 0
+      ? Math.round(article.reading_time_minutes)
+      : undefined;
+
+  const tags = Array.isArray(article.tags)
+    ? article.tags
+      .map((tag) => tag?.name?.trim())
+      .filter((name): name is string => Boolean(name))
+    : [];
+  const featured =
+    typeof article.metadata?.featured === "boolean"
+      ? article.metadata.featured
+      : false;
+
+  return {
+    source: "ikeda",
+    slug: article.slug,
+    title: article.title,
+    description: excerpt ?? metaDescription ?? article.title,
+    pubDate: new Date(dateSource),
+    ...(updatedAt && !Number.isNaN(updatedAt.valueOf()) ? { updatedAt } : {}),
+    ...(readingTimeMinutes ? { readingTimeMinutes } : {}),
+    author: article.author_name_snapshot?.trim() || "Anette Lagos",
+    image: article.cover_image_url ?? article.seo?.og_image_url ?? fallbackImage,
+    category: article.category?.name,
+    tags,
+    featured,
+    contentHtml: article.content_html,
+    seo: {
+      metaTitle: article.seo?.meta_title?.trim() || undefined,
+      metaDescription,
+      ogImageUrl:
+        article.seo?.og_image_url ?? article.cover_image_url ?? undefined,
+      canonicalUrl: article.seo?.canonical_url?.trim() || undefined,
+      noindex: article.seo?.noindex,
+    },
+  };
+}
+
+function mapLocalArticle(entry: CollectionEntry<"blog">): MergedBlogPost {
+  return {
+    source: "local",
+    slug: entry.slug,
+    title: entry.data.title,
+    description: entry.data.description,
+    pubDate: entry.data.pubDate,
+    author: entry.data.author,
+    image: entry.data.image,
+    category: entry.data.category,
+    tags: entry.data.tags ?? [],
+    featured: entry.data.featured,
+    localEntry: entry,
+    seo: {
+      metaTitle: entry.data.title,
+      metaDescription: entry.data.description,
+      ogImageUrl: entry.data.image,
+    },
+  };
+}
+
+/**
+ * Fusiona los artículos PUBLISHED de `content-api` con los Markdown locales de `src/content/blog/`.
+ * Si un `slug` existe en ambos, prevalece `content-api`.
+ */
+export async function getMergedBlogPosts(): Promise<MergedBlogPost[]> {
+  const siteStatus = await getSiteStatus();
+  if (siteStatus.suspended) return [];
+
+  if (mergedBlogCache) return mergedBlogCache;
+
+  mergedBlogCache = (async () => {
+    const localEntries = await getCollection("blog", ({ data }) => !data.draft);
+    const bySlug = new Map<string, MergedBlogPost>();
+
+    for (const entry of localEntries) {
+      bySlug.set(entry.slug, mapLocalArticle(entry));
+    }
+
+    const client = getIkedaClient();
+    if (client) {
+      try {
+        const remoteArticles = await fetchRemoteArticles(client);
+        for (const article of remoteArticles) {
+          bySlug.set(article.slug, mapRemoteArticle(article));
+        }
+      } catch (error) {
+        handleBuildApiError("getMergedBlogPosts", error);
+      }
+    }
+
+    return Array.from(bySlug.values()).sort(
+      (a, b) => b.pubDate.valueOf() - a.pubDate.valueOf()
+    );
+  })();
+
+  return mergedBlogCache;
+}
+
+/**
+ * Obtiene un artículo individual fusionado por `slug` (prioridad a `content-api`).
+ */
+export async function getBlogPostBySlug(
+  slug: string
+): Promise<MergedBlogPost | undefined> {
+  const posts = await getMergedBlogPosts();
+  return posts.find((post) => post.slug === slug);
+}

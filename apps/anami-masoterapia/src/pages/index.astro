@@ -1,0 +1,94 @@
+---
+import Layout from '../layouts/HomeLayout.astro';
+import Hero from '../components/home/Hero.astro';
+import Bio from '../components/home/Bio.astro';
+import HotelSection from '../components/home/HotelSection.astro';
+import ServiceGrid from '../components/home/ServiceGrid.astro';
+import CtaCard from '../components/home/CtaCard.astro';
+import ContactSection from '../components/home/ContactSection.astro';
+import { getActiveServices, getPublishedSections } from '../lib/ikeda';
+
+const [services, sections] = await Promise.all([
+  getActiveServices(),
+  getPublishedSections(),
+]);
+---
+<Layout 
+    title="Masoterapia y Masajes Descontracturantes en Temuco | Anami" 
+    description="Masoterapia profesional y masajes descontracturantes en Temuco y Padre las Casas. Un espacio diseñado por Anette L. para reconectar con tu cuerpo y bienestar."
+    image="/images/p2-s2-1.jpeg"
+    imageAlt="Anette Lagos, masoterapeuta certificada en Anami Masoterapia, Temuco y Padre las Casas"
+    contactPhone={sections.contact.phone}
+>
+    <section id="inicio">
+        <Hero
+            accent={sections.hero.accent}
+            title={sections.hero.title}
+            subtitle={sections.hero.subtitle}
+            imageUrl={sections.hero.imageUrl}
+            imageAlt={sections.hero.imageAlt}
+            badgeText={sections.hero.badgeText}
+            linkText={sections.hero.linkText}
+            linkHref={sections.hero.linkHref}
+        />
+    </section>
+
+    <section id="bio">
+        <Bio
+            name={sections.bio.name}
+            subtitle={sections.bio.subtitle}
+            description={sections.bio.description}
+            descriptionHtml={sections.bio.descriptionHtml}
+            signature={sections.bio.signature}
+            imageUrl={sections.bio.imageUrl}
+            imageAlt={sections.bio.imageAlt}
+            width={1080}
+            height={1350}
+            fetchpriority="high"
+        />
+    </section>
+
+    <section id="servicios">
+        <ServiceGrid
+            services={services}
+            subtitle={sections.services.subtitle}
+            title={sections.services.title}
+            phone={sections.cta.phone}
+        />
+    </section>
+
+    <section id="hotel">
+        <HotelSection 
+            title={sections.hotel.title}
+            description={sections.hotel.description}
+            descriptionHtml={sections.hotel.descriptionHtml}
+            imageUrl={sections.hotel.imageUrl}
+            imageAlt={sections.hotel.imageAlt}
+            features={sections.hotel.features}
+        />
+    </section>
+
+    <section id="reserva">
+        <CtaCard
+            tag={sections.cta.tag}
+            title={sections.cta.title}
+            text={sections.cta.text}
+            buttonText={sections.cta.buttonText}
+            imageUrl={sections.cta.imageUrl}
+            imageAlt={sections.cta.imageAlt}
+            phone={sections.cta.phone}
+        />
+    </section>
+
+    <section id="contacto">
+        <ContactSection
+            tag={sections.contact.tag}
+            title={sections.contact.title}
+            subtitle={sections.contact.subtitle}
+            phone={sections.contact.phone}
+            email={sections.contact.email}
+            instagram={sections.contact.instagram}
+            address={sections.contact.address}
+        />
+    </section>
+</Layout>

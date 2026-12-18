@@ -8,7 +8,7 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 - `packages/ui-blocks` (`@kropy/ui-blocks`): Componentes Astro 100% presentacionales + sistema de tokens CSS y temas (`default`, `editorial`, `minimal`, `minimal-light`, `minimal-dark`, `minimal-classic`).
 - `templates/base` (`@kropy/site-base`): Plantilla SSG estándar parametrizada por env vars.
 - `templates/<categoria>/<estilo>`: Plantillas comerciales agrupadas por vertical (ej. `templates/portfolios/minimal` — `@kropy/tpl-portfolio-minimal`), desplegadas en $N$ Workers independientes mediante `--name <worker-name>`.
-- `apps/`: Espacio reservado para webs a medida (Fase 2) y el futuro `apps/edge-engine` SSR (Fase 3).
+- `apps/`: Webs a medida de clientes (Fase 2, ej. `apps/anami-masoterapia` — `@kropy/anami-masoterapia`) y futuro `apps/edge-engine` SSR (Fase 3).
 - `scripts/audit-dist.mjs`: Auditoría Zero-Leak de bundles compilados (descubre 1 y 2 niveles bajo `templates/` y `apps/`).
 
 ## Invariantes Críticos
@@ -29,8 +29,9 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 
 - `pnpm dev:base` — Desarrollo local de `templates/base`.
 - `pnpm dev:portfolio-minimal` — Desarrollo local de `templates/portfolios/minimal`.
+- `pnpm --filter @kropy/anami-masoterapia build` — Build estático de `apps/anami-masoterapia` (Worker `anami-masoterapia`).
 - `pnpm check` — TypeScript + `astro check` en todo el workspace.
-- `pnpm test` — Vitest en `@kropy/astro-kit`.
+- `pnpm test` — Tests unitarios en el workspace (`@kropy/astro-kit` y `@kropy/anami-masoterapia`).
 - `pnpm build` — Build estático de todos los sitios.
 - `pnpm audit:bundle` — Verifica Zero-Leak en `dist/_astro/` y HTML compilado.
 - `pnpm validate` — Ejecuta los 4 pasos anteriores en cadena.

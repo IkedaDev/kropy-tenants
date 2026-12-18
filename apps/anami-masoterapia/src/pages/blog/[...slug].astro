@@ -1,0 +1,668 @@
+---
+import Layout from '../../layouts/HomeLayout.astro';
+import BlogCard from '../../components/home/BlogCard.astro';
+import {
+  getMergedBlogPosts,
+  getSiteStatus,
+  type MergedBlogPost,
+} from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const { suspended } = await getSiteStatus();
+  if (suspended) return [];
+
+  const posts = await getMergedBlogPosts();
+  return posts.map((post) => {
+    const others = posts.filter((p) => p.slug !== post.slug);
+    const sameCategory = others.filter(
+      (p) =>
+        p.category &&
+        post.category &&
+        p.category.toLowerCase() === post.category.toLowerCase()
+    );
+    const fallbackOthers = others.filter((p) => !sameCategory.includes(p));
+    const relatedPosts = [...sameCategory, ...fallbackOthers].slice(0, 3);
+
+    return {
+      params: { slug: post.slug },
+      props: { post, relatedPosts },
+    };
+  });
+}
+
+interface Props {
+  post: MergedBlogPost;
+  relatedPosts: MergedBlogPost[];
+}
+
+const { post, relatedPosts } = Astro.props;
+const renderedLocal =
+  post.source === 'local' && post.localEntry
+    ? await post.localEntry.render()
+    : null;
+const LocalContent = renderedLocal?.Content;
+
+const categoryLabel = post.category || 'Bienestar';
+const categoryQuery = encodeURIComponent(categoryLabel.toLowerCase());
+
+const seoTitle = post.seo.metaTitle || post.title;
+const seoDescription = post.seo.metaDescription || post.description;
+const seoImage = post.seo.ogImageUrl || post.image;
+const articleSeo = {
+  headline: post.title,
+  datePublished: post.pubDate.toISOString(),
+  ...(post.updatedAt ? { dateModified: post.updatedAt.toISOString() } : {}),
+  authorName: post.author,
+  image: post.image,
+  category: categoryLabel,
+};
+
+function formatShortDate(date: Date): string {
+  return date.toLocaleDateString('es-CL', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+---
+
+<Layout
+  title={seoTitle}
+  description={seoDescription}
+  image={seoImage}
+  imageAlt={post.title}
+  canonicalURL={post.seo.canonicalUrl}
+  noindex={post.seo.noindex}
+  article={articleSeo}
+>
+  <article class="an-post-premium">
+    <header class:list={['an-post-premium__hero', !post.image && 'an-post-premium__hero--no-image']}>
+      <div class="an-post-premium__hero-text">
+        <div class="an-post-premium__eyebrow">
+          <a href="/blog" class="an-post-premium__back">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Blog</span>
+          </a>
+          <span class="an-post-premium__eyebrow-sep" aria-hidden="true">/</span>
+          <a
+            href={`/blog?category=${categoryQuery}`}
+            class="an-post-premium__category"
+          >
+            {categoryLabel}
+          </a>
+        </div>
+
+        <h1 class="an-post-premium__title">{post.title}</h1>
+        <p class="an-post-premium__lead">{post.description}</p>
+
+        <div class="an-post-premium__byline">
+          <span class="an-post-premium__author">Por <strong>{post.author}</strong></span>
+          <span class="an-post-premium__dot" aria-hidden="true">·</span>
+          <time
+            class="an-post-premium__date"
+            datetime={post.pubDate.toISOString()}
+          >
+            {post.pubDate.toLocaleDateString('es-CL', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </time>
+          {post.readingTimeMinutes && (
+            <>
+              <span class="an-post-premium__dot" aria-hidden="true">·</span>
+              <span class="an-post-premium__reading-time">
+                {post.readingTimeMinutes} min de lectura
+              </span>
+            </>
+          )}
+        </div>
+
+        {post.tags.length > 0 && (
+          <ul class="an-post-premium__tags" aria-label="Etiquetas del artículo">
+            {post.tags.map((tag) => (
+              <li>
+                <a
+                  href={`/blog?tag=${encodeURIComponent(tag.toLowerCase())}`}
+                  class="an-post-premium__tag-chip"
+                >
+                  #{tag}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {post.image && (
+        <div class="an-post-premium__hero-media">
+          <div class="an-post-premium__hero-blob" aria-hidden="true"></div>
+          <img
+            src={post.image}
+            alt={post.title}
+            decoding="async"
+            fetchpriority="high"
+            class="an-post-premium__hero-img"
+          />
+        </div>
+      )}
+    </header>
+
+    <div class="an-post-premium__body">
+      <div class="an-post-premium__content">
+        {post.source === 'ikeda' && post.contentHtml ? (
+          <Fragment set:html={post.contentHtml} />
+        ) : (
+          LocalContent && <LocalContent />
+        )}
+      </div>
+
+      {post.tags.length > 0 && (
+        <div class="an-post-premium__footer-tags">
+          <span class="an-post-premium__footer-tags-label">Etiquetas:</span>
+          <div class="an-post-premium__footer-tags-list">
+            {post.tags.map((tag) => (
+              <a
+                href={`/blog?tag=${encodeURIComponent(tag.toLowerCase())}`}
+                class="an-post-premium__tag-chip"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+
+    {relatedPosts.length > 0 && (
+      <section class="an-post-related" aria-labelledby="related-heading">
+        <div class="an-post-related__header">
+          <span class="an-post-related__kicker">Sigue explorando</span>
+          <h2 id="related-heading" class="an-post-related__title">
+            Artículos que también te pueden ayudar
+          </h2>
+        </div>
+
+        <div class="an-post-related__grid">
+          {relatedPosts.map((related) => (
+            <BlogCard
+              title={related.title}
+              excerpt={related.description}
+              imageUrl={related.image}
+              linkHref={`/blog/${related.slug}`}
+              date={formatShortDate(related.pubDate)}
+              category={related.category || 'Bienestar'}
+              author={related.author}
+              tags={related.tags}
+              readingTimeMinutes={related.readingTimeMinutes}
+            />
+          ))}
+        </div>
+      </section>
+    )}
+  </article>
+</Layout>
+
+<style lang="scss">
+  @use "../../styles/abstracts/colors" as *;
+  @use "../../styles/abstracts/variables" as *;
+
+  .an-post-premium {
+    background-color: clr('bg', 'body');
+    padding-bottom: 9.6rem;
+
+    &__hero {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 4.8rem 3.2rem 4rem;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 5.6rem;
+
+      &--no-image {
+        grid-template-columns: 1fr;
+        max-width: 780px;
+      }
+
+      @media (max-width: 900px) {
+        grid-template-columns: 1fr;
+        gap: 3.2rem;
+        padding: 3.6rem 2rem 3.2rem;
+      }
+    }
+
+    &__hero-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    &__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    &__back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.32rem;
+      color: clr('text', 'light');
+      text-decoration: none;
+      font-weight: $font-weight-regular;
+      transition: color 0.25s ease;
+
+      svg {
+        transition: transform 0.25s ease;
+      }
+
+      &:hover {
+        color: clr('brand', 'primary');
+
+        svg {
+          transform: translateX(-3px);
+        }
+      }
+    }
+
+    &__eyebrow-sep {
+      color: clr('brand', 'secondary');
+      font-size: 1.3rem;
+    }
+
+    &__category {
+      font-size: 1.24rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: $font-weight-medium;
+      color: clr('brand', 'primary');
+      text-decoration: none;
+      transition: opacity 0.25s ease;
+
+      &:hover {
+        opacity: 0.78;
+      }
+    }
+
+    &__title {
+      font-family: $font-accent;
+      font-size: 4.6rem;
+      line-height: 1.15;
+      color: clr('text', 'main');
+      margin: 0 0 1.8rem 0;
+      font-weight: $font-weight-regular;
+      letter-spacing: -0.02em;
+
+      @media (max-width: 768px) {
+        font-size: 3.2rem;
+        margin-bottom: 1.4rem;
+      }
+    }
+
+    &__lead {
+      font-size: 1.84rem;
+      line-height: 1.65;
+      color: clr('text', 'light');
+      margin: 0 0 2.4rem 0;
+      font-weight: $font-weight-light;
+
+      @media (max-width: 768px) {
+        font-size: 1.64rem;
+        margin-bottom: 2rem;
+      }
+    }
+
+    &__byline {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      font-size: 1.38rem;
+      color: clr('text', 'light');
+      font-weight: $font-weight-light;
+    }
+
+    &__author {
+      strong {
+        color: clr('text', 'main');
+        font-weight: $font-weight-medium;
+      }
+    }
+
+    &__dot {
+      color: clr('brand', 'primary');
+    }
+
+    &__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      list-style: none;
+      margin: 2rem 0 0 0;
+      padding: 0;
+    }
+
+    &__tag-chip {
+      display: inline-block;
+      font-size: 1.24rem;
+      color: clr('brand', 'primary');
+      background: clr('brand', 'blob');
+      border: 1px solid transparent;
+      padding: 0.4rem 1.2rem;
+      border-radius: $radius-pill;
+      text-decoration: none;
+      transition: $transition-base;
+
+      &:hover {
+        border-color: clr('brand', 'primary');
+        background: clr('bg', 'surface');
+      }
+    }
+
+    &__hero-media {
+      position: relative;
+      width: 100%;
+    }
+
+    &__hero-blob {
+      position: absolute;
+      inset: -1.4rem -1.4rem 1.4rem 1.4rem;
+      background: clr('brand', 'blob');
+      border-radius: 170px 170px 28px 28px;
+      z-index: 0;
+      transform: rotate(2deg);
+
+      @media (max-width: 900px) {
+        display: none;
+      }
+    }
+
+    &__hero-img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 40rem;
+      object-fit: cover;
+      border-radius: 160px 160px 24px 24px;
+      box-shadow: $shadow-soft;
+      display: block;
+
+      @media (max-width: 900px) {
+        border-radius: $radius-lg;
+        max-height: 32rem;
+      }
+    }
+
+    &__body {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 3.2rem;
+
+      @media (max-width: 768px) {
+        padding: 0 2rem;
+      }
+    }
+
+    &__content {
+      padding: 3.2rem 0 2.4rem;
+      border-top: 1px solid rgba(clr('brand', 'secondary'), 0.75);
+
+      @media (max-width: 768px) {
+        padding: 2.4rem 0 2rem;
+      }
+
+      :global(> :first-child) {
+        margin-top: 0;
+      }
+
+      :global(h2) {
+        font-family: $font-accent;
+        font-size: 3.1rem;
+        color: clr('brand', 'primary');
+        margin: 4.4rem 0 1.8rem;
+        font-weight: $font-weight-regular;
+        border-bottom: 1px solid clr('brand', 'secondary');
+        padding-bottom: 1rem;
+        line-height: 1.25;
+
+        @media (max-width: 768px) {
+          font-size: 2.5rem;
+          margin: 3.6rem 0 1.6rem;
+        }
+      }
+
+      :global(h3) {
+        font-family: $font-main;
+        font-size: 2.24rem;
+        color: clr('text', 'main');
+        margin: 3.2rem 0 1.2rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.35;
+
+        @media (max-width: 768px) {
+          font-size: 1.96rem;
+        }
+      }
+
+      :global(p) {
+        font-size: 1.76rem;
+        line-height: 1.85;
+        color: clr('text', 'main');
+        margin-bottom: 2.2rem;
+        font-weight: $font-weight-light;
+
+        @media (max-width: 768px) {
+          font-size: 1.62rem;
+        }
+      }
+
+      :global(strong) {
+        font-weight: $font-weight-medium;
+        color: clr('text', 'main');
+      }
+
+      :global(em) {
+        font-style: italic;
+      }
+
+      :global(ul),
+      :global(ol) {
+        margin: 0 0 2.4rem;
+        padding-left: 2.8rem;
+        font-size: 1.74rem;
+        line-height: 1.82;
+        color: clr('text', 'main');
+        font-weight: $font-weight-light;
+
+        @media (max-width: 768px) {
+          font-size: 1.6rem;
+        }
+      }
+
+      :global(ul) {
+        list-style-type: disc;
+      }
+
+      :global(ol) {
+        list-style-type: decimal;
+      }
+
+      :global(li) {
+        margin-bottom: 1rem;
+      }
+
+      :global(li::marker) {
+        color: clr('brand', 'primary');
+      }
+
+      :global(li > p) {
+        margin-bottom: 0.8rem;
+      }
+
+      :global(li > p:last-child) {
+        margin-bottom: 0;
+      }
+
+      :global(blockquote) {
+        border-left: 4px solid clr('brand', 'primary');
+        padding: 1.8rem 2.4rem;
+        margin: 3.6rem 0;
+        background-color: clr('brand', 'blob');
+        border-radius: 0 $radius-md $radius-md 0;
+      }
+
+      :global(blockquote p) {
+        font-family: $font-accent;
+        font-size: 2rem;
+        line-height: 1.6;
+        font-style: italic;
+        color: clr('text', 'main');
+        margin-bottom: 0;
+
+        @media (max-width: 768px) {
+          font-size: 1.8rem;
+        }
+      }
+
+      :global(a) {
+        color: clr('brand', 'primary');
+        text-decoration: underline;
+        text-underline-offset: 0.35rem;
+        font-weight: $font-weight-regular;
+        transition: $transition-base;
+
+        &:hover {
+          opacity: 0.8;
+        }
+      }
+
+      :global(img) {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border-radius: $radius-md;
+        margin: 3.2rem auto;
+        box-shadow: $shadow-soft;
+      }
+
+      :global(hr) {
+        border: none;
+        border-top: 1px solid clr('brand', 'secondary');
+        margin: 3.6rem 0;
+      }
+
+      :global(code) {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.9em;
+        background-color: clr('bg', 'surface');
+        border: 1px solid clr('brand', 'secondary');
+        border-radius: $radius-sm;
+        padding: 0.2rem 0.6rem;
+        color: clr('text', 'main');
+      }
+
+      :global(pre) {
+        background-color: clr('bg', 'surface');
+        border: 1px solid clr('brand', 'secondary');
+        border-radius: $radius-md;
+        padding: 2rem 2.4rem;
+        margin: 3.2rem 0;
+        overflow-x: auto;
+        line-height: 1.6;
+      }
+
+      :global(pre code) {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 1.44rem;
+      }
+    }
+
+    &__footer-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.2rem;
+      padding-top: 2.4rem;
+      border-top: 1px solid rgba(clr('brand', 'secondary'), 0.75);
+    }
+
+    &__footer-tags-label {
+      font-size: 1.34rem;
+      font-weight: $font-weight-medium;
+      color: clr('text', 'light');
+    }
+
+    &__footer-tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+  }
+
+  .an-post-related {
+    max-width: 1200px;
+    margin: 5.6rem auto 0;
+    padding: 5.6rem 3.2rem 0;
+    border-top: 1px solid clr('brand', 'secondary');
+
+    &__header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+
+    &__kicker {
+      display: block;
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: clr('brand', 'primary');
+      font-weight: $font-weight-medium;
+      margin-bottom: 0.8rem;
+    }
+
+    &__title {
+      font-family: $font-accent;
+      font-size: 3.2rem;
+      font-weight: $font-weight-regular;
+      color: clr('text', 'main');
+      margin: 0;
+    }
+
+    &__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(32rem, 1fr));
+      gap: 3.6rem;
+    }
+
+    @media (max-width: 768px) {
+      margin-top: 4.4rem;
+      padding: 4.4rem 2rem 0;
+
+      &__title {
+        font-size: 2.5rem;
+      }
+
+      &__grid {
+        grid-template-columns: 1fr;
+        gap: 2.8rem;
+      }
+    }
+  }
+</style>

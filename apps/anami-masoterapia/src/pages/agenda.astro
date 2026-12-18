@@ -1,0 +1,71 @@
+---
+import Layout from "../layouts/HomeLayout.astro";
+import AgendaCalendar from "../features/agenda/components/AgendaCalendar";
+import { getPublishedSections } from "../lib/ikeda";
+
+const sections = await getPublishedSections();
+const whatsappPhone = sections.contact.phone;
+---
+
+<Layout
+  title="Agenda de Disponibilidad | Anami Masoterapia Temuco"
+  description="Revisa los horarios disponibles en tiempo real de Anami Masoterapia en Temuco y Padre las Casas, y solicita tu hora directamente por WhatsApp."
+>
+  <div class="an-agenda-page">
+    <div class="an-agenda-page__container">
+      <header class="an-agenda-page__header">
+        <span class="an-text--subtitle">Agenda en línea</span>
+        <h1 class="an-text--h1">Horarios de Atención</h1>
+        <p class="an-agenda-page__lead">
+          Revisa nuestra agenda en tiempo real y coordina tu próxima sesión de
+          masoterapia directamente por WhatsApp.
+        </p>
+      </header>
+
+      <AgendaCalendar client:load whatsappPhone={whatsappPhone} />
+    </div>
+  </div>
+</Layout>
+
+<style lang="scss">
+  @use "../styles/abstracts/colors" as *;
+  @use "../styles/abstracts/variables" as *;
+
+  .an-agenda-page {
+    background-color: clr("bg", "body");
+    min-height: 85vh;
+    padding: 4.8rem 0 6.4rem;
+
+    @media (max-width: 768px) {
+      padding: 3.2rem 0 4.8rem;
+    }
+
+    &__container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 0 2.4rem;
+
+      @media (max-width: 768px) {
+        padding: 0 1.4rem;
+      }
+    }
+
+    &__header {
+      text-align: center;
+      max-width: 68rem;
+      margin: 0 auto 3.6rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    &__lead {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: $font-weight-light;
+      line-height: 1.65;
+      color: clr("text", "light");
+    }
+  }
+</style>

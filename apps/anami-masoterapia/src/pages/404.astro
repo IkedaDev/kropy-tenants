@@ -1,0 +1,87 @@
+---
+// src/pages/404.astro
+import Layout from "../layouts/HomeLayout.astro";
+---
+
+<Layout
+  title="Página no encontrada | Anami Masoterapia"
+  description="La página que buscas no existe o fue movida."
+  noindex={true}
+>
+  <section class="an-not-found" aria-labelledby="not-found-title">
+    <div class="an-not-found__card">
+      <span class="an-not-found__code">404</span>
+      <h1 id="not-found-title" class="an-not-found__title">
+        Página no encontrada
+      </h1>
+      <p class="an-not-found__text">
+        El enlace que visitaste no existe o cambió de dirección. Puedes volver al inicio para seguir explorando.
+      </p>
+      <a href="/" class="an-button">Volver al inicio</a>
+    </div>
+  </section>
+</Layout>
+
+<style lang="scss">
+  @use "../styles/abstracts/colors" as *;
+  @use "../styles/abstracts/variables" as *;
+
+  .an-not-found {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6.4rem 2.4rem;
+    background-color: clr("bg", "body");
+
+    &__card {
+      width: 100%;
+      max-width: 56rem;
+      padding: 4.8rem 3.6rem;
+      text-align: center;
+      background-color: clr("bg", "surface");
+      border: 1px solid clr("brand", "secondary");
+      border-radius: $radius-lg;
+      box-shadow: $shadow-soft;
+
+      @media (max-width: 768px) {
+        padding: 3.6rem 2.4rem;
+      }
+    }
+
+    &__code {
+      display: inline-block;
+      margin-bottom: 1.2rem;
+      font-size: 1.32rem;
+      font-weight: $font-weight-medium;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: clr("brand", "primary");
+    }
+
+    &__title {
+      margin: 0 0 1.4rem;
+      font-family: $font-accent;
+      font-size: 4rem;
+      font-weight: $font-weight-regular;
+      line-height: 1.15;
+      color: clr("text", "main");
+
+      @media (max-width: 768px) {
+        font-size: 3rem;
+      }
+    }
+
+    &__text {
+      margin: 0 0 2.8rem;
+      font-size: 1.68rem;
+      font-weight: $font-weight-light;
+      line-height: 1.7;
+      color: clr("text", "light");
+
+      @media (max-width: 768px) {
+        font-size: 1.56rem;
+      }
+    }
+  }
+</style>

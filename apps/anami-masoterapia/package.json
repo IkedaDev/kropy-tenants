@@ -1,0 +1,30 @@
+{
+  "name": "@kropy/anami-masoterapia",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev --force",
+    "check": "astro check",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "node --test src/features/agenda/utils/scheduleEngine.test.ts"
+  },
+  "dependencies": {
+    "@astrojs/react": "^4.4.2",
+    "@astrojs/sitemap": "^3.6.0",
+    "@ikedadev/sdk": "catalog:",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "astro": "^5.16.3",
+    "date-fns": "^4.1.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "catalog:",
+    "sass-embedded": "^1.99.0",
+    "typescript": "catalog:"
+  }
+}

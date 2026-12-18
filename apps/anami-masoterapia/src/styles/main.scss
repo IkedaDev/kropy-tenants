@@ -1,0 +1,16 @@
+// Sistema de diseño internalizado de Anami Masoterapia
+// 1. Abstracts (No generan CSS)
+@forward "abstracts/colors";
+@forward "abstracts/variables";
+@forward "abstracts/mixins";
+
+// 2. Base
+@forward "base/reset";
+@forward "base/base";
+@forward "base/typography";
+
+// 3. Layout
+@forward "layout/container";
+
+// 4. Components
+@forward "components/button";

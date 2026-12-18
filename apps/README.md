@@ -2,9 +2,14 @@
 
 Este directorio aloja sitios públicos que requieren diseño, rutas o BFF propios y no encajan en la plantilla estándar (`templates/base`), manteniendo el mismo kit del SDK (`@kropy/astro-kit` + `@kropy/ui-blocks`).
 
-## Candidatos de Migración (Fase 2)
+## Sitios Migrados (Fase 2)
 
-- `apps/anami-masoterapia`
+- `apps/anami-masoterapia` (`@kropy/anami-masoterapia`): Web pública custom de Anami Masoterapia (`temucomasajes.cl`) conectada a `ikedadev-platform` (`@ikedadev/sdk`) y `anami-backend` (`AnamiCalendar`), desplegada en el Worker `anami-masoterapia`.
+  - Build: `pnpm --filter @kropy/anami-masoterapia build`
+  - Dev: `pnpm --filter @kropy/anami-masoterapia dev`
+
+## Próximos Candidatos de Migración (Fase 2)
+
 - `apps/ikedadev-portfolio`
 
 ## Cómo agregar una web a medida
