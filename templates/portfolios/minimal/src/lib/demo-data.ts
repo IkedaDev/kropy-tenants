@@ -4,6 +4,7 @@ import type {
   GallerySummary,
   SiteSectionsMap,
 } from '@kropy/astro-kit';
+import { withBase } from './base';
 
 /**
  * Realistic graduate/professional demo dataset used ONLY when no build credentials
@@ -23,7 +24,7 @@ export const DEMO_PORTFOLIO_SECTIONS: SiteSectionsMap = {
       headline: 'Diseño y construyo productos web claros, rápidos y mantenibles.',
       summary:
         'Recién egresada de Ingeniería Civil en Informática con experiencia en prácticas profesionales, arquitectura TypeScript y despliegue en Cloudflare Workers.',
-      avatarUrl: '/images/avatar-camila.jpg',
+      avatarUrl: withBase('/images/avatar-camila.jpg'),
       location: 'Santiago, Chile · Remoto / Híbrido',
       availableForWork: true,
       availabilityLabel: 'Disponible para trabajar',
@@ -71,7 +72,7 @@ export const DEMO_PORTFOLIO_SECTIONS: SiteSectionsMap = {
             'Aplicación web de visualización de tiempos de espera en transporte público con actualizaciones incrementales y diseño mobile-first.',
           role: 'Full-Stack Developer',
           period: '2025',
-          imageUrl: '/images/project-transito.jpg',
+          imageUrl: withBase('/images/project-transito.jpg'),
           tags: ['TypeScript', 'Astro', 'Cloudflare Workers', 'SQL'],
           demoUrl: 'https://example.com/demo-transito',
           repoUrl: 'https://github.com/camila-rojas-dev/monitor-transito',
@@ -83,7 +84,7 @@ export const DEMO_PORTFOLIO_SECTIONS: SiteSectionsMap = {
             'Portal multi-rol para coordinar postulaciones, evaluaciones y seguimiento de estudiantes en práctica profesional.',
           role: 'Frontend & Testing',
           period: '2025',
-          imageUrl: '/images/project-practicas.jpg',
+          imageUrl: withBase('/images/project-practicas.jpg'),
           tags: ['TypeScript', 'Vitest', 'REST API', 'Accesibilidad'],
           repoUrl: 'https://github.com/camila-rojas-dev/gestor-practicas',
           featured: false,
@@ -182,7 +183,7 @@ export const DEMO_PORTFOLIO_ARTICLES: BlogArticleDetail[] = [
     title: 'Notas de mi memoria: sitios multi-tenant rápidos en el Edge',
     excerpt:
       'Lecciones aprendidas al diseñar plantillas estáticas desacopladas con cero JavaScript innecesario.',
-    cover_image_url: '/images/blog-edge.jpg',
+    cover_image_url: withBase('/images/blog-edge.jpg'),
     published_at: '2026-01-20T10:00:00Z',
     author_name: 'Camila Rojas',
     reading_time_minutes: 3,

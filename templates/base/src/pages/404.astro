@@ -3,6 +3,7 @@ import { buildSeoMeta } from '@kropy/astro-kit';
 import { BaseLayout, NotFoundView } from '@kropy/ui-blocks';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import { withBase } from '../lib/base';
 import { loadSiteBundle } from '../lib/ikeda';
 
 const { context, siteStatus, siteName, navItems } = await loadSiteBundle();
@@ -16,8 +17,14 @@ const seo = buildSeoMeta({
 });
 ---
 
-<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+<BaseLayout
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={context.theme}
+  siteName={siteName}
+  faviconHref={withBase('/favicon.svg')}
+>
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
-  <NotFoundView />
+  <NotFoundView homeHref={withBase('/')} />
   <SiteFooter slot="footer" siteName={siteName} />
 </BaseLayout>

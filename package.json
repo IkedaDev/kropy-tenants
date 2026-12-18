@@ -14,6 +14,7 @@
     "check": "pnpm -r --if-present check",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
+    "build:demos": "node scripts/build-demos.mjs",
     "audit:bundle": "node scripts/audit-dist.mjs",
     "validate": "pnpm check && pnpm test && pnpm build && pnpm audit:bundle"
   },

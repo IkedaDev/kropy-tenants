@@ -5,6 +5,7 @@ import type {
   GallerySummary,
   SiteSectionsMap,
 } from '@kropy/astro-kit';
+import { withBase } from './base';
 
 /**
  * Clean fallback dataset used ONLY when no IKEDA_API_URL / IKEDA_API_KEY
@@ -27,7 +28,7 @@ export const DEMO_SECTIONS: SiteSectionsMap = {
       cta_href: '#servicios',
       secondary_cta_label: 'Contactar',
       secondary_cta_href: '#contacto',
-      image_url: '/images/hero-workspace.jpg',
+      image_url: withBase('/images/hero-workspace.jpg'),
       image_alt: 'Espacio de trabajo moderno e iluminado',
     },
   },

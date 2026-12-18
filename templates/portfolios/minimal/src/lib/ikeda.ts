@@ -24,6 +24,7 @@ import {
   DEMO_PORTFOLIO_GALLERIES,
   DEMO_PORTFOLIO_SECTIONS,
 } from './demo-data';
+import { withBase } from './base';
 
 const VALID_PORTFOLIO_THEMES = new Set(['minimal-light', 'minimal-dark', 'minimal-classic']);
 
@@ -154,17 +155,17 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
 
   // Auto-adaptable navigation: strictly reflects active sections & enabled non-empty modules
   const navItems: PortfolioNavItem[] = [];
-  if (portfolio.about) navItems.push({ label: 'Sobre mí', href: '/#sobre-mi' });
-  if (portfolio.projects) navItems.push({ label: 'Proyectos', href: '/#proyectos' });
-  if (portfolio.experience) navItems.push({ label: 'Experiencia', href: '/#experiencia' });
-  if (portfolio.skills) navItems.push({ label: 'Habilidades', href: '/#habilidades' });
+  if (portfolio.about) navItems.push({ label: 'Sobre mí', href: withBase('/#sobre-mi') });
+  if (portfolio.projects) navItems.push({ label: 'Proyectos', href: withBase('/#proyectos') });
+  if (portfolio.experience) navItems.push({ label: 'Experiencia', href: withBase('/#experiencia') });
+  if (portfolio.skills) navItems.push({ label: 'Habilidades', href: withBase('/#habilidades') });
   if (galleryStatus === 'ENABLED' && galleries.length > 0) {
-    navItems.push({ label: 'Galería', href: '/galeria' });
+    navItems.push({ label: 'Galería', href: withBase('/galeria') });
   }
   if (blogStatus === 'ENABLED' && articles.length > 0) {
-    navItems.push({ label: 'Blog', href: '/blog' });
+    navItems.push({ label: 'Blog', href: withBase('/blog') });
   }
-  if (portfolio.contact) navItems.push({ label: 'Contacto', href: '/#contacto' });
+  if (portfolio.contact) navItems.push({ label: 'Contacto', href: withBase('/#contacto') });
 
   return {
     context,

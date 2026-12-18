@@ -13,6 +13,7 @@ import {
 } from '@kropy/ui-blocks';
 import PortfolioFooter from '../components/PortfolioFooter.astro';
 import PortfolioHero from '../components/PortfolioHero.astro';
+import { withBase } from '../lib/base';
 import { loadPortfolioBundle } from '../lib/ikeda';
 
 const {
@@ -54,10 +55,17 @@ const previewGalleries = galleryStatus === 'ENABLED' ? galleries.slice(0, 2) : [
 const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
 ---
 
-<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+<BaseLayout
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={context.theme}
+  siteName={siteName}
+  faviconHref={withBase('/favicon.svg')}
+>
   <PortfolioHeader
     slot="header"
     brandName={siteName}
+    brandHref={withBase('/')}
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
@@ -109,7 +117,7 @@ const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
       eyebrow="Galería"
       title="Muestra Visual"
       galleries={previewGalleries}
-      viewAllHref="/galeria"
+      viewAllHref={withBase('/galeria')}
       allowHttpUrls={context.allowHttpUrls}
     />
   )}
@@ -120,7 +128,8 @@ const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
       eyebrow="Artículos"
       title="Blog"
       articles={latestArticles}
-      viewAllHref={articles.length > 3 ? '/blog' : undefined}
+      basePath={withBase('/blog')}
+      viewAllHref={articles.length > 3 ? withBase('/blog') : undefined}
       allowHttpUrls={context.allowHttpUrls}
     />
   )}

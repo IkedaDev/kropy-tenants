@@ -18,6 +18,7 @@ catalog:
   typescript: ^5.9.3
 
 minimumReleaseAgeExclude:
+  - '@ikedadev/*'
   - '@cloudflare/workers-utils@0.67.0'
   - miniflare@5.20261216.0
   - wrangler@4.176.0

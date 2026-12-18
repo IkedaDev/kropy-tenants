@@ -2,6 +2,7 @@
 import { buildSeoMeta, type BlogArticleDetail } from '@kropy/astro-kit';
 import { BaseLayout, BlogList, BlogPostView, NotFoundView, PortfolioHeader } from '@kropy/ui-blocks';
 import PortfolioFooter from '../../components/PortfolioFooter.astro';
+import { withBase } from '../../lib/base';
 import { loadPortfolioArticleBySlug, loadPortfolioBundle } from '../../lib/ikeda';
 
 export async function getStaticPaths() {
@@ -58,10 +59,17 @@ const seo = isIndexRoute
     });
 ---
 
-<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+<BaseLayout
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={context.theme}
+  siteName={siteName}
+  faviconHref={withBase('/favicon.svg')}
+>
   <PortfolioHeader
     slot="header"
     brandName={siteName}
+    brandHref={withBase('/')}
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
@@ -74,15 +82,20 @@ const seo = isIndexRoute
         title="Blog"
         subtitle={`Artículos y publicaciones de ${siteName}.`}
         articles={articles}
+        basePath={withBase('/blog')}
         allowHttpUrls={context.allowHttpUrls}
       />
     ) : resolvedArticle ? (
-      <BlogPostView article={resolvedArticle} allowHttpUrls={context.allowHttpUrls} />
+      <BlogPostView
+        article={resolvedArticle}
+        backHref={withBase('/blog')}
+        allowHttpUrls={context.allowHttpUrls}
+      />
     ) : (
       <NotFoundView
         title="Artículo no encontrado"
         description="El artículo que buscas no existe o fue retirado."
-        homeHref="/blog"
+        homeHref={withBase('/blog')}
         homeLabel="Volver al blog"
       />
     )

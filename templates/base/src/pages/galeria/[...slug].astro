@@ -3,6 +3,7 @@ import { buildSeoMeta, type GalleryDetail } from '@kropy/astro-kit';
 import { BaseLayout, GalleryGrid, NotFoundView } from '@kropy/ui-blocks';
 import SiteFooter from '../../components/SiteFooter.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
+import { withBase } from '../../lib/base';
 import { loadGalleryBySlug, loadSiteBundle } from '../../lib/ikeda';
 
 export async function getStaticPaths() {
@@ -53,7 +54,13 @@ const seo = isIndexRoute
     });
 ---
 
-<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+<BaseLayout
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={context.theme}
+  siteName={siteName}
+  faviconHref={withBase('/favicon.svg')}
+>
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
 
   {
@@ -70,7 +77,7 @@ const seo = isIndexRoute
         title={resolvedGallery.title}
         subtitle={resolvedGallery.description}
         galleries={[resolvedGallery]}
-        viewAllHref="/galeria"
+        viewAllHref={withBase('/galeria')}
         viewAllLabel="← Ver todas las galerías"
         allowHttpUrls={context.allowHttpUrls}
       />
@@ -78,7 +85,7 @@ const seo = isIndexRoute
       <NotFoundView
         title="Galería no encontrada"
         description="La galería que buscas no existe o fue retirada."
-        homeHref="/galeria"
+        homeHref={withBase('/galeria')}
         homeLabel="Volver a la galería"
       />
     )

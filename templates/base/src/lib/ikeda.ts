@@ -24,6 +24,7 @@ import {
   DEMO_GALLERIES,
   DEMO_SECTIONS,
 } from './demo-data';
+import { withBase } from './base';
 
 const VALID_THEMES = new Set(['default', 'editorial', 'minimal']);
 
@@ -144,12 +145,12 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
       : 'Sitio Web';
 
   // Conditional navigation: only expose links for active modules/sections with content
-  const navItems: SiteNavigationItem[] = [{ label: 'Inicio', href: '/' }];
-  if (sections.about) navItems.push({ label: 'Nosotros', href: '/#nosotros' });
-  if (catalog.length > 0) navItems.push({ label: 'Servicios', href: '/#servicios' });
-  if (galleries.length > 0) navItems.push({ label: 'Galería', href: '/galeria' });
-  if (articles.length > 0) navItems.push({ label: 'Blog', href: '/blog' });
-  if (sections.contact) navItems.push({ label: 'Contacto', href: '/#contacto' });
+  const navItems: SiteNavigationItem[] = [{ label: 'Inicio', href: withBase('/') }];
+  if (sections.about) navItems.push({ label: 'Nosotros', href: withBase('/#nosotros') });
+  if (catalog.length > 0) navItems.push({ label: 'Servicios', href: withBase('/#servicios') });
+  if (galleries.length > 0) navItems.push({ label: 'Galería', href: withBase('/galeria') });
+  if (articles.length > 0) navItems.push({ label: 'Blog', href: withBase('/blog') });
+  if (sections.contact) navItems.push({ label: 'Contacto', href: withBase('/#contacto') });
 
   return {
     context,

@@ -2,6 +2,7 @@
 import { buildSeoMeta } from '@kropy/astro-kit';
 import { BaseLayout, NotFoundView, PortfolioHeader } from '@kropy/ui-blocks';
 import PortfolioFooter from '../components/PortfolioFooter.astro';
+import { withBase } from '../lib/base';
 import { loadPortfolioBundle } from '../lib/ikeda';
 
 const { context, siteStatus, siteName, portfolio, navItems } = await loadPortfolioBundle();
@@ -15,14 +16,21 @@ const seo = buildSeoMeta({
 });
 ---
 
-<BaseLayout siteStatus={siteStatus} seo={seo} theme={context.theme} siteName={siteName}>
+<BaseLayout
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={context.theme}
+  siteName={siteName}
+  faviconHref={withBase('/favicon.svg')}
+>
   <PortfolioHeader
     slot="header"
     brandName={siteName}
+    brandHref={withBase('/')}
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
   />
-  <NotFoundView />
+  <NotFoundView homeHref={withBase('/')} />
   <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
 </BaseLayout>
