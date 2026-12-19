@@ -76,4 +76,34 @@ export const DEMO_PORTFOLIO_ARTICLES: BlogArticleDetail[] = [
 export const DEMO_PORTFOLIO_ARTICLE_SUMMARIES: BlogArticleSummary[] =
   DEMO_PORTFOLIO_ARTICLES.map(({ content_html: _html, seo: _seo, ...summary }) => summary);
 
-export const DEMO_PORTFOLIO_GALLERIES: GallerySummary[] = [];
+export const DEMO_PORTFOLIO_GALLERIES: GallerySummary[] = [
+  {
+    id: 'demo-p-gallery-1',
+    slug: 'proceso-y-estudio',
+    title: 'Proceso y Estudio',
+    description:
+      'Registro visual de sistemas tipográficos, retículas de trabajo y referencias arquitectónicas que guían cada proyecto.',
+    cover_image_url: withBase('/images/gallery-estudio.jpg'),
+    published_at: '2026-01-18T12:00:00Z',
+    images: [
+      {
+        id: 'demo-p-img-1',
+        url: withBase('/images/gallery-estudio.jpg'),
+        alt: 'Escritorio minimalista de trabajo con cuadernos de papel marfil y laptop mostrando una retícula editorial',
+        caption: 'Estudio de trabajo y prototipado de retículas digitales.',
+      },
+      {
+        id: 'demo-p-img-2',
+        url: withBase('/images/gallery-sistema.jpg'),
+        alt: 'Pliegos impresos de grilla tipográfica suiza, regla metálica y muestras de tinta verde bosque',
+        caption: 'Definición de escala tipográfica y pruebas de acento cromático.',
+      },
+      {
+        id: 'demo-p-img-3',
+        url: withBase('/images/gallery-arquitectura.jpg'),
+        alt: 'Detalle arquitectónico minimalista en hormigón visto, piedra travertino y luz natural diagonal',
+        caption: 'Estudio de proporción, luz y materiales como referencia visual.',
+      },
+    ],
+  },
+];
