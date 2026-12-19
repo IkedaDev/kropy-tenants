@@ -232,4 +232,97 @@ describe('astro-kit loaders resilience & multi-tenant isolation', () => {
     expect(items[0]?.gallery_urls).toEqual(['https://cdn.example.com/img1.webp']);
     expect(items[0]?.duration_minutes).toBe(60);
   });
+
+  it('requests include_items=true and maps ordered SDK GalleryItem entries', async () => {
+    const requestedUrls: string[] = [];
+    const client = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_gallery',
+      fetch: async (input) => {
+        requestedUrls.push(String(input));
+        return jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 'gal-1',
+              tenant_id: 't1',
+              slug: 'nuestro-espacio',
+              title: 'Nuestro Espacio',
+              description: 'Salas de terapia y luz natural.',
+              cover_image_url: 'https://cdn.example.com/cover.jpg',
+              status: 'PUBLISHED',
+              display_order: 1,
+              event_date: null,
+              category: null,
+              tags: [],
+              location: null,
+              credit: null,
+              is_featured: false,
+              seo: {},
+              metadata: {},
+              published_at: '2026-01-01T00:00:00Z',
+              updated_by: null,
+              created_at: '2026-01-01T00:00:00Z',
+              updated_at: '2026-01-01T00:00:00Z',
+              deleted_at: null,
+              items_count: 2,
+              items: [
+                {
+                  id: 'gi-2',
+                  tenant_id: 't1',
+                  gallery_id: 'gal-1',
+                  title: 'Sala Norte',
+                  caption: 'Luz de tarde',
+                  image_url: 'https://cdn.example.com/photo-2.jpg',
+                  alt_text: 'Sala norte iluminada',
+                  display_order: 2,
+                  metadata: {},
+                  created_at: '2026-01-01T00:00:00Z',
+                  updated_at: '2026-01-01T00:00:00Z',
+                  deleted_at: null,
+                },
+                {
+                  id: 'gi-1',
+                  tenant_id: 't1',
+                  gallery_id: 'gal-1',
+                  title: 'Recepción',
+                  caption: null,
+                  image_url: 'https://cdn.example.com/photo-1.jpg',
+                  alt_text: 'Recepción principal',
+                  display_order: 1,
+                  metadata: {},
+                  created_at: '2026-01-01T00:00:00Z',
+                  updated_at: '2026-01-01T00:00:00Z',
+                  deleted_at: null,
+                },
+              ],
+            },
+          ],
+          timestamp: new Date().toISOString(),
+        });
+      },
+    });
+
+    const galleries = await fetchGalleries(client);
+    expect(requestedUrls[0]).toContain('include_items=true');
+    expect(galleries).toHaveLength(1);
+    expect(galleries[0]?.images).toEqual([
+      {
+        id: 'gi-1',
+        url: 'https://cdn.example.com/photo-1.jpg',
+        alt: 'Recepción principal',
+        caption: 'Recepción',
+        width: undefined,
+        height: undefined,
+      },
+      {
+        id: 'gi-2',
+        url: 'https://cdn.example.com/photo-2.jpg',
+        alt: 'Sala norte iluminada',
+        caption: 'Luz de tarde',
+        width: undefined,
+        height: undefined,
+      },
+    ]);
+  });
 });

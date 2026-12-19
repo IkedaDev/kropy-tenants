@@ -239,4 +239,50 @@ export const blueprint: SiteSectionBlueprint = {
       },
     },
   ],
+  settings: {
+    template_id: 'base',
+    schema_version: 1,
+    schema: [
+      {
+        key: 'theme_preset',
+        label: 'Estilo base',
+        group: 'Apariencia',
+        type: 'select',
+        options: [
+          { value: 'default', label: 'Estándar' },
+          { value: 'editorial', label: 'Editorial' },
+          { value: 'minimal', label: 'Minimal' },
+        ],
+        default: 'default',
+      },
+      {
+        key: 'primary_color',
+        label: 'Color principal',
+        group: 'Colores',
+        type: 'color',
+        default: '#0F766E',
+        help_text: 'Color principal para botones, enlaces y elementos destacados.',
+      },
+      {
+        key: 'accent_color',
+        label: 'Color de acento',
+        group: 'Colores',
+        type: 'color',
+        default: '#0EA5E9',
+        help_text: 'Color secundario de acento para detalles visuales.',
+      },
+      {
+        key: 'favicon_url',
+        label: 'Favicon personalizado',
+        group: 'Identidad',
+        type: 'image',
+        help_text: 'Opcional. Sube un ícono PNG/SVG o ingresa una URL https:// válida.',
+      },
+    ],
+    values: {
+      theme_preset: 'default',
+      primary_color: '#0F766E',
+      accent_color: '#0EA5E9',
+    },
+  },
 };

@@ -15,9 +15,18 @@ Esta regla aplica a **todas las plantillas comerciales presentes y futuras** baj
 - **URLs e imágenes válidas:** En `content`, todo campo de tipo `image` o `url` debe ser una URL `https://` válida o `""` (nunca rutas relativas `/images/...`).
 - **Anclas y `mailto:`:** Campos de enlace que acepten anclas internas (`#contacto`) o `mailto:` deben declararse con `type: 'text'` en `fields_schema`, no `type: 'url'`.
 
-## 3. Validación y Exportación Obligatoria
+## 3. Configuración Visual (`settings` / `site_settings`) Obligatoria
 
-- Todo cambio en `templates/` debe pasar `pnpm blueprint:check` (integrado en `pnpm validate` y CI).
+- Toda plantilla en `templates/` **DEBE** incluir el bloque `settings` (`SiteSettingsBlueprint`) en su `src/blueprint.ts` con:
+  - `template_id` (ej. `"base"`, `"portfolio/minimal"`), `schema_version: 1`, `schema` (`SiteSettingFieldDefinition[]` con claves `snake_case`) y `values` iniciales.
+  - En campos `settings` de tipo `image` o `url` (como `favicon_url`), omitir `default` y `values.<key>` (o usar `null`), **nunca** `""`, para compatibilidad estricta con `content-api`.
+- Cada plantilla debe consumir `fetchSiteSettings`, `resolveSiteSettings` y `buildSafeCssVarsRule` desde `@kropy/astro-kit` (cacheando la llamada por build únicamente en `src/lib/ikeda.ts` de la plantilla, nunca dentro de `@kropy/astro-kit`).
+- **Precedencia obligatoria:** `site_settings.values` (API) → env var legacy (ej. `SITE_THEME`) → `default` del Blueprint local. En modo demo sin `IKEDA_API_KEY` no debe ejecutarse ningún request HTTP.
+- **Sanitización anti-CSS injection:** Toda CSS Custom Property inyectada en `<style>` debe pasar por `buildSafeCssVarsRule(...)` (usando `:root, :root[data-theme], :root[data-color-mode]` para vencer especificidad de presets) y omitirse cuando el sitio esté suspendido.
+
+## 4. Validación y Exportación Obligatoria
+
+- Todo cambio en `templates/` debe pasar `pnpm blueprint:check` (integrado en `pnpm validate` y CI), que valida tanto `sections` como `settings`.
 - Para generar el JSON portable listo para importar en `portal/web` (Mi Sitio Web):
   ```bash
   pnpm blueprint:export <plantilla> [--out ./ruta.json] [--no-content]

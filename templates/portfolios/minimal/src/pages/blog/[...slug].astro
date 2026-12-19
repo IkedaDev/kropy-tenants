@@ -1,7 +1,9 @@
 ---
 import { buildSeoMeta, type BlogArticleDetail } from '@kropy/astro-kit';
-import { BaseLayout, BlogList, BlogPostView, NotFoundView, PortfolioHeader } from '@kropy/ui-blocks';
+import { BlogList, BlogPostView, NotFoundView } from '@kropy/ui-blocks';
 import PortfolioFooter from '../../components/PortfolioFooter.astro';
+import PortfolioHeader from '../../components/PortfolioHeader.astro';
+import PortfolioLayout from '../../layouts/PortfolioLayout.astro';
 import { withBase } from '../../lib/base';
 import { loadPortfolioArticleBySlug, loadPortfolioBundle } from '../../lib/ikeda';
 
@@ -31,7 +33,7 @@ const [bundle, article] = await Promise.all([
   isIndexRoute ? Promise.resolve(null) : loadPortfolioArticleBySlug(slugParam),
 ]);
 
-const { context, siteStatus, siteName, portfolio, articles, navItems } = bundle;
+const { context, siteStatus, siteName, design, portfolio, articles, navItems } = bundle;
 const resolvedArticle: BlogArticleDetail | null = siteStatus.suspended ? null : article;
 
 const seo = isIndexRoute
@@ -59,12 +61,14 @@ const seo = isIndexRoute
     });
 ---
 
-<BaseLayout
+<PortfolioLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
 >
   <PortfolioHeader
     slot="header"
@@ -73,6 +77,7 @@ const seo = isIndexRoute
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
+    showThemeToggle={design.showThemeToggle}
   />
 
   {
@@ -102,4 +107,4 @@ const seo = isIndexRoute
   }
 
   <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
-</BaseLayout>
+</PortfolioLayout>

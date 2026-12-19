@@ -1,4 +1,5 @@
 import {
+  buildSafeCssVarsRule,
   createTenantClient,
   extractPortfolioContent,
   fetchBlogArticleBySlug,
@@ -6,7 +7,10 @@ import {
   fetchGalleriesModule,
   fetchGalleryBySlug,
   fetchSiteSections,
+  fetchSiteSettings,
+  resolveSiteSettings,
   resolveSiteStatus,
+  sanitizeHexColor,
   type BlogArticleDetail,
   type BlogArticleSummary,
   type GalleryDetail,
@@ -14,10 +18,12 @@ import {
   type ModuleAvailability,
   type PortfolioContent,
   type SiteSectionsMap,
+  type SiteSettings,
   type SiteStatus,
   type SiteTheme,
   type TenantRuntimeContext,
 } from '@kropy/astro-kit';
+import { blueprint } from '../blueprint';
 import {
   DEMO_PORTFOLIO_ARTICLES,
   DEMO_PORTFOLIO_ARTICLE_SUMMARIES,
@@ -27,6 +33,21 @@ import {
 import { withBase } from './base';
 
 const VALID_PORTFOLIO_THEMES = new Set(['minimal-light', 'minimal-dark', 'minimal-classic']);
+
+/**
+ * Per-build in-memory cache for `site_settings` in this SSG template app layer.
+ * Keeps `@kropy/astro-kit` 100% stateless while deduplicating API calls across routes.
+ */
+let cachedSettingsKey: string | null = null;
+let cachedSettingsPromise: Promise<SiteSettings | null> | null = null;
+
+function readEnvTheme(): string | undefined {
+  const raw =
+    import.meta.env.SITE_THEME?.trim().toLowerCase() ||
+    process.env.SITE_THEME?.trim().toLowerCase() ||
+    '';
+  return VALID_PORTFOLIO_THEMES.has(raw) ? raw : undefined;
+}
 
 /**
  * Single point in @kropy/tpl-portfolio-minimal where build-time env vars are read.
@@ -39,15 +60,12 @@ export function getTenantContext(): TenantRuntimeContext {
     import.meta.env.IKEDA_TENANT_ID?.trim() || process.env.IKEDA_TENANT_ID?.trim() || undefined;
   const rawMode =
     import.meta.env.IKEDA_API_MODE?.trim() || process.env.IKEDA_API_MODE?.trim() || 'monolith';
-  const rawTheme =
-    import.meta.env.SITE_THEME?.trim().toLowerCase() ||
-    process.env.SITE_THEME?.trim().toLowerCase() ||
-    'minimal-light';
+  const envTheme = readEnvTheme();
   const siteUrl = import.meta.env.SITE_URL?.trim() || process.env.SITE_URL?.trim() || undefined;
   const allowHttpUrls =
     (import.meta.env.ALLOW_HTTP_URLS ?? process.env.ALLOW_HTTP_URLS) === 'true';
 
-  const theme: SiteTheme = VALID_PORTFOLIO_THEMES.has(rawTheme) ? rawTheme : 'minimal-light';
+  const theme: SiteTheme = envTheme ?? 'minimal-light';
   const hasCredentials = Boolean(apiUrl && apiKey);
 
   const client = hasCredentials
@@ -74,16 +92,109 @@ export interface PortfolioNavItem {
   href: string;
 }
 
+export interface ResolvedPortfolioDesign {
+  theme: SiteTheme;
+  accentColor: string | null;
+  faviconHref: string;
+  showThemeToggle: boolean;
+  customCss: string | null;
+}
+
 export interface LoadedPortfolioBundle {
   context: TenantRuntimeContext;
   siteStatus: SiteStatus;
   siteName: string;
+  design: ResolvedPortfolioDesign;
   portfolio: PortfolioContent;
   articles: BlogArticleSummary[];
   blogStatus: ModuleAvailability;
   galleries: GallerySummary[];
   galleryStatus: ModuleAvailability;
   navItems: PortfolioNavItem[];
+}
+
+function getCachedSiteSettings(
+  context: TenantRuntimeContext,
+  siteStatus: SiteStatus,
+): Promise<SiteSettings | null> {
+  if (!context.client || siteStatus.suspended) {
+    return Promise.resolve(null);
+  }
+
+  // Always fetch fresh settings in `astro dev` so changes in portal/web appear on reload.
+  if (!context.isProd) {
+    return fetchSiteSettings(context.client, {
+      siteStatus,
+      allowHttpUrls: context.allowHttpUrls,
+    });
+  }
+
+  const apiUrl = import.meta.env.IKEDA_API_URL?.trim() || process.env.IKEDA_API_URL?.trim() || '';
+  const key = `${apiUrl}|${context.tenantId ?? ''}`;
+  if (cachedSettingsKey !== key || !cachedSettingsPromise) {
+    cachedSettingsKey = key;
+    cachedSettingsPromise = fetchSiteSettings(context.client, {
+      siteStatus,
+      allowHttpUrls: context.allowHttpUrls,
+    });
+  }
+
+  return cachedSettingsPromise;
+}
+
+function buildPortfolioDesign(
+  context: TenantRuntimeContext,
+  remoteSettings: SiteSettings | null,
+): ResolvedPortfolioDesign {
+  const envTheme = readEnvTheme();
+  const blueprintSettings = blueprint.settings;
+
+  if (!blueprintSettings) {
+    return {
+      theme: context.theme,
+      accentColor: null,
+      faviconHref: withBase('/favicon.svg'),
+      showThemeToggle: true,
+      customCss: null,
+    };
+  }
+
+  const resolved = resolveSiteSettings(blueprintSettings, remoteSettings, {
+    envFallbacks: envTheme ? { theme_preset: envTheme } : {},
+    allowHttpUrls: context.allowHttpUrls,
+    allowRelativeUrls: false,
+  });
+
+  const theme: SiteTheme =
+    typeof resolved.theme_preset === 'string' && VALID_PORTFOLIO_THEMES.has(resolved.theme_preset)
+      ? resolved.theme_preset
+      : context.theme;
+
+  // Only inject custom --accent CSS override when explicitly configured in remote site_settings
+  // so curated light/dark preset accents in editorial.css remain intact in demo/default mode.
+  const remoteAccent = sanitizeHexColor(remoteSettings?.values?.accent_color);
+  const customCss = remoteAccent
+    ? buildSafeCssVarsRule({
+        '--accent': remoteAccent,
+        '--accent-hover': `color-mix(in srgb, ${remoteAccent} 84%, var(--ink))`,
+        '--accent-soft': `color-mix(in srgb, ${remoteAccent} 12%, transparent)`,
+      })
+    : null;
+
+  const faviconHref =
+    typeof resolved.favicon_url === 'string' && resolved.favicon_url
+      ? resolved.favicon_url
+      : withBase('/favicon.svg');
+
+  const showThemeToggle = resolved.show_theme_toggle !== false;
+
+  return {
+    theme,
+    accentColor: remoteAccent,
+    faviconHref,
+    showThemeToggle,
+    customCss,
+  };
 }
 
 export async function loadPortfolioStatus(): Promise<{
@@ -107,6 +218,7 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
       context,
       siteStatus,
       siteName: 'Portafolio',
+      design: buildPortfolioDesign(context, null),
       portfolio: extractPortfolioContent({}),
       articles: [],
       blogStatus: 'SUSPENDED',
@@ -121,6 +233,7 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
   let blogStatus: ModuleAvailability;
   let galleries: GallerySummary[];
   let galleryStatus: ModuleAvailability;
+  let remoteSettings: SiteSettings | null = null;
 
   if (!context.client && siteStatus.isDemoMode) {
     sections = DEMO_PORTFOLIO_SECTIONS;
@@ -134,10 +247,11 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
       allowHttpUrls: context.allowHttpUrls,
     };
 
-    const [loadedSections, blogMod, galleryMod] = await Promise.all([
+    const [loadedSections, blogMod, galleryMod, loadedSettings] = await Promise.all([
       fetchSiteSections(context.client, loaderOptions),
       fetchBlogModule(context.client, loaderOptions),
       fetchGalleriesModule(context.client, loaderOptions),
+      getCachedSiteSettings(context, siteStatus),
     ]);
 
     sections = loadedSections;
@@ -145,8 +259,10 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
     blogStatus = blogMod.status;
     galleries = galleryMod.items;
     galleryStatus = galleryMod.status;
+    remoteSettings = loadedSettings;
   }
 
+  const design = buildPortfolioDesign(context, remoteSettings);
   const portfolio = extractPortfolioContent(sections, {
     allowHttpUrls: context.allowHttpUrls,
   });
@@ -171,6 +287,7 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
     context,
     siteStatus,
     siteName,
+    design,
     portfolio,
     articles,
     blogStatus,

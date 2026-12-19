@@ -11,6 +11,8 @@ export interface Props {
   lang?: string;
   siteName?: string;
   faviconHref?: string;
+  /** Optional sanitized CSS custom properties rule injected in `<head>` when active. */
+  customCss?: string | null;
 }
 
 const {
@@ -20,6 +22,7 @@ const {
   lang = 'es',
   siteName,
   faviconHref = '/favicon.svg',
+  customCss = null,
 } = Astro.props;
 
 const isSuspended = siteStatus?.suspended === true;
@@ -41,7 +44,10 @@ const suspendedTitle =
           <title>{suspendedTitle}</title>
         </>
       ) : (
-        <SeoHead seo={seo} faviconHref={faviconHref} />
+        <>
+          <SeoHead seo={seo} faviconHref={faviconHref} />
+          {customCss && <style is:inline set:html={customCss} />}
+        </>
       )
     }
   </head>

@@ -1,0 +1,196 @@
+---
+import { sanitizeSafeUrl, type PortfolioAbout } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  sectionIndex: string;
+  about: PortfolioAbout;
+  allowHttpUrls?: boolean;
+}
+
+const { id = 'sobre-mi', sectionIndex, about, allowHttpUrls = false } = Astro.props;
+
+const safeSocials = about.socialLinks
+  .map((link) => ({
+    ...link,
+    safeUrl: sanitizeSafeUrl(link.url, { allowHttp: allowHttpUrls, allowRelative: false }),
+  }))
+  .filter((link): link is typeof link & { safeUrl: string } => Boolean(link.safeUrl));
+---
+
+<section id={id} class="ed-section" aria-labelledby={`${id}-heading`}>
+  <div class="ed-container">
+    <div class="ed-about__grid">
+      <div class="ed-about__left">
+        <p class="ed-index-label">
+          <span class="ed-index-num">{sectionIndex}</span>
+          <span class="ed-index-dash" aria-hidden="true" />
+          <span>{about.title}</span>
+        </p>
+
+        <h2 id={`${id}-heading`} class="ed-section-title ed-about__title">
+          {about.title}
+        </h2>
+
+        {about.highlights.length > 0 && (
+          <ol class="ed-about__highlights">
+            {about.highlights.map((item, idx) => (
+              <li class="ed-about__highlight">
+                <span class="ed-mono ed-about__highlight-num">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span class="ed-about__highlight-text">{item}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+
+      <div class="ed-about__right">
+        {about.bodyHtml && (
+          <div class="ed-about__prose" set:html={about.bodyHtml} />
+        )}
+
+        {safeSocials.length > 0 && (
+          <div class="ed-about__socials">
+            <p class="ed-mono ed-about__socials-label">Perfiles</p>
+            <ul class="ed-about__social-list">
+              {safeSocials.map((link) => (
+                <li>
+                  <a
+                    class="ed-link ed-about__social-link"
+                    href={link.safeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>{link.label}</span>
+                    <span class="ed-arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ed-about__grid {
+    display: grid;
+    gap: clamp(2.25rem, 5vw, 4rem);
+  }
+
+  .ed-about__title {
+    margin-top: 0.85rem;
+  }
+
+  .ed-about__highlights {
+    list-style: none;
+    margin: clamp(1.75rem, 3.5vw, 2.5rem) 0 0;
+    padding: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .ed-about__highlight {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding-block: 0.95rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .ed-about__highlight-num {
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+
+  .ed-about__highlight-text {
+    font-size: 0.925rem;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  .ed-about__prose {
+    max-width: 64ch;
+    font-size: clamp(1.02rem, 1.4vw, 1.12rem);
+    line-height: 1.75;
+    color: var(--ink-secondary);
+  }
+
+  .ed-about__prose :global(p) {
+    margin: 0 0 1.25rem;
+  }
+
+  .ed-about__prose :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .ed-about__prose :global(strong) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .ed-about__prose :global(a) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+  }
+
+  .ed-about__prose :global(a:hover) {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+
+  .ed-about__socials {
+    margin-top: clamp(2rem, 4vw, 2.75rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem 2rem;
+  }
+
+  .ed-about__socials-label {
+    margin: 0;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .ed-about__social-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .ed-about__social-link {
+    font-size: 0.925rem;
+    font-weight: 500;
+  }
+
+  @media (min-width: 56rem) {
+    .ed-about__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .ed-about__left {
+      grid-column: 1 / span 5;
+    }
+
+    .ed-about__right {
+      grid-column: 7 / span 6;
+      padding-top: 1.85rem;
+    }
+  }
+</style>

@@ -1,0 +1,385 @@
+---
+import { sanitizeSafeUrl, type GallerySummary } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  sectionIndex?: string;
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string | null;
+  galleries: GallerySummary[];
+  /** Base path for linking individual albums (e.g. `withBase('/galeria')`). */
+  basePath?: string;
+  viewAllHref?: string | null;
+  viewAllLabel?: string;
+  backHref?: string | null;
+  backLabel?: string;
+  /** Render as a standalone page header (`<h1>`) without top border. */
+  isStandalonePage?: boolean;
+  /** Maximum photos to preview per album (e.g. on home page). Omit to show all. */
+  maxPhotosPerAlbum?: number;
+  allowHttpUrls?: boolean;
+}
+
+const {
+  id = 'galeria',
+  sectionIndex,
+  eyebrow = 'Galería',
+  title = 'Muestra Visual',
+  subtitle = null,
+  galleries,
+  basePath,
+  viewAllHref = null,
+  viewAllLabel = 'Ver galería completa',
+  backHref = null,
+  backLabel = 'Volver a la galería',
+  isStandalonePage = false,
+  maxPhotosPerAlbum,
+  allowHttpUrls = false,
+} = Astro.props;
+
+const safeViewAllHref = sanitizeSafeUrl(viewAllHref, {
+  allowHttp: allowHttpUrls,
+  allowRelative: true,
+});
+const safeBackHref = sanitizeSafeUrl(backHref, {
+  allowHttp: allowHttpUrls,
+  allowRelative: true,
+});
+
+const normalizedBasePath = basePath ? basePath.replace(/\/+$/, '') : null;
+const HeadingTag = isStandalonePage ? 'h1' : 'h2';
+---
+
+{galleries.length > 0 && (
+  <section
+    id={id}
+    class:list={['ed-section', 'ed-gallery', { 'ed-gallery--standalone': isStandalonePage }]}
+    aria-labelledby={`${id}-heading`}
+  >
+    <div class="ed-container">
+      {safeBackHref && (
+        <div class="ed-gallery__back">
+          <a class="ed-link ed-mono ed-gallery__back-link" href={safeBackHref}>
+            <span aria-hidden="true">←</span>
+            <span>{backLabel}</span>
+          </a>
+        </div>
+      )}
+
+      <header class="ed-section-header ed-gallery__header">
+        <p class="ed-index-label">
+          {sectionIndex && (
+            <>
+              <span class="ed-index-num">{sectionIndex}</span>
+              <span class="ed-index-dash" aria-hidden="true" />
+            </>
+          )}
+          <span>{eyebrow}</span>
+        </p>
+
+        <div class="ed-gallery__header-row">
+          <HeadingTag id={`${id}-heading`} class="ed-section-title">
+            {title}
+          </HeadingTag>
+          {subtitle && <p class="ed-section-subtitle">{subtitle}</p>}
+        </div>
+      </header>
+
+      <div class="ed-gallery__albums">
+        {galleries.map((gallery, albumIdx) => {
+          const rawImages =
+            gallery.images.length > 0
+              ? gallery.images
+              : gallery.cover_image_url
+                ? [{ url: gallery.cover_image_url, alt: gallery.title, caption: null }]
+                : [];
+
+          const validImages = rawImages
+            .map((img) => ({
+              ...img,
+              safeUrl: sanitizeSafeUrl(img.url, { allowHttp: allowHttpUrls, allowRelative: true }),
+            }))
+            .filter((img): img is typeof img & { safeUrl: string } => Boolean(img.safeUrl));
+
+          const visibleImages =
+            typeof maxPhotosPerAlbum === 'number'
+              ? validImages.slice(0, maxPhotosPerAlbum)
+              : validImages;
+
+          const albumHref =
+            normalizedBasePath && galleries.length > 1
+              ? `${normalizedBasePath}/${encodeURIComponent(gallery.slug)}`
+              : null;
+
+          const showAlbumHeader = galleries.length > 1 || !isStandalonePage;
+          const photoCountLabel =
+            validImages.length === 1 ? '1 fotografía' : `${validImages.length} fotografías`;
+
+          return (
+            <article class="ed-gallery__album">
+              {showAlbumHeader && (
+                <div class="ed-gallery__album-head">
+                  <div class="ed-gallery__album-meta">
+                    <span class="ed-mono ed-gallery__album-num">
+                      {String(albumIdx + 1).padStart(2, '0')}
+                    </span>
+                    <span class="ed-mono ed-gallery__album-count">{photoCountLabel}</span>
+                  </div>
+
+                  <div class="ed-gallery__album-title-row">
+                    <div>
+                      <h3 class="ed-gallery__album-title">
+                        {albumHref ? (
+                          <a class="ed-link" href={albumHref}>
+                            {gallery.title}
+                          </a>
+                        ) : (
+                          gallery.title
+                        )}
+                      </h3>
+                      {gallery.description && (
+                        <p class="ed-gallery__album-desc">{gallery.description}</p>
+                      )}
+                    </div>
+
+                    {albumHref && (
+                      <a class="ed-link ed-mono ed-gallery__album-link" href={albumHref}>
+                        <span>Ver álbum</span>
+                        <span class="ed-arrow" aria-hidden="true">↗</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {visibleImages.length > 0 && (
+                <div
+                  class:list={[
+                    'ed-gallery__grid',
+                    {
+                      'ed-gallery__grid--single': visibleImages.length === 1,
+                      'ed-gallery__grid--pair': visibleImages.length === 2,
+                    },
+                  ]}
+                >
+                  {visibleImages.map((img) => (
+                    <figure class="ed-gallery__figure">
+                      <div class="ed-gallery__frame">
+                        <img
+                          src={img.safeUrl}
+                          alt={img.alt || gallery.title}
+                          loading="lazy"
+                          decoding="async"
+                          referrerpolicy="no-referrer"
+                          class="ed-gallery__img"
+                        />
+                      </div>
+                      {img.caption && (
+                        <figcaption class="ed-gallery__caption">{img.caption}</figcaption>
+                      )}
+                    </figure>
+                  ))}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+
+      {safeViewAllHref && (
+        <div class="ed-gallery__footer">
+          <a class="ed-btn ed-btn--secondary" href={safeViewAllHref}>
+            <span>{viewAllLabel}</span>
+            <span class="ed-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+)}
+
+<style>
+  .ed-gallery--standalone {
+    border-top: none;
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .ed-gallery__back {
+    margin-bottom: 1.75rem;
+  }
+
+  .ed-gallery__back-link {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .ed-gallery__header-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .ed-gallery__albums {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3rem, 6vw, 4.75rem);
+  }
+
+  .ed-gallery__album {
+    padding-top: clamp(2rem, 4vw, 2.75rem);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .ed-gallery__album:first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .ed-gallery__album-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: clamp(1.5rem, 3vw, 2rem);
+  }
+
+  .ed-gallery__album-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .ed-gallery__album-num {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .ed-gallery__album-count::before {
+    content: '/';
+    margin-right: 0.7rem;
+    color: var(--border-strong);
+  }
+
+  .ed-gallery__album-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .ed-gallery__album-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .ed-gallery__album-desc {
+    margin: 0.45rem 0 0;
+    max-width: 60ch;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+  }
+
+  .ed-gallery__album-link {
+    font-size: 0.76rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+  }
+
+  .ed-gallery__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(1.25rem, 2.5vw, 1.75rem);
+  }
+
+  .ed-gallery__figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .ed-gallery__frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 3px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface);
+  }
+
+  .ed-gallery__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-slow) var(--ease-editorial);
+  }
+
+  .ed-gallery__figure:hover .ed-gallery__img {
+    transform: scale(1.02);
+  }
+
+  .ed-gallery__caption {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .ed-gallery__footer {
+    margin-top: clamp(2.25rem, 4.5vw, 3rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  @media (min-width: 40rem) {
+    .ed-gallery__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ed-gallery__grid--single {
+      grid-template-columns: minmax(0, 40rem);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .ed-gallery__header-row {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 2.5rem;
+      align-items: end;
+    }
+
+    .ed-gallery__header-row .ed-section-title {
+      grid-column: 1 / span 6;
+    }
+
+    .ed-gallery__header-row .ed-section-subtitle {
+      grid-column: 7 / span 6;
+    }
+
+    .ed-gallery__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ed-gallery__grid--pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ed-gallery__grid--single {
+      grid-template-columns: minmax(0, 44rem);
+    }
+  }
+</style>

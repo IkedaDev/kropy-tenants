@@ -35,6 +35,16 @@ const VALID_FIELD_TYPES = new Set([
   'repeater',
 ]);
 const VALID_STATUSES = new Set(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
+const VALID_SETTING_TYPES = new Set([
+  'color',
+  'select',
+  'boolean',
+  'text',
+  'number',
+  'image',
+  'url',
+]);
+const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 function discoverTemplates() {
   const discovered = [];
@@ -177,6 +187,136 @@ function validateContentUrls(fields, content, contextPath, errors) {
   }
 }
 
+function isValidHttpsOrNull(value) {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== 'string' || value === '') return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function validateSettingsBlueprint(settings, relDir, errors) {
+  const ctx = `${relDir} -> settings`;
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+    errors.push(`${ctx}: missing required \`settings\` block (SiteSettingsBlueprint)`);
+    return;
+  }
+
+  if (typeof settings.template_id !== 'string' || !settings.template_id.trim()) {
+    errors.push(`${ctx}: \`template_id\` must be a non-empty string`);
+  }
+
+  if (
+    settings.schema_version !== undefined &&
+    (!Number.isInteger(settings.schema_version) || settings.schema_version < 1)
+  ) {
+    errors.push(`${ctx}: \`schema_version\` must be a positive integer`);
+  }
+
+  if (!Array.isArray(settings.schema) || settings.schema.length === 0) {
+    errors.push(`${ctx}: \`schema\` must be a non-empty array of setting definitions`);
+    return;
+  }
+
+  const seenKeys = new Set();
+  const fieldByKey = new Map();
+
+  for (let i = 0; i < settings.schema.length; i += 1) {
+    const field = settings.schema[i];
+    const fPath = `${ctx}.schema[${i}]`;
+
+    if (!field || typeof field !== 'object') {
+      errors.push(`${fPath}: must be an object`);
+      continue;
+    }
+
+    if (typeof field.key !== 'string' || !field.key.trim()) {
+      errors.push(`${fPath}: missing non-empty string \`key\``);
+    } else if (!SNAKE_CASE_REGEX.test(field.key)) {
+      errors.push(`${fPath}: key "${field.key}" must be snake_case (${SNAKE_CASE_REGEX})`);
+    } else if (seenKeys.has(field.key)) {
+      errors.push(`${fPath}: duplicate setting key "${field.key}"`);
+    } else {
+      seenKeys.add(field.key);
+      fieldByKey.set(field.key, field);
+    }
+
+    if (typeof field.label !== 'string' || !field.label.trim()) {
+      errors.push(`${fPath} (${field.key ?? '?'}): missing non-empty string \`label\``);
+    }
+
+    if (typeof field.type !== 'string' || !VALID_SETTING_TYPES.has(field.type)) {
+      errors.push(`${fPath} (${field.key ?? '?'}): invalid setting type "${field.type}"`);
+      continue;
+    }
+
+    if (field.type === 'select') {
+      if (!Array.isArray(field.options) || field.options.length === 0) {
+        errors.push(`${fPath} (${field.key}): \`select\` field requires non-empty \`options\``);
+      } else {
+        const optionValues = new Set();
+        for (const opt of field.options) {
+          if (!opt || typeof opt.value !== 'string' || !opt.value.trim() || typeof opt.label !== 'string' || !opt.label.trim()) {
+            errors.push(`${fPath} (${field.key}): each option must have non-empty \`value\` and \`label\``);
+          } else {
+            optionValues.add(opt.value);
+          }
+        }
+        if (field.default !== undefined && field.default !== null && !optionValues.has(field.default)) {
+          errors.push(`${fPath} (${field.key}): \`default\` "${field.default}" is not in \`options\``);
+        }
+      }
+    }
+
+    if (field.type === 'color' && field.default !== undefined && field.default !== null) {
+      if (typeof field.default !== 'string' || !HEX_COLOR_REGEX.test(field.default)) {
+        errors.push(`${fPath} (${field.key}): color \`default\` must be #RGB or #RRGGBB`);
+      }
+    }
+
+    if ((field.type === 'image' || field.type === 'url') && !isValidHttpsOrNull(field.default)) {
+      errors.push(
+        `${fPath} (${field.key}): "${field.type}" \`default\` must be a valid https:// URL, null, or omitted (got ${JSON.stringify(field.default)})`,
+      );
+    }
+  }
+
+  if (settings.values !== undefined && settings.values !== null) {
+    if (typeof settings.values !== 'object' || Array.isArray(settings.values)) {
+      errors.push(`${ctx}.values: must be an object or null`);
+      return;
+    }
+
+    for (const [key, val] of Object.entries(settings.values)) {
+      const field = fieldByKey.get(key);
+      if (!field) {
+        errors.push(`${ctx}.values.${key}: key is not declared in \`settings.schema\``);
+        continue;
+      }
+
+      if (val === undefined || val === null) continue;
+
+      if (field.type === 'color' && (typeof val !== 'string' || !HEX_COLOR_REGEX.test(val))) {
+        errors.push(`${ctx}.values.${key}: color value must be #RGB or #RRGGBB`);
+      } else if (field.type === 'select') {
+        const allowed = new Set((field.options ?? []).map((o) => o.value));
+        if (typeof val !== 'string' || !allowed.has(val)) {
+          errors.push(`${ctx}.values.${key}: value "${val}" is not in \`options\``);
+        }
+      } else if (field.type === 'boolean' && typeof val !== 'boolean') {
+        errors.push(`${ctx}.values.${key}: value must be a boolean`);
+      } else if ((field.type === 'image' || field.type === 'url') && !isValidHttpsOrNull(val)) {
+        errors.push(
+          `${ctx}.values.${key}: "${field.type}" value must be a valid https:// URL or null (got ${JSON.stringify(val)})`,
+        );
+      }
+    }
+  }
+}
+
 function validateBlueprint(bp, relDir) {
   const errors = [];
 
@@ -245,6 +385,8 @@ function validateBlueprint(bp, relDir) {
       );
     }
   }
+
+  validateSettingsBlueprint(bp.settings, relDir, errors);
 
   return errors;
 }
@@ -379,11 +521,21 @@ async function runExport(templates, args) {
     return sec;
   });
 
+  const settings = bp.settings
+    ? args.noContent
+      ? (() => {
+          const { values: _omitted, ...schemaOnlySettings } = bp.settings;
+          return schemaOnlySettings;
+        })()
+      : bp.settings
+    : undefined;
+
   const payload = {
     schema_version: bp.schema_version,
     template: bp.template,
     exported_at: new Date().toISOString(),
     sections,
+    ...(settings ? { settings } : {}),
   };
 
   const outPath = args.out

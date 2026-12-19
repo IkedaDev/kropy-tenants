@@ -102,14 +102,14 @@ export const blueprint: SiteSectionBlueprint = {
       ],
       content: {
         name: 'Camila Rojas',
-        role: 'Ingeniera de Software Jr. · Full-Stack & Cloud',
+        role: 'Ingeniera de Software · Full-Stack & Edge Cloud',
         headline: 'Diseño y construyo productos web claros, rápidos y mantenibles.',
         summary:
-          'Recién egresada de Ingeniería Civil en Informática con experiencia en prácticas profesionales, arquitectura TypeScript y despliegue en Cloudflare Workers.',
+          'Ingeniera Civil en Informática especializada en interfaces precisas, arquitectura TypeScript y sistemas distribuidos en Cloudflare Workers.',
         avatar_url: '',
         location: 'Santiago, Chile · Remoto / Híbrido',
         available_for_work: true,
-        availability_label: 'Disponible para trabajar',
+        availability_label: 'Disponible para nuevos proyectos',
         cv_url: 'https://example.com/cv-camila-rojas.pdf',
         primary_cta_label: 'Conversemos',
         primary_cta_href: '#contacto',
@@ -183,11 +183,11 @@ export const blueprint: SiteSectionBlueprint = {
       content: {
         title: 'Sobre mí',
         body_html:
-          '<p>Me especializo en convertir requerimientos complejos en interfaces accesibles y APIs confiables. Durante mi formación lideré proyectos universitarios y completé mi práctica profesional construyendo herramientas internas con foco en rendimiento y calidad de código.</p>',
+          '<p>Convierto requerimientos complejos en <strong>interfaces accesibles</strong> y APIs resilientes. Me interesa el punto exacto donde la ingeniería de rendimiento se encuentra con un criterio editorial limpio y sostenible en el tiempo.</p><p>Durante mi formación lideré proyectos universitarios y completé mi práctica profesional construyendo herramientas internas enfocadas en velocidad de carga, tipado estricto y pruebas automatizadas.</p>',
         highlights: [
           { text: 'Titulada con Distinción Máxima en Ingeniería Civil en Informática (2025)' },
           { text: 'Ayudante de cátedra de Estructuras de Datos y Desarrollo Web' },
-          { text: 'Foco en accesibilidad, testing automatizado y buenas prácticas de seguridad' },
+          { text: 'Foco en accesibilidad WCAG, testing automatizado y arquitectura edge' },
         ],
         social_links: [
           { platform: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/in/camila-rojas-dev' },
@@ -549,4 +549,50 @@ export const blueprint: SiteSectionBlueprint = {
       },
     },
   ],
+  settings: {
+    template_id: 'portfolio/minimal',
+    schema_version: 1,
+    schema: [
+      {
+        key: 'theme_preset',
+        label: 'Estilo base',
+        group: 'Apariencia',
+        type: 'select',
+        options: [
+          { value: 'minimal-light', label: 'Claro' },
+          { value: 'minimal-dark', label: 'Oscuro' },
+          { value: 'minimal-classic', label: 'Clásico' },
+        ],
+        default: 'minimal-light',
+      },
+      {
+        key: 'accent_color',
+        label: 'Color de acento',
+        group: 'Colores',
+        type: 'color',
+        default: '#1D4D4F',
+        help_text: 'Color arquitectónico para enlaces activos, estado de disponibilidad y foco.',
+      },
+      {
+        key: 'favicon_url',
+        label: 'Favicon personalizado',
+        group: 'Identidad',
+        type: 'image',
+        help_text: 'Opcional. Sube un ícono PNG/SVG o ingresa una URL https:// válida.',
+      },
+      {
+        key: 'show_theme_toggle',
+        label: 'Mostrar selector Claro / Oscuro',
+        group: 'Interfaz',
+        type: 'boolean',
+        default: true,
+        help_text: 'Si se desactiva, el sitio forzará siempre el estilo base seleccionado.',
+      },
+    ],
+    values: {
+      theme_preset: 'minimal-light',
+      accent_color: '#1D4D4F',
+      show_theme_toggle: true,
+    },
+  },
 };

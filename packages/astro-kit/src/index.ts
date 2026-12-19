@@ -35,6 +35,20 @@ export {
   type PortfolioContact,
   type PortfolioContent,
 } from './portfolio.js';
+export {
+  DEFAULT_CSS_VARS_SELECTOR,
+  sanitizeHexColor,
+  sanitizeSiteSettingValue,
+  fetchSiteSettings,
+  resolveSiteSettings,
+  buildSafeCssVarsRule,
+  type ResolveSiteSettingsOptions,
+  type SiteSettingFieldDefinition,
+  type SiteSettingFieldType,
+  type SiteSettingOption,
+  type SiteSettings,
+  type SiteSettingsBlueprint,
+} from './site-settings.js';
 export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
 export { formatMoney } from './utils/money.js';
 export { buildSeoMeta, type SeoMeta, type SeoMetaInput } from './utils/seo.js';

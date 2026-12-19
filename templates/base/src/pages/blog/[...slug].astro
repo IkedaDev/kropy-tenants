@@ -28,7 +28,7 @@ const [bundle, article] = await Promise.all([
   isIndexRoute ? Promise.resolve(null) : loadArticleBySlug(slugParam),
 ]);
 
-const { context, siteStatus, siteName, articles, navItems } = bundle;
+const { context, siteStatus, siteName, design, articles, navItems } = bundle;
 const resolvedArticle: BlogArticleDetail | null = siteStatus.suspended ? null : article;
 
 const seo = isIndexRoute
@@ -59,9 +59,10 @@ const seo = isIndexRoute
 <BaseLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
 >
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
 

@@ -1,0 +1,154 @@
+---
+import type { PortfolioExperience, PortfolioExperienceType } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  sectionIndex: string;
+  experience: PortfolioExperience;
+}
+
+const { id = 'experiencia', sectionIndex, experience } = Astro.props;
+
+const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
+  work: 'Experiencia',
+  education: 'Formación',
+  certification: 'Certificación',
+};
+---
+
+<section id={id} class="ed-section" aria-labelledby={`${id}-heading`}>
+  <div class="ed-container">
+    <header class="ed-section-header">
+      <p class="ed-index-label">
+        <span class="ed-index-num">{sectionIndex}</span>
+        <span class="ed-index-dash" aria-hidden="true" />
+        <span>Trayectoria</span>
+      </p>
+      <h2 id={`${id}-heading`} class="ed-section-title">{experience.title}</h2>
+    </header>
+
+    <ol class="ed-exp__list">
+      {experience.items.map((item) => (
+        <li class="ed-exp__row">
+          <div class="ed-exp__time">
+            {item.period && <span class="ed-mono ed-exp__period">{item.period}</span>}
+            <span class="ed-mono ed-exp__type">{TYPE_LABELS[item.type]}</span>
+          </div>
+
+          <div class="ed-exp__detail">
+            <div class="ed-exp__heading-row">
+              <h3 class="ed-exp__role">{item.role}</h3>
+              <p class="ed-exp__org">
+                <span>{item.organization}</span>
+                {item.location && <span class="ed-exp__location">· {item.location}</span>}
+              </p>
+            </div>
+            {item.summary && <p class="ed-exp__summary">{item.summary}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .ed-exp__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .ed-exp__row {
+    display: grid;
+    gap: 0.9rem;
+    padding-block: clamp(1.35rem, 3vw, 1.85rem);
+    padding-inline: clamp(0.25rem, 1.5vw, 0.75rem);
+    margin-inline: calc(clamp(0.25rem, 1.5vw, 0.75rem) * -1);
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 3px;
+    transition: background-color var(--duration-fast) var(--ease-editorial);
+  }
+
+  .ed-exp__row:hover {
+    background-color: var(--surface);
+  }
+
+  .ed-exp__time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+  }
+
+  .ed-exp__period {
+    font-size: 0.8125rem;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+
+  .ed-exp__type {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .ed-exp__detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .ed-exp__heading-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .ed-exp__role {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(1.02rem, 1.5vw, 1.12rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .ed-exp__org {
+    margin: 0;
+    font-size: 0.925rem;
+    color: var(--ink-secondary);
+  }
+
+  .ed-exp__location {
+    color: var(--ink-muted);
+    margin-left: 0.35rem;
+  }
+
+  .ed-exp__summary {
+    margin: 0.15rem 0 0;
+    max-width: 64ch;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+  }
+
+  @media (min-width: 56rem) {
+    .ed-exp__row {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 2.5rem;
+      align-items: baseline;
+    }
+
+    .ed-exp__time {
+      grid-column: 1 / span 3;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .ed-exp__detail {
+      grid-column: 4 / span 9;
+    }
+  }
+</style>

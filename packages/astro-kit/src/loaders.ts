@@ -133,6 +133,19 @@ function mapArticleDetail(article: Article, allowHttp: boolean): BlogArticleDeta
   };
 }
 
+interface RawGalleryItemPayload {
+  id?: string;
+  url?: string;
+  image_url?: string;
+  alt?: string | null;
+  alt_text?: string | null;
+  title?: string | null;
+  caption?: string | null;
+  display_order?: number;
+  width?: number;
+  height?: number;
+}
+
 interface RawGalleryPayload {
   id?: string;
   slug?: string;
@@ -140,29 +153,29 @@ interface RawGalleryPayload {
   description?: string | null;
   cover_image_url?: string | null;
   published_at?: string | null;
-  images?: Array<{
-    id?: string;
-    url?: string;
-    image_url?: string;
-    alt?: string;
-    caption?: string | null;
-    width?: number;
-    height?: number;
-  }>;
+  items?: RawGalleryItemPayload[];
+  images?: RawGalleryItemPayload[];
 }
 
 function mapGallery(raw: RawGalleryPayload, allowHttp: boolean): GallerySummary | null {
   if (!raw || typeof raw.slug !== 'string' || !raw.slug.trim()) return null;
 
+  const sourceItems = Array.isArray(raw.items) && raw.items.length > 0
+    ? [...raw.items].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+    : Array.isArray(raw.images)
+      ? raw.images
+      : [];
+
   const images: GalleryImageItem[] = [];
-  for (const img of raw.images ?? []) {
-    const safeUrl = sanitizeSafeUrl(img.url ?? img.image_url, { allowHttp });
+  for (const img of sourceItems) {
+    const safeUrl = sanitizeSafeUrl(img.image_url ?? img.url, { allowHttp });
     if (!safeUrl) continue;
+    const altCandidate = img.alt_text ?? img.alt ?? img.title ?? raw.title ?? 'Imagen de galería';
     images.push({
       id: img.id,
       url: safeUrl,
-      alt: (img.alt ?? raw.title ?? 'Imagen de galería').trim(),
-      caption: img.caption ?? null,
+      alt: altCandidate.trim(),
+      caption: img.caption ?? img.title ?? null,
       width: img.width,
       height: img.height,
     });
@@ -319,19 +332,21 @@ export async function fetchGalleries(
   }
 
   const allowHttp = options.allowHttpUrls === true;
-  const limit = options.limit ?? 50;
+  const limit = options.limit;
 
   try {
-    const res = await client.sdk.http.requestPaginated<RawGalleryPayload>({
-      service: 'content',
-      method: 'GET',
-      path: '/v1/galleries',
-      query: { status: 'PUBLISHED', limit },
-    });
+    const res = await client.sdk.content.getGalleries(
+      { status: 'PUBLISHED', includeItems: true },
+      { onModuleDisabled: 'empty' },
+    );
+    if (res.notModified || !Array.isArray(res.data)) {
+      return [];
+    }
 
-    return (res.data ?? [])
+    const mapped = res.data
       .map((item) => mapGallery(item, allowHttp))
       .filter((item): item is GallerySummary => item !== null);
+    return typeof limit === 'number' ? mapped.slice(0, limit) : mapped;
   } catch (err) {
     if (isGracefulEmptyError(err)) {
       return [];
@@ -359,11 +374,12 @@ export async function fetchGalleryBySlug(
   const allowHttp = options.allowHttpUrls === true;
 
   try {
-    const res = await client.sdk.http.requestData<RawGalleryPayload>({
-      service: 'content',
-      method: 'GET',
-      path: `/v1/galleries/by-slug/${encodeURIComponent(cleanSlug)}`,
+    const res = await client.sdk.content.getGalleryBySlug(cleanSlug, {
+      onModuleDisabled: 'empty',
     });
+    if (res.notModified || !res.data) {
+      return null;
+    }
 
     return mapGallery(res.data, allowHttp);
   } catch (err) {
@@ -447,19 +463,21 @@ export async function fetchGalleriesModule(
   options: LoaderOptions = {},
 ): Promise<ModuleCollectionResult<GallerySummary>> {
   const allowHttp = options.allowHttpUrls === true;
-  const limit = options.limit ?? 50;
+  const limit = options.limit;
 
   return fetchModuleCollection(client, options, async (activeClient) => {
-    const res = await activeClient.sdk.http.requestPaginated<RawGalleryPayload>({
-      service: 'content',
-      method: 'GET',
-      path: '/v1/galleries',
-      query: { status: 'PUBLISHED', limit },
-    });
+    const res = await activeClient.sdk.content.getGalleries(
+      { status: 'PUBLISHED', includeItems: true },
+      { onModuleDisabled: 'throw' },
+    );
+    if (res.notModified || !Array.isArray(res.data)) {
+      return [];
+    }
 
-    return (res.data ?? [])
+    const mapped = res.data
       .map((item) => mapGallery(item, allowHttp))
       .filter((item): item is GallerySummary => item !== null);
+    return typeof limit === 'number' ? mapped.slice(0, limit) : mapped;
   });
 }
 

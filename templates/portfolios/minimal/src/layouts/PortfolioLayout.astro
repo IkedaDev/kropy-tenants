@@ -1,0 +1,102 @@
+---
+import '../styles/editorial.css';
+import type { SeoMeta, SiteStatus, SiteTheme } from '@kropy/astro-kit';
+import { SeoHead, ServiceUnavailable } from '@kropy/ui-blocks';
+
+export interface Props {
+  siteStatus: SiteStatus;
+  seo: SeoMeta;
+  theme?: SiteTheme;
+  lang?: string;
+  siteName?: string;
+  faviconHref?: string;
+  customCss?: string | null;
+  showThemeToggle?: boolean;
+}
+
+const {
+  siteStatus,
+  seo,
+  theme = 'minimal-light',
+  lang = 'es',
+  siteName,
+  faviconHref = '/favicon.svg',
+  customCss = null,
+  showThemeToggle = true,
+} = Astro.props;
+
+const isSuspended = siteStatus?.suspended === true;
+const suspendedTitle =
+  siteStatus?.reason === 'MAINTENANCE'
+    ? 'Sitio en mantenimiento'
+    : 'Sitio web fuera de servicio';
+
+const defaultColorMode = theme === 'minimal-dark' ? 'dark' : 'light';
+---
+
+<!doctype html>
+<html lang={lang} data-theme={theme} data-color-mode={defaultColorMode}>
+  <head>
+    {
+      isSuspended ? (
+        <>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+          <title>{suspendedTitle}</title>
+        </>
+      ) : (
+        <>
+          <SeoHead seo={seo} faviconHref={faviconHref} />
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+          />
+          {customCss && <style is:inline set:html={customCss} />}
+          {showThemeToggle && (
+            <script is:inline data-default-mode={defaultColorMode}>
+              (() => {
+                try {
+                  const serverMode =
+                    document.documentElement.getAttribute('data-color-mode') || 'light';
+                  const lastServerMode = window.localStorage.getItem('kropy-portfolio-server-mode');
+                  if (lastServerMode !== serverMode) {
+                    window.localStorage.setItem('kropy-portfolio-server-mode', serverMode);
+                    window.localStorage.removeItem('kropy-portfolio-color-mode');
+                    document.documentElement.setAttribute('data-color-mode', serverMode);
+                    return;
+                  }
+                  const stored = window.localStorage.getItem('kropy-portfolio-color-mode');
+                  const mode = stored === 'dark' || stored === 'light' ? stored : serverMode;
+                  document.documentElement.setAttribute('data-color-mode', mode);
+                } catch {
+                  // Storage unavailable; keep server-rendered default mode.
+                }
+              })();
+            </script>
+          )}
+        </>
+      )
+    }
+  </head>
+  <body>
+    {
+      isSuspended ? (
+        <ServiceUnavailable reason={siteStatus.reason} siteName={siteName} />
+      ) : (
+        <>
+          <a class="ed-skip-link" href="#main-content">
+            Saltar al contenido
+          </a>
+          <slot name="header" />
+          <main class="ed-main" id="main-content">
+            <slot />
+          </main>
+          <slot name="footer" />
+        </>
+      )
+    }
+  </body>
+</html>

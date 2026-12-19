@@ -15,7 +15,7 @@ import { withBase } from '../lib/base';
 import { loadSiteBundle } from '../lib/ikeda';
 
 const bundle = await loadSiteBundle();
-const { context, siteStatus, siteName, sections, catalog, articles, galleries, navItems } = bundle;
+const { context, siteStatus, siteName, design, sections, catalog, articles, galleries, navItems } = bundle;
 
 const hero = sections.hero;
 const about = sections.about;
@@ -68,9 +68,10 @@ const previewGalleries = galleries.slice(0, 2);
 <BaseLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
 >
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
 

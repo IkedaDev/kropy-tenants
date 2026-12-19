@@ -6,7 +6,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import { withBase } from '../lib/base';
 import { loadSiteBundle } from '../lib/ikeda';
 
-const { context, siteStatus, siteName, navItems } = await loadSiteBundle();
+const { context, siteStatus, siteName, design, navItems } = await loadSiteBundle();
 
 const seo = buildSeoMeta({
   title: 'Página no encontrada',
@@ -20,9 +20,10 @@ const seo = buildSeoMeta({
 <BaseLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
 >
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
   <NotFoundView homeHref={withBase('/')} />

@@ -1,0 +1,401 @@
+/* ==========================================================================
+   @kropy/tpl-portfolio-minimal — Editorial Architectural Design System
+   Light Mode (Paper Editorial) & Dark Mode (Deep Charcoal)
+   ========================================================================== */
+
+:root,
+:root[data-color-mode='light'] {
+  /* Surfaces */
+  --bg: #faf9f6;
+  --surface: #f3f1ec;
+  --surface-hover: #ece9e1;
+  --header-bg: rgba(250, 249, 246, 0.92);
+
+  /* Ink */
+  --ink: #141413;
+  --ink-secondary: #57554e;
+  --ink-muted: #6e6b62;
+
+  /* Lines */
+  --border-subtle: #e5e2da;
+  --border-strong: #c9c5b9;
+
+  /* Single Architectural Accent (1-line client customization) */
+  --accent: #1d4d4f;
+  --accent-hover: #14383a;
+  --accent-contrast: #faf9f6;
+  --accent-soft: rgba(29, 77, 79, 0.08);
+
+  /* Typography */
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 180ms;
+  --duration-base: 260ms;
+  --duration-slow: 480ms;
+
+  /* Layout */
+  --container-max: 1120px;
+  --header-height: 4rem;
+
+  /* Bridge for shared @kropy/ui-blocks views (/blog, /galeria, 404) */
+  --kropy-color-bg: var(--bg);
+  --kropy-color-surface: var(--surface);
+  --kropy-color-text: var(--ink);
+  --kropy-color-text-muted: var(--ink-secondary);
+  --kropy-color-primary: var(--ink);
+  --kropy-color-primary-hover: var(--accent);
+  --kropy-color-primary-contrast: var(--bg);
+  --kropy-color-accent: var(--accent);
+  --kropy-color-border: var(--border-subtle);
+  --kropy-font-sans: var(--font-sans);
+  --kropy-font-heading: var(--font-display);
+  --kropy-container-max: var(--container-max);
+  --kropy-radius-sm: 2px;
+  --kropy-radius-md: 4px;
+  --kropy-radius-lg: 6px;
+  --kropy-radius-pill: 9999px;
+  --kropy-shadow-sm: none;
+  --kropy-shadow-md: none;
+
+  color-scheme: light;
+}
+
+:root[data-color-mode='dark'] {
+  --bg: #0e0e0d;
+  --surface: #161614;
+  --surface-hover: #1e1e1b;
+  --header-bg: rgba(14, 14, 13, 0.92);
+
+  --ink: #f4f2ec;
+  --ink-secondary: #b2afa6;
+  --ink-muted: #8c8980;
+
+  --border-subtle: #262522;
+  --border-strong: #3d3b36;
+
+  --accent: #5fa8a5;
+  --accent-hover: #7ac0bd;
+  --accent-contrast: #0e0e0d;
+  --accent-soft: rgba(95, 168, 165, 0.12);
+
+  color-scheme: dark;
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-height) + 1.25rem);
+  -webkit-text-size-adjust: 100%;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.65;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Skip Link */
+.ed-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 200;
+  padding: 0.625rem 1rem;
+  background-color: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.ed-skip-link:focus {
+  left: 0.75rem;
+}
+
+/* Layout Primitives */
+.ed-main {
+  flex: 1;
+}
+
+.ed-container,
+.kropy-container {
+  width: min(100% - clamp(2rem, 6vw, 4rem), var(--container-max));
+  margin-inline: auto;
+}
+
+.ed-section {
+  padding-block: clamp(4rem, 8.5vw, 6.75rem);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ed-section-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: clamp(2.25rem, 5vw, 3.5rem);
+}
+
+.ed-index-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-index-num {
+  color: var(--accent);
+}
+
+.ed-index-dash {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1px;
+  background-color: var(--border-strong);
+}
+
+.ed-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ed-section-subtitle {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 1.025rem;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.ed-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial Links & Arrows */
+.ed-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: var(--ink);
+  transition: color var(--duration-fast) var(--ease-editorial);
+}
+
+.ed-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform var(--duration-base) var(--ease-editorial);
+}
+
+.ed-link:hover,
+.ed-link:focus-visible {
+  color: var(--accent);
+}
+
+.ed-link:hover::after,
+.ed-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.ed-arrow {
+  display: inline-block;
+  font-family: var(--font-sans);
+  line-height: 1;
+  transition: transform var(--duration-fast) var(--ease-editorial);
+}
+
+a:hover .ed-arrow,
+a:focus-visible .ed-arrow,
+button:hover .ed-arrow,
+button:focus-visible .ed-arrow {
+  transform: translate(2.5px, -2.5px);
+}
+
+/* Buttons */
+.ed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.78rem 1.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  text-decoration: none;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-editorial),
+    border-color var(--duration-fast) var(--ease-editorial),
+    color var(--duration-fast) var(--ease-editorial);
+}
+
+.ed-btn--primary {
+  background-color: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.ed-btn--primary:hover,
+.ed-btn--primary:focus-visible {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ed-btn--secondary {
+  background-color: transparent;
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.ed-btn--secondary:hover,
+.ed-btn--secondary:focus-visible {
+  background-color: var(--surface);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Shared @kropy/ui-blocks editorial alignment */
+.kropy-section {
+  padding-block: clamp(3.5rem, 8vw, 5.75rem);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.kropy-section h1,
+.kropy-section h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.kropy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.72rem 1.25rem;
+  border-radius: 3px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--border-strong);
+  transition:
+    background-color var(--duration-fast) var(--ease-editorial),
+    border-color var(--duration-fast) var(--ease-editorial),
+    color var(--duration-fast) var(--ease-editorial);
+}
+
+.kropy-btn--primary {
+  background-color: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.kropy-btn--primary:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* Subtle Entrance Animation */
+@keyframes ed-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ed-enter {
+  animation: ed-fade-up 520ms var(--ease-editorial) both;
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
