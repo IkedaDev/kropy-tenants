@@ -31,6 +31,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
+      - name: Validate template blueprints
+        run: pnpm blueprint:check
+
       - name: Typecheck & Astro Check
         run: pnpm check
 

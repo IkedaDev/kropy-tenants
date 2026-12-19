@@ -7,7 +7,8 @@
   - `"name"` por defecto (ej. `"kropy-site-base"`), sobrescribible por tenant con `--name <worker-name>`.
   - `"compatibility_date"` vigente.
   - `"assets": { "directory": "./dist", "not_found_handling": "404-page" }`.
-  - `"observability": { "enabled": true, "traces": { "enabled": true } }`.
+  - `"preview_urls": false` (y `"workers_dev": false` en Workers que ya tengan dominio propio en producción; mantener `workers_dev` habilitado en `wrangler.demos.jsonc`, `templates/*` y sitios en desarrollo sin dominio propio).
+  - `"observability"` con control de costos obligatorio (ver `.agent/rules/cloudflare-cost-guardrails.md`): `"enabled": true`, `"head_sampling_rate": 0.1`, `"logs": { "enabled": true, "head_sampling_rate": 0.1, "persist": true, "invocation_logs": false }`, `"traces": { "enabled": false }`.
 - Cabeceras de seguridad básicas en `public/_headers` (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`).
 
 ## 2. Despliegue Multi-Tenant con `--name`

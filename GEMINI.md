@@ -30,15 +30,17 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 - `pnpm dev:base` — Desarrollo local de `templates/base`.
 - `pnpm dev:portfolio-minimal` — Desarrollo local de `templates/portfolios/minimal`.
 - `pnpm --filter @kropy/anami-masoterapia build` — Build estático de `apps/anami-masoterapia` (Worker `anami-web`).
+- `pnpm blueprint:export <plantilla>` — Exporta `blueprints/<plantilla>.blueprint.json` listo para importar en `portal/web` (admite `--out` y `--no-content`).
+- `pnpm blueprint:check` — Valida `src/blueprint.ts` en todas las plantillas de `templates/`.
 - `pnpm check` — TypeScript + `astro check` en todo el workspace.
 - `pnpm test` — Tests unitarios en el workspace (`@kropy/astro-kit` y `@kropy/anami-masoterapia`).
 - `pnpm build` — Build estático de todos los sitios.
 - `pnpm audit:bundle` — Verifica Zero-Leak en `dist/_astro/` y HTML compilado.
-- `pnpm validate` — Ejecuta los 4 pasos anteriores en cadena.
+- `pnpm validate` — Ejecuta los 5 pasos anteriores en cadena.
 
 ## Referencias
 
-- Reglas detalladas: `.agent/rules/architecture.md`, `.agent/rules/security-and-sdk.md`, `.agent/rules/cloudflare-workers.md`, `.agent/rules/template-lifecycle.md`.
+- Reglas detalladas: `.agent/rules/architecture.md`, `.agent/rules/security-and-sdk.md`, `.agent/rules/cloudflare-workers.md`, `.agent/rules/cloudflare-cost-guardrails.md`, `.agent/rules/template-lifecycle.md`, `.agent/rules/template-blueprints.md`.
 - Onboarding de tenants: `docs/onboarding-tenant.md`.
 - Esquema CMS portafolios: `docs/portfolio-sections-schema.md`.
 - Blueprint Fase 3 SSR: `docs/phase-3-edge-ssr.md`.

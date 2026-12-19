@@ -13,8 +13,8 @@ catalogs:
       specifier: ^3.7.8
       version: 3.7.8
     '@ikedadev/sdk':
-      specifier: 0.1.2
-      version: 0.1.2
+      specifier: 0.1.3
+      version: 0.1.3
     astro:
       specifier: ^7.5.2
       version: 7.5.2
@@ -52,7 +52,7 @@ importers:
         version: 3.7.8
       '@ikedadev/sdk':
         specifier: 'catalog:'
-        version: 0.1.2(astro@5.18.2(@types/node@26.6.12)(lightningcss@1.33.0)(rollup@4.71.1)(sass-embedded@1.109.0)(sass@1.109.0)(typescript@5.9.3)(yaml@2.9.1))
+        version: 0.1.3(astro@5.18.2(@types/node@26.6.12)(lightningcss@1.33.0)(rollup@4.71.1)(sass-embedded@1.109.0)(sass@1.109.0)(typescript@5.9.3)(yaml@2.9.1))
       '@types/react':
         specifier: ^19.2.7
         version: 19.3.4
@@ -86,7 +86,7 @@ importers:
     dependencies:
       '@ikedadev/sdk':
         specifier: 'catalog:'
-        version: 0.1.2(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+        version: 0.1.3(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
     devDependencies:
       typescript:
         specifier: 'catalog:'
@@ -118,7 +118,7 @@ importers:
         version: 3.7.8
       '@ikedadev/sdk':
         specifier: 'catalog:'
-        version: 0.1.2(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+        version: 0.1.3(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
       '@kropy/astro-kit':
         specifier: workspace:*
         version: link:../../packages/astro-kit
@@ -146,7 +146,7 @@ importers:
         version: 3.7.8
       '@ikedadev/sdk':
         specifier: 'catalog:'
-        version: 0.1.2(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+        version: 0.1.3(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
       '@kropy/astro-kit':
         specifier: workspace:*
         version: link:../../../packages/astro-kit
@@ -1042,8 +1042,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@ikedadev/sdk@0.1.2':
-    resolution: {integrity: sha512-CvqlOyGnEo431mqevK5MvEpNOSLzvnSGSnIuNSiGhPuf4rEPKFvoerS4sD55kNP1s7SKxXL8B3HUz09eS5u/gw==, tarball: https://npm.pkg.github.com/download/@ikedadev/sdk/0.1.2/87745648fb3ac1fc2d1d66fb6a28086d543b4239}
+  '@ikedadev/sdk@0.1.3':
+    resolution: {integrity: sha512-9FbK6Tt3RZVkW5iJI3YnZjyoALZ2FEBp/MAiM6YIgyz4PQahEjPt1q1YtvwtINdz7Gvj8aXGGXK28hgWgM7ydQ==, tarball: https://npm.pkg.github.com/download/@ikedadev/sdk/0.1.3/421a1e9996e44238570e91f0c9719d1e15f80e42}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       astro: '>=4.0.0'
@@ -4886,11 +4886,11 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@ikedadev/sdk@0.1.2(astro@5.18.2(@types/node@26.6.12)(lightningcss@1.33.0)(rollup@4.71.1)(sass-embedded@1.109.0)(sass@1.109.0)(typescript@5.9.3)(yaml@2.9.1))':
+  '@ikedadev/sdk@0.1.3(astro@5.18.2(@types/node@26.6.12)(lightningcss@1.33.0)(rollup@4.71.1)(sass-embedded@1.109.0)(sass@1.109.0)(typescript@5.9.3)(yaml@2.9.1))':
     dependencies:
       astro: 5.18.2(@types/node@26.6.12)(lightningcss@1.33.0)(rollup@4.71.1)(sass-embedded@1.109.0)(sass@1.109.0)(typescript@5.9.3)(yaml@2.9.1)
 
-  '@ikedadev/sdk@0.1.2(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))':
+  '@ikedadev/sdk@0.1.3(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))':
     dependencies:
       astro: 7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)
 

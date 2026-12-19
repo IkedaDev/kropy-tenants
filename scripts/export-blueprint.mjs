@@ -1,0 +1,410 @@
+#!/usr/bin/env node
+/**
+ * Blueprint validator & portable JSON exporter for `kropy-tenants` templates.
+ *
+ * Usage:
+ *   pnpm blueprint:check
+ *   pnpm blueprint:export <template> [--out ./path.json] [--no-content]
+ *
+ * Examples:
+ *   pnpm blueprint:export base
+ *   pnpm blueprint:export minimal
+ *   pnpm blueprint:export portfolio-minimal --no-content --out ./my-blueprint.json
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '..');
+const templatesRoot = path.join(repoRoot, 'templates');
+
+const EXPECTED_SCHEMA_VERSION = 1;
+const MAX_SECTIONS = 50;
+const SNAKE_CASE_REGEX = /^[a-z][a-z0-9_]*$/;
+const VALID_FIELD_TYPES = new Set([
+  'text',
+  'textarea',
+  'richtext',
+  'image',
+  'url',
+  'email',
+  'phone',
+  'boolean',
+  'number',
+  'repeater',
+]);
+const VALID_STATUSES = new Set(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
+
+function discoverTemplates() {
+  const discovered = [];
+  if (!fs.existsSync(templatesRoot)) return discovered;
+
+  const firstLevel = fs.readdirSync(templatesRoot, { withFileTypes: true });
+  for (const entry of firstLevel) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+    const candidate = path.join(templatesRoot, entry.name);
+    const pkgPath = path.join(candidate, 'package.json');
+
+    if (fs.existsSync(pkgPath)) {
+      discovered.push(buildTemplateEntry(candidate, pkgPath));
+      continue;
+    }
+
+    // Check 2nd level (e.g. templates/portfolios/minimal)
+    const secondLevel = fs.readdirSync(candidate, { withFileTypes: true });
+    for (const sub of secondLevel) {
+      if (!sub.isDirectory() || sub.name.startsWith('.')) continue;
+      const subCandidate = path.join(candidate, sub.name);
+      const subPkgPath = path.join(subCandidate, 'package.json');
+      if (fs.existsSync(subPkgPath)) {
+        discovered.push(buildTemplateEntry(subCandidate, subPkgPath));
+      }
+    }
+  }
+
+  return discovered.sort((a, b) => a.relDir.localeCompare(b.relDir));
+}
+
+function buildTemplateEntry(dir, pkgPath) {
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const relDir = path.relative(repoRoot, dir).replace(/\\/g, '/');
+  return {
+    dir,
+    relDir,
+    slug: path.basename(dir),
+    packageName: typeof pkg.name === 'string' ? pkg.name : '',
+    blueprintPath: path.join(dir, 'src', 'blueprint.ts'),
+  };
+}
+
+async function loadBlueprint(templateEntry) {
+  if (!fs.existsSync(templateEntry.blueprintPath)) {
+    throw new Error(`Missing src/blueprint.ts in ${templateEntry.relDir}`);
+  }
+  const mod = await import(pathToFileURL(templateEntry.blueprintPath).href);
+  const bp = mod.blueprint ?? mod.default;
+  if (!bp || typeof bp !== 'object') {
+    throw new Error(`${templateEntry.relDir}/src/blueprint.ts must export \`blueprint\``);
+  }
+  return bp;
+}
+
+function isValidHttpsOrEmpty(value) {
+  if (value === undefined || value === null || value === '') return true;
+  if (typeof value !== 'string') return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function validateFieldsSchema(fields, contextPath, depth, errors) {
+  if (!Array.isArray(fields) || fields.length === 0) {
+    errors.push(`${contextPath}: must be a non-empty array of field definitions`);
+    return;
+  }
+
+  const seenKeys = new Set();
+  for (let i = 0; i < fields.length; i += 1) {
+    const field = fields[i];
+    const fieldPath = `${contextPath}[${i}]`;
+
+    if (!field || typeof field !== 'object') {
+      errors.push(`${fieldPath}: must be an object`);
+      continue;
+    }
+
+    if (typeof field.key !== 'string' || !field.key.trim()) {
+      errors.push(`${fieldPath}: missing non-empty string \`key\``);
+    } else if (!SNAKE_CASE_REGEX.test(field.key)) {
+      errors.push(`${fieldPath}: field key "${field.key}" must be snake_case (${SNAKE_CASE_REGEX})`);
+    } else if (seenKeys.has(field.key)) {
+      errors.push(`${fieldPath}: duplicate field key "${field.key}"`);
+    } else {
+      seenKeys.add(field.key);
+    }
+
+    if (typeof field.label !== 'string' || !field.label.trim()) {
+      errors.push(`${fieldPath} (${field.key ?? '?'}): missing non-empty string \`label\``);
+    }
+
+    if (typeof field.type !== 'string' || !VALID_FIELD_TYPES.has(field.type)) {
+      errors.push(`${fieldPath} (${field.key ?? '?'}): invalid field type "${field.type}"`);
+      continue;
+    }
+
+    if (typeof field.required !== 'boolean') {
+      errors.push(`${fieldPath} (${field.key ?? '?'}): \`required\` must be a boolean`);
+    }
+
+    if (field.type === 'repeater') {
+      if (depth >= 1) {
+        errors.push(
+          `${fieldPath} (${field.key}): nested repeater exceeds max depth 1 (content-api limit)`,
+        );
+      } else {
+        validateFieldsSchema(field.fields, `${fieldPath}.fields`, depth + 1, errors);
+      }
+    } else if (field.fields !== undefined) {
+      errors.push(
+        `${fieldPath} (${field.key}): \`fields\` is only allowed on \`repeater\` field types`,
+      );
+    }
+  }
+}
+
+function validateContentUrls(fields, content, contextPath, errors) {
+  if (!content || typeof content !== 'object' || Array.isArray(content)) return;
+
+  for (const field of fields) {
+    if (!field || typeof field !== 'object' || typeof field.key !== 'string') continue;
+    const value = content[field.key];
+
+    if (field.type === 'image' || field.type === 'url') {
+      if (!isValidHttpsOrEmpty(value)) {
+        errors.push(
+          `${contextPath}.${field.key}: type "${field.type}" must be a valid https:// URL or "" (got ${JSON.stringify(value)})`,
+        );
+      }
+    } else if (field.type === 'repeater' && Array.isArray(value) && Array.isArray(field.fields)) {
+      for (let idx = 0; idx < value.length; idx += 1) {
+        validateContentUrls(field.fields, value[idx], `${contextPath}.${field.key}[${idx}]`, errors);
+      }
+    }
+  }
+}
+
+function validateBlueprint(bp, relDir) {
+  const errors = [];
+
+  if (bp.schema_version !== EXPECTED_SCHEMA_VERSION) {
+    errors.push(
+      `schema_version must be ${EXPECTED_SCHEMA_VERSION} (got ${JSON.stringify(bp.schema_version)})`,
+    );
+  }
+
+  if (typeof bp.template !== 'string' || !bp.template.trim()) {
+    errors.push('`template` must be a non-empty string');
+  }
+
+  if (!Array.isArray(bp.sections) || bp.sections.length === 0) {
+    errors.push('`sections` must be a non-empty array');
+    return errors;
+  }
+
+  if (bp.sections.length > MAX_SECTIONS) {
+    errors.push(`\`sections\` exceeds maximum of ${MAX_SECTIONS} (got ${bp.sections.length})`);
+  }
+
+  const seenSectionKeys = new Set();
+  for (let i = 0; i < bp.sections.length; i += 1) {
+    const sec = bp.sections[i];
+    const secPath = `${relDir} -> sections[${i}]`;
+
+    if (!sec || typeof sec !== 'object') {
+      errors.push(`${secPath}: must be an object`);
+      continue;
+    }
+
+    if (typeof sec.section_key !== 'string' || !sec.section_key.trim()) {
+      errors.push(`${secPath}: missing non-empty string \`section_key\``);
+    } else if (!SNAKE_CASE_REGEX.test(sec.section_key)) {
+      errors.push(
+        `${secPath}: section_key "${sec.section_key}" must be snake_case (${SNAKE_CASE_REGEX})`,
+      );
+    } else if (seenSectionKeys.has(sec.section_key)) {
+      errors.push(`${secPath}: duplicate section_key "${sec.section_key}"`);
+    } else {
+      seenSectionKeys.add(sec.section_key);
+    }
+
+    if (typeof sec.title !== 'string' || !sec.title.trim()) {
+      errors.push(`${secPath} (${sec.section_key ?? '?'}): missing non-empty string \`title\``);
+    }
+
+    if (sec.status !== undefined && !VALID_STATUSES.has(sec.status)) {
+      errors.push(`${secPath} (${sec.section_key ?? '?'}): invalid status "${sec.status}"`);
+    }
+
+    validateFieldsSchema(
+      sec.fields_schema,
+      `${secPath} (${sec.section_key ?? '?'}).fields_schema`,
+      0,
+      errors,
+    );
+
+    if (Array.isArray(sec.fields_schema) && sec.content) {
+      validateContentUrls(
+        sec.fields_schema,
+        sec.content,
+        `${secPath} (${sec.section_key ?? '?'}).content`,
+        errors,
+      );
+    }
+  }
+
+  return errors;
+}
+
+function parseArgs(argv) {
+  const args = {
+    check: false,
+    noContent: false,
+    out: null,
+    target: null,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === '--check') {
+      args.check = true;
+    } else if (token === '--no-content') {
+      args.noContent = true;
+    } else if (token === '--out') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('--')) {
+        throw new Error('Flag --out requires a file path argument');
+      }
+      args.out = next;
+      i += 1;
+    } else if (token.startsWith('--out=')) {
+      args.out = token.slice('--out='.length);
+    } else if (!token.startsWith('--') && !args.target) {
+      args.target = token;
+    } else {
+      throw new Error(`Unknown argument: ${token}`);
+    }
+  }
+
+  return args;
+}
+
+async function runCheck(templates) {
+  if (templates.length === 0) {
+    console.error('[blueprint:check] No templates found under templates/.');
+    process.exit(1);
+  }
+
+  let totalErrors = 0;
+  for (const tpl of templates) {
+    try {
+      const bp = await loadBlueprint(tpl);
+      const errors = validateBlueprint(bp, tpl.relDir);
+      if (errors.length > 0) {
+        totalErrors += errors.length;
+        console.error(`[blueprint:check] FAILED ${tpl.relDir}:`);
+        for (const err of errors) {
+          console.error(`  - ${err}`);
+        }
+      } else {
+        const keys = bp.sections.map((s) => s.section_key).join(', ');
+        console.log(
+          `[blueprint:check] OK ${tpl.relDir} (template="${bp.template}", ${bp.sections.length} sections: ${keys})`,
+        );
+      }
+    } catch (err) {
+      totalErrors += 1;
+      console.error(`[blueprint:check] FAILED ${tpl.relDir}: ${err.message}`);
+    }
+  }
+
+  if (totalErrors > 0) {
+    console.error(`\n[blueprint:check] Failed with ${totalErrors} error(s).`);
+    process.exit(1);
+  }
+
+  console.log(`\n[blueprint:check] PASSED: ${templates.length} template blueprint(s) verified.`);
+}
+
+async function runExport(templates, args) {
+  if (!args.target) {
+    console.error(
+      'Usage: pnpm blueprint:export <template> [--out ./path.json] [--no-content]\n' +
+        '       pnpm blueprint:check',
+    );
+    process.exit(1);
+  }
+
+  const normalizedTarget = args.target.trim().toLowerCase().replace(/\\/g, '/').replace(/\/+$/, '');
+  const loaded = [];
+  for (const tpl of templates) {
+    try {
+      const bp = await loadBlueprint(tpl);
+      loaded.push({ tpl, bp });
+    } catch {
+      loaded.push({ tpl, bp: null });
+    }
+  }
+
+  const match = loaded.find(({ tpl, bp }) => {
+    const candidates = [
+      tpl.slug,
+      tpl.relDir,
+      tpl.relDir.replace(/^templates\//, ''),
+      tpl.packageName,
+      bp?.template,
+    ]
+      .filter(Boolean)
+      .map((c) => String(c).toLowerCase());
+    return candidates.includes(normalizedTarget);
+  });
+
+  if (!match) {
+    const available = loaded
+      .map(({ tpl, bp }) => (bp?.template ? `${bp.template} (${tpl.relDir})` : tpl.relDir))
+      .join(', ');
+    console.error(`[blueprint:export] Template "${args.target}" not found. Available: ${available}`);
+    process.exit(1);
+  }
+
+  const { tpl } = match;
+  const bp = match.bp ?? (await loadBlueprint(tpl));
+  const errors = validateBlueprint(bp, tpl.relDir);
+  if (errors.length > 0) {
+    console.error(`[blueprint:export] Validation failed for ${tpl.relDir}:`);
+    for (const err of errors) {
+      console.error(`  - ${err}`);
+    }
+    process.exit(1);
+  }
+
+  const sections = bp.sections.map((sec) => {
+    if (args.noContent) {
+      const { content: _omitted, ...schemaOnly } = sec;
+      return schemaOnly;
+    }
+    return sec;
+  });
+
+  const payload = {
+    schema_version: bp.schema_version,
+    template: bp.template,
+    exported_at: new Date().toISOString(),
+    sections,
+  };
+
+  const outPath = args.out
+    ? path.resolve(process.cwd(), args.out)
+    : path.join(repoRoot, 'blueprints', `${bp.template}.blueprint.json`);
+
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+
+  const relOut = path.relative(repoRoot, outPath).replace(/\\/g, '/');
+  console.log(
+    `[blueprint:export] Exported "${bp.template}" (${sections.length} sections${args.noContent ? ', schema-only' : ''}) -> ${relOut}`,
+  );
+  console.log(`[blueprint:export] Ready to import in portal/web (Mi Sitio Web): ${outPath}`);
+}
+
+const args = parseArgs(process.argv.slice(2));
+const templates = discoverTemplates();
+
+if (args.check) {
+  await runCheck(templates);
+} else {
+  await runExport(templates, args);
+}

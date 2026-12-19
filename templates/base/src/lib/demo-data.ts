@@ -5,68 +5,42 @@ import type {
   GallerySummary,
   SiteSectionsMap,
 } from '@kropy/astro-kit';
+import { blueprint } from '../blueprint';
 import { withBase } from './base';
 
 /**
- * Clean fallback dataset used ONLY when no IKEDA_API_URL / IKEDA_API_KEY
- * credentials are configured (local development and CI smoke builds).
+ * Local-only image overrides applied exclusively in demo fallback mode so
+ * `src/blueprint.ts` stays free of relative `/images/...` paths rejected by `content-api`.
  */
-export const DEMO_SECTIONS: SiteSectionsMap = {
+const DEMO_LOCAL_IMAGE_OVERRIDES: Record<string, Record<string, string>> = {
   hero: {
-    id: 'demo-hero',
-    section_key: 'hero',
-    title: 'Sitio Base Kropy',
-    description: 'Plantilla oficial multi-tenant sobre Astro SSG y Cloudflare Workers Static Assets.',
-    display_order: 1,
-    published_at: '2026-01-01T00:00:00Z',
-    content: {
-      eyebrow: 'Modo Demo Local',
-      headline: 'Presencia digital rápida, segura y administrable',
-      subtitle:
-        'Conecta las credenciales del tenant en tu entorno de build para cargar las secciones, servicios, galería y blog reales de tu negocio.',
-      cta_label: 'Explorar servicios',
-      cta_href: '#servicios',
-      secondary_cta_label: 'Contactar',
-      secondary_cta_href: '#contacto',
-      image_url: withBase('/images/hero-workspace.jpg'),
-      image_alt: 'Espacio de trabajo moderno e iluminado',
-    },
-  },
-  about: {
-    id: 'demo-about',
-    section_key: 'about',
-    title: 'Sobre Nosotros',
-    description: 'Arquitectura modular diseñada para crecer con cada negocio.',
-    display_order: 2,
-    published_at: '2026-01-01T00:00:00Z',
-    content: {
-      eyebrow: 'Nuestra Propuesta',
-      body: 'Cada sitio construido sobre Kropy hereda rendimiento óptimo, SEO semántico y control centralizado de contenidos sin exponer credenciales en el navegador.',
-      highlights: [
-        'Despliegue global en Cloudflare Workers Static Assets',
-        'Renderizado condicional según módulos activos',
-        'Temas intercambiables mediante CSS Custom Properties',
-      ],
-    },
-  },
-  contact: {
-    id: 'demo-contact',
-    section_key: 'contact',
-    title: 'Hablemos de tu proyecto',
-    description: 'Estamos disponibles para responder tus consultas.',
-    display_order: 99,
-    published_at: '2026-01-01T00:00:00Z',
-    content: {
-      eyebrow: 'Contacto',
-      email: 'hola@kropy.cl',
-      phone: '+56 9 0000 0000',
-      address: 'Santiago, Chile',
-      schedule: 'Lunes a Viernes, 09:00 a 18:00 hrs',
-      cta_label: 'Escribir por correo',
-      cta_href: 'mailto:hola@kropy.cl',
-    },
+    image_url: withBase('/images/hero-workspace.jpg'),
   },
 };
+
+function buildDemoSectionsFromBlueprint(): SiteSectionsMap {
+  const sections: SiteSectionsMap = {};
+  for (const item of blueprint.sections) {
+    const baseContent = item.content ? { ...item.content } : {};
+    const overrides = DEMO_LOCAL_IMAGE_OVERRIDES[item.section_key];
+    sections[item.section_key] = {
+      id: `demo-${item.section_key}`,
+      section_key: item.section_key,
+      title: item.title,
+      description: item.description ?? null,
+      display_order: item.display_order ?? 0,
+      published_at: '2026-01-01T00:00:00Z',
+      content: overrides ? { ...baseContent, ...overrides } : baseContent,
+    };
+  }
+  return sections;
+}
+
+/**
+ * Clean fallback dataset derived from `src/blueprint.ts` and used ONLY when no
+ * IKEDA_API_URL / IKEDA_API_KEY credentials are configured (local dev & demo builds).
+ */
+export const DEMO_SECTIONS: SiteSectionsMap = buildDemoSectionsFromBlueprint();
 
 export const DEMO_CATALOG: CatalogItemView[] = [
   {

@@ -15,8 +15,10 @@
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
     "build:demos": "node scripts/build-demos.mjs",
+    "blueprint:export": "node scripts/export-blueprint.mjs",
+    "blueprint:check": "node scripts/export-blueprint.mjs --check",
     "audit:bundle": "node scripts/audit-dist.mjs",
-    "validate": "pnpm check && pnpm test && pnpm build && pnpm audit:bundle"
+    "validate": "pnpm blueprint:check && pnpm check && pnpm test && pnpm build && pnpm audit:bundle"
   },
   "devDependencies": {
     "typescript": "catalog:",
