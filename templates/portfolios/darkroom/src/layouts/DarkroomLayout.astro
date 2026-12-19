@@ -1,0 +1,125 @@
+---
+import { buildSeoMeta, type SiteStatus, type SiteTheme } from '@kropy/astro-kit';
+import { ServiceUnavailable } from '@kropy/ui-blocks';
+import { ClientRouter } from 'astro:transitions';
+import { withBase } from '../lib/base';
+import '../styles/darkroom.css';
+
+interface Props {
+  title: string;
+  description?: string | null;
+  siteName?: string;
+  siteUrl?: string;
+  image?: string | null;
+  noindex?: boolean;
+  siteStatus: SiteStatus;
+  theme?: SiteTheme;
+  faviconHref?: string;
+  customCss?: string | null;
+  showThemeToggle?: boolean;
+  enableFanTilt?: boolean;
+}
+
+const {
+  title,
+  description = null,
+  siteName = 'Lumbre Estudio',
+  siteUrl,
+  image = null,
+  noindex = false,
+  siteStatus,
+  theme = 'darkroom-dark',
+  faviconHref = withBase('/favicon.svg'),
+  customCss = null,
+  showThemeToggle = true,
+  enableFanTilt = true,
+} = Astro.props;
+
+const isSuspended = siteStatus.suspended === true;
+const defaultColorMode = theme === 'darkroom-light' ? 'light' : 'dark';
+const effectiveTitle = isSuspended
+  ? siteStatus.reason === 'MAINTENANCE'
+    ? 'Sitio en mantenimiento'
+    : 'Sitio web fuera de servicio'
+  : title;
+
+const canonicalCandidate =
+  !isSuspended && siteUrl ? new URL(Astro.url.pathname, siteUrl).toString() : null;
+
+const seo = buildSeoMeta({
+  title: effectiveTitle,
+  description: isSuspended ? null : description,
+  siteName,
+  canonicalUrl: canonicalCandidate,
+  ogImage: isSuspended ? null : image,
+  noindex: isSuspended || noindex,
+});
+
+const safeCustomCss = !isSuspended && customCss ? customCss : null;
+---
+
+<!doctype html>
+<html
+  lang="es"
+  data-theme={theme}
+  data-color-mode={defaultColorMode}
+  data-fan-tilt={enableFanTilt ? 'on' : 'off'}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{seo.title}</title>
+    {seo.description && <meta name="description" content={seo.description} />}
+    <meta name="robots" content={seo.robots} />
+    {seo.canonicalUrl && <link rel="canonical" href={seo.canonicalUrl} />}
+    <meta property="og:title" content={seo.title} />
+    {seo.description && <meta property="og:description" content={seo.description} />}
+    <meta property="og:type" content={seo.ogType} />
+    {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+    <link rel="icon" href={faviconHref} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Outfit:wght@300;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    />
+    {!isSuspended && <ClientRouter />}
+    {safeCustomCss && <style is:inline set:html={safeCustomCss} />}
+    {
+      !isSuspended && showThemeToggle && (
+        <script is:inline>
+          (function () {
+            function applySavedMode() {
+              try {
+                var saved = localStorage.getItem('kropy-darkroom-color-mode');
+                if (saved === 'light' || saved === 'dark') {
+                  document.documentElement.setAttribute('data-color-mode', saved);
+                }
+              } catch (_err) {}
+            }
+            applySavedMode();
+            document.addEventListener('astro:after-swap', applySavedMode);
+          })();
+        </script>
+      )
+    }
+  </head>
+  <body>
+    {
+      isSuspended ? (
+        <ServiceUnavailable reason={siteStatus.reason} />
+      ) : (
+        <div class="dr-page">
+          <a class="dr-skip-link" href="#contenido-principal">
+            Saltar al contenido
+          </a>
+          <slot name="header" />
+          <main id="contenido-principal" class="dr-main">
+            <slot />
+          </main>
+          <slot name="footer" />
+        </div>
+      )
+    }
+  </body>
+</html>

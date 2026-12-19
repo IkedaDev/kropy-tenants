@@ -1,0 +1,60 @@
+---
+import type { DarkroomContact } from '../lib/content';
+
+interface Props {
+  contact: DarkroomContact;
+}
+
+const { contact } = Astro.props;
+---
+
+<section id="contacto" class="dr-section dr-section--surface" aria-labelledby="contact-heading">
+  <div class="dr-container dr-contact__grid">
+    <div>
+      <p class="dr-eyebrow">Contacto</p>
+      <h2 id="contact-heading" class="dr-section-title">
+        {contact.title}
+      </h2>
+      {contact.subtitle && <p class="dr-contact__subtitle">{contact.subtitle}</p>}
+      {contact.availabilityNote && <p class="dr-about__loc">{contact.availabilityNote}</p>}
+    </div>
+
+    <div>
+      <ul class="dr-contact__list">
+        {contact.email && (
+          <li>
+            <a class="dr-contact__link" href={`mailto:${contact.email}`}>
+              {contact.email}
+            </a>
+          </li>
+        )}
+        {contact.phone && (
+          <li>
+            <a class="dr-contact__link" href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}>
+              {contact.phone}
+            </a>
+          </li>
+        )}
+        {contact.location && <li class="dr-about__loc" style="margin:0;">{contact.location}</li>}
+      </ul>
+
+      {
+        contact.socialLinks.length > 0 && (
+          <div class="dr-socials">
+            {contact.socialLinks.map((social) => (
+              <a
+                class="dr-btn dr-btn--ghost"
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{social.label}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>

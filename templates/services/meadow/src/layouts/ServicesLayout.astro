@@ -1,0 +1,138 @@
+---
+import '@kropy/ui-blocks/styles/tokens.css';
+import '../styles/meadow.css';
+import { ServiceUnavailable } from '@kropy/ui-blocks';
+import { buildSeoMeta, type SiteStatus } from '@kropy/astro-kit';
+import type { MeadowNavItem, ResolvedMeadowDesign } from '../lib/ikeda';
+import type { MeadowContact, MeadowHero, MeadowServiceItem } from '../lib/content';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+export interface Props {
+  title: string;
+  description?: string;
+  siteName: string;
+  siteStatus: SiteStatus;
+  design: ResolvedMeadowDesign;
+  siteUrl?: string;
+  canonicalPath?: string;
+  ogImage?: string | null;
+  noindex?: boolean;
+  hero?: MeadowHero;
+  contact?: MeadowContact | null;
+  navItems?: MeadowNavItem[];
+  serviceItems?: MeadowServiceItem[];
+  bookingEnabled?: boolean;
+}
+
+const {
+  title,
+  description,
+  siteName,
+  siteStatus,
+  design,
+  siteUrl,
+  canonicalPath = '/',
+  ogImage,
+  noindex = false,
+  hero,
+  contact = null,
+  navItems = [],
+  serviceItems = [],
+  bookingEnabled = false,
+} = Astro.props;
+
+const isSuspended = siteStatus.suspended === true;
+const defaultColorMode = design.theme === 'meadow-dark' ? 'dark' : 'light';
+const showThemeToggle = !isSuspended && design.showThemeToggle;
+const organicAttr = design.enableOrganicShapes ? 'on' : 'off';
+
+const resolvedCanonicalUrl =
+  !isSuspended && siteUrl
+    ? new URL(canonicalPath.replace(/^\/+/, ''), siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`).href
+    : null;
+
+const seo = buildSeoMeta({
+  title: isSuspended ? 'Sitio temporalmente no disponible' : title,
+  description: isSuspended ? undefined : description,
+  siteName: isSuspended ? undefined : siteName,
+  canonicalUrl: resolvedCanonicalUrl,
+  ogImage: isSuspended ? null : ogImage,
+  noindex: isSuspended || noindex,
+});
+---
+
+<!doctype html>
+<html
+  lang="es"
+  data-theme={design.theme}
+  data-color-mode={defaultColorMode}
+  data-organic={organicAttr}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{seo.title}</title>
+    {seo.description && <meta name="description" content={seo.description} />}
+    <meta name="robots" content={seo.robots} />
+    {seo.canonicalUrl && <link rel="canonical" href={seo.canonicalUrl} />}
+    {!isSuspended && <link rel="icon" href={design.faviconHref} />}
+
+    {!isSuspended && (
+      <>
+        <meta property="og:type" content={seo.ogType} />
+        <meta property="og:title" content={seo.title} />
+        {seo.description && <meta property="og:description" content={seo.description} />}
+        {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        />
+      </>
+    )}
+
+    {!isSuspended && design.customCss && <style is:inline set:html={design.customCss} />}
+
+    {showThemeToggle && (
+      <script is:inline>
+        (function () {
+          try {
+            var stored = window.localStorage.getItem('kropy-meadow-color-mode');
+            if (stored === 'light' || stored === 'dark') {
+              document.documentElement.setAttribute('data-color-mode', stored);
+            }
+          } catch (_err) {}
+        })();
+      </script>
+    )}
+  </head>
+  <body>
+    {isSuspended ? (
+      <ServiceUnavailable reason={siteStatus.reason} />
+    ) : (
+      <>
+        <a class="mw-skip-link" href="#contenido-principal">Saltar al contenido</a>
+        <Header
+          brandName={hero?.brandName ?? siteName}
+          brandTagline={hero?.brandTagline ?? ''}
+          navItems={navItems}
+          bookingEnabled={bookingEnabled}
+          ctaLabel={hero?.primaryCtaLabel || 'Agendar hora'}
+          showThemeToggle={showThemeToggle}
+        />
+        <main id="contenido-principal">
+          <slot />
+        </main>
+        <Footer
+          brandName={hero?.brandName ?? siteName}
+          brandTagline={hero?.brandTagline ?? ''}
+          contact={contact}
+          navItems={navItems}
+          serviceItems={serviceItems}
+        />
+      </>
+    )}
+  </body>
+</html>

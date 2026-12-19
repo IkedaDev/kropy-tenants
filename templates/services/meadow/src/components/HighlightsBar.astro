@@ -1,0 +1,28 @@
+---
+import type { MeadowHighlightItem } from '../lib/content';
+import MeadowIcon from './MeadowIcon.astro';
+
+export interface Props {
+  items: MeadowHighlightItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section class="mw-highlights" aria-label="Pilares de atención">
+    <div class="mw-container">
+      <div class="mw-highlights__grid">
+        {items.map((item) => (
+          <article class={`mw-pillar-card mw-tone-${item.tone}`}>
+            <span class="mw-medallion" aria-hidden="true">
+              <MeadowIcon name={item.iconKey} size={24} />
+            </span>
+            <h2 class="mw-pillar-card__title">{item.title}</h2>
+            <p class="mw-pillar-card__desc">{item.description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

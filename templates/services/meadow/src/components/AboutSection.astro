@@ -1,0 +1,71 @@
+---
+import type { MeadowAbout } from '../lib/content';
+import { withBase } from '../lib/base';
+import MeadowIcon from './MeadowIcon.astro';
+
+export interface Props {
+  about: MeadowAbout;
+  bookingEnabled: boolean;
+}
+
+const { about, bookingEnabled } = Astro.props;
+const ctaHref =
+  about.ctaHref === '/agendar/' && !bookingEnabled ? '#contacto' : withBase(about.ctaHref);
+const isRemoteImage = Boolean(about.imageUrl && /^https?:\/\//i.test(about.imageUrl));
+---
+
+<section id="nosotros" class="mw-section">
+  <div class="mw-container">
+    <div class="mw-about__grid">
+      <div class="mw-about__visual">
+        <div class="mw-about__organic" aria-hidden="true"></div>
+        <div class="mw-about__media">
+          {about.imageUrl ? (
+            <img
+              src={about.imageUrl}
+              alt={about.imageAlt}
+              loading="lazy"
+              decoding="async"
+              referrerpolicy={isRemoteImage ? 'no-referrer' : undefined}
+            />
+          ) : (
+            <div class="mw-media-fallback">{about.eyebrow}</div>
+          )}
+        </div>
+      </div>
+
+      <div class="mw-about__content">
+        {about.eyebrow && <span class="mw-eyebrow">{about.eyebrow}</span>}
+        <h2 class="mw-section-title">
+          {about.titlePrefix}
+          {about.titleAccent && (
+            <>
+              {' '}
+              <span class="mw-accent-word">{about.titleAccent}</span>
+            </>
+          )}
+        </h2>
+        {about.body && <p class="mw-about__body">{about.body}</p>}
+
+        {about.highlights.length > 0 && (
+          <ul class="mw-about__checks">
+            {about.highlights.map((bullet) => (
+              <li class={`mw-about__check mw-tone-${bullet.tone}`}>
+                <span class="mw-about__check-icon" aria-hidden="true">
+                  <MeadowIcon name="check" size={14} />
+                </span>
+                <span>{bullet.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {about.ctaLabel && (
+          <a class="mw-btn mw-btn--primary" href={ctaHref}>
+            <span>{about.ctaLabel}</span>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

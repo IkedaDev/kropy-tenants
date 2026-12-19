@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#EFE0CC"/>
+  <!-- Open sketchbook -->
+  <g transform="translate(96 64)">
+    <rect x="0" y="0" width="608" height="372" rx="16" fill="#FFFDF9" stroke="#D8BEA0" stroke-width="3"/>
+    <line x1="304" y1="0" x2="304" y2="372" stroke="#E4D2BE" stroke-width="3"/>
+    <!-- Left page: botanical sketch -->
+    <path d="M152 310 C152 220 152 140 152 80" stroke="#2B1B12" stroke-width="3" stroke-linecap="round"/>
+    <path d="M152 226 C92 204 82 152 120 132 C146 150 152 188 152 226 Z" fill="#E47429" opacity="0.85"/>
+    <path d="M152 184 C212 162 222 110 184 90 C158 108 152 146 152 184 Z" fill="#C45314" opacity="0.85"/>
+    <!-- Right page: packaging dieline -->
+    <rect x="364" y="74" width="184" height="224" rx="10" fill="#E7C7A3" stroke="#2B1B12" stroke-width="2.5" stroke-dasharray="8 6"/>
+    <circle cx="456" cy="186" r="38" fill="#C45314"/>
+    <circle cx="456" cy="186" r="18" fill="#FAF3E8"/>
+  </g>
+</svg>

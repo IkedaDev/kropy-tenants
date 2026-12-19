@@ -1,0 +1,61 @@
+---
+import type { TerracottaToolkit } from '../lib/content';
+
+interface Props {
+  toolkit: TerracottaToolkit;
+}
+
+const { toolkit } = Astro.props;
+---
+
+<section id="herramientas" class="tc-section tc-section--band" aria-labelledby="toolkit-heading">
+  <div class="tc-container tc-toolkit__grid">
+    <div>
+      {toolkit.eyebrow && <p class="tc-eyebrow">{toolkit.eyebrow}</p>}
+      <h2 id="toolkit-heading" class="tc-section-title">
+        {toolkit.title}
+      </h2>
+
+      {
+        toolkit.tools.length > 0 && (
+          <ul class="tc-tools-row" aria-label="Herramientas de diseño">
+            {toolkit.tools.map((tool) => (
+              <li>
+                <span
+                  class={`tc-tool-badge tc-tool-badge--${tool.tone}`}
+                  title={tool.name}
+                  aria-label={tool.name}
+                >
+                  {tool.code}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+
+    {
+      toolkit.skills.length > 0 && (
+        <ul class="tc-skills-list" aria-label="Nivel de dominio por especialidad">
+          {toolkit.skills.map((skill) => (
+            <li class="tc-skill-row">
+              <span class="tc-skill-row__name">{skill.name}</span>
+              <div
+                class="tc-skill-row__track"
+                role="progressbar"
+                aria-label={skill.name}
+                aria-valuenow={skill.level}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span class="tc-skill-row__fill" style={`width: ${skill.level}%`} />
+              </div>
+              <span class="tc-skill-row__pct">{skill.level}%</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</section>

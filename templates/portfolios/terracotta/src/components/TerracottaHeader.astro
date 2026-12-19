@@ -1,0 +1,182 @@
+---
+import { withBase } from '../lib/base';
+import type { TerracottaNavItem } from '../lib/ikeda';
+
+interface Props {
+  brandName: string;
+  brandSubtitle?: string | null;
+  navItems: TerracottaNavItem[];
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  showThemeToggle?: boolean;
+  currentPath?: string;
+  isHome?: boolean;
+}
+
+const {
+  brandName,
+  brandSubtitle = null,
+  navItems,
+  ctaLabel = null,
+  ctaHref = null,
+  showThemeToggle = true,
+  currentPath = '',
+  isHome = false,
+} = Astro.props;
+
+const homeHref = withBase('/');
+const resolvedCtaHref = ctaHref
+  ? !isHome && ctaHref.startsWith('#') && ctaHref !== '#contacto'
+    ? `${homeHref}${ctaHref}`
+    : withBase(ctaHref)
+  : null;
+---
+
+<header class="tc-header">
+  <div class="tc-container tc-header__inner">
+    <a class="tc-brand" href={homeHref} aria-label={`${brandName} — Inicio`}>
+      <span class="tc-brand__name">{brandName}</span>
+      {brandSubtitle && <span class="tc-brand__sub">{brandSubtitle}</span>}
+    </a>
+
+    {
+      navItems.length > 0 && (
+        <nav class="tc-nav" aria-label="Navegación principal">
+          {navItems.map((item) => {
+            const isActive =
+              item.href === currentPath ||
+              (item.href !== homeHref && currentPath.startsWith(item.href) && !item.href.includes('#'));
+            return (
+              <a
+                class="tc-nav__link"
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+      )
+    }
+
+    <div class="tc-header__actions">
+      {
+        showThemeToggle && (
+          <button
+            type="button"
+            class="tc-theme-toggle"
+            data-tc-theme-toggle
+            aria-label="Cambiar entre modo cálido y estudio nocturno"
+            title="Cambiar modo de color"
+          >
+            <svg
+              class="tc-icon-moon"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg
+              class="tc-icon-sun"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        )
+      }
+
+      {
+        ctaLabel && resolvedCtaHref && (
+          <a class="tc-btn tc-header__cta" href={resolvedCtaHref}>
+            <span>{ctaLabel}</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </a>
+        )
+      }
+
+      {
+        navItems.length > 0 && (
+          <details class="tc-mobile-menu">
+            <summary class="tc-mobile-menu__summary" aria-label="Abrir menú de navegación">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </summary>
+            <div class="tc-mobile-menu__panel">
+              {navItems.map((item) => (
+                <a class="tc-mobile-menu__link" href={item.href}>
+                  {item.label}
+                </a>
+              ))}
+              {ctaLabel && resolvedCtaHref && (
+                <a class="tc-btn tc-btn--primary" href={resolvedCtaHref}>
+                  {ctaLabel}
+                </a>
+              )}
+            </div>
+          </details>
+        )
+      }
+    </div>
+  </div>
+</header>
+
+{
+  showThemeToggle && (
+    <script is:inline>
+      (function () {
+        var btn = document.querySelector('[data-tc-theme-toggle]');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          var root = document.documentElement;
+          var next = root.getAttribute('data-color-mode') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-color-mode', next);
+          try {
+            localStorage.setItem('kropy-terracotta-color-mode', next);
+          } catch (_err) {}
+        });
+      })();
+    </script>
+  )
+}

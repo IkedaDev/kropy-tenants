@@ -1,0 +1,103 @@
+---
+import type { BlogArticleSummary } from '@kropy/astro-kit';
+import { withBase } from '../lib/base';
+
+interface Props {
+  articles: BlogArticleSummary[];
+  eyebrow?: string;
+  title?: string;
+  maxItems?: number;
+}
+
+const {
+  articles,
+  eyebrow = 'Diario del estudio',
+  title = 'Notas sobre diseño y proceso',
+  maxItems = 2,
+} = Astro.props;
+
+const visible = articles.slice(0, maxItems);
+const blogIndexHref = withBase('/blog/');
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CL', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(parsed);
+}
+---
+
+{
+  visible.length > 0 && (
+    <section id="diario" class="tc-section tc-section--band" aria-labelledby="blog-preview-heading">
+      <div class="tc-container">
+        <div class="tc-section-head--split">
+          <div>
+            <p class="tc-eyebrow">{eyebrow}</p>
+            <h2 id="blog-preview-heading" class="tc-section-title">
+              {title}
+            </h2>
+          </div>
+
+          <a class="tc-inline-cta" href={blogIndexHref}>
+            <span>Leer todos los artículos</span>
+            <span class="tc-inline-cta__dot" aria-hidden="true">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </span>
+          </a>
+        </div>
+
+        <div class={`tc-blog-grid ${visible.length <= 2 ? 'tc-blog-grid--two' : ''}`}>
+          {visible.map((article) => {
+            const href = withBase(`/blog/${article.slug}/`);
+            const cover = article.cover_image_url;
+            const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+            const dateLabel = formatDate(article.published_at);
+            return (
+              <a class="tc-blog-card" href={href}>
+                {cover && (
+                  <div class="tc-blog-card__media">
+                    <img
+                      class="tc-blog-card__img"
+                      src={cover}
+                      alt={article.title}
+                      width="800"
+                      height="500"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                  </div>
+                )}
+                <div class="tc-blog-card__body">
+                  <div class="tc-blog-card__meta">
+                    {article.category_name && <span>{article.category_name}</span>}
+                    {dateLabel && <span>· {dateLabel}</span>}
+                    <span>· {article.reading_time_minutes} min</span>
+                  </div>
+                  <h3 class="tc-blog-card__title">{article.title}</h3>
+                  {article.excerpt && <p class="tc-blog-card__excerpt">{article.excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}

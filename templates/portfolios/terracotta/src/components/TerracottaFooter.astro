@@ -1,0 +1,108 @@
+---
+import { withBase } from '../lib/base';
+import type { TerracottaContact } from '../lib/content';
+import type { TerracottaNavItem } from '../lib/ikeda';
+
+interface Props {
+  brandName: string;
+  brandSubtitle?: string | null;
+  navItems: TerracottaNavItem[];
+  contact: TerracottaContact | null;
+  anchorId?: string;
+}
+
+const { brandName, brandSubtitle = null, navItems, contact, anchorId } = Astro.props;
+const homeHref = withBase('/');
+const year = new Date().getFullYear();
+
+function socialCode(platform: string, label: string): string {
+  const key = platform.toLowerCase();
+  if (key.includes('insta')) return 'IG';
+  if (key.includes('behance')) return 'Bē';
+  if (key.includes('drib')) return 'Dr';
+  if (key.includes('linked')) return 'in';
+  if (key.includes('pint')) return 'Pi';
+  return label.slice(0, 2).toUpperCase();
+}
+---
+
+<footer id={anchorId} class="tc-footer">
+  <div class="tc-container tc-footer__grid">
+    <div>
+      <a class="tc-brand" href={homeHref}>
+        <span class="tc-brand__name">{brandName}</span>
+        {brandSubtitle && <span class="tc-brand__sub">{brandSubtitle}</span>}
+      </a>
+      <p class="tc-footer__copy">
+        {contact?.copyrightText ?? `© ${year} ${brandName}. Todos los derechos reservados.`}
+      </p>
+    </div>
+
+    {
+      navItems.length > 0 && (
+        <div>
+          <h3 class="tc-footer__heading">Enlaces rápidos</h3>
+          <ul class="tc-footer__links">
+            {navItems.map((item) => (
+              <li>
+                <a class="tc-footer__link" href={item.href}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    {
+      contact && contact.socialLinks.length > 0 && (
+        <div>
+          <h3 class="tc-footer__heading">Sígueme</h3>
+          <div class="tc-footer__socials">
+            {contact.socialLinks.map((social) => (
+              <a
+                class="tc-social-btn"
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.label}
+                title={social.label}
+              >
+                {socialCode(social.platform, social.label)}
+              </a>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
+    {
+      contact && (contact.email || contact.phone || contact.location) && (
+        <div>
+          <h3 class="tc-footer__heading">Salúdame</h3>
+          <ul class="tc-footer__contact-list">
+            {contact.email && (
+              <li>
+                <a class="tc-footer__contact-item" href={`mailto:${contact.email}`}>
+                  <span>{contact.email}</span>
+                </a>
+              </li>
+            )}
+            {contact.phone && (
+              <li>
+                <a
+                  class="tc-footer__contact-item"
+                  href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                >
+                  <span>{contact.phone}</span>
+                </a>
+              </li>
+            )}
+            {contact.location && <li>{contact.location}</li>}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+</footer>

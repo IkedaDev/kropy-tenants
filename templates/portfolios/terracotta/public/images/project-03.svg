@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#F2E2CE"/>
+  <rect x="0" y="454" width="600" height="146" fill="#E3CAAE"/>
+  <!-- Artisanal kraft box -->
+  <g transform="translate(158 114)">
+    <!-- Front face -->
+    <rect x="0" y="42" width="212" height="328" rx="8" fill="#D9AE7E" stroke="#2B1B12" stroke-width="3"/>
+    <!-- Side face -->
+    <polygon points="212,42 284,12 284,334 212,370" fill="#C29463" stroke="#2B1B12" stroke-width="3"/>
+    <!-- Top face -->
+    <polygon points="0,42 74,12 284,12 212,42" fill="#E6C39A" stroke="#2B1B12" stroke-width="3"/>
+    <!-- Label -->
+    <rect x="26" y="88" width="160" height="214" rx="8" fill="#FAF3E8" stroke="#2B1B12" stroke-width="2.5"/>
+    <circle cx="106" cy="148" r="28" fill="#E47429"/>
+    <path d="M106 130 L122 140 L122 158 L106 168 L90 158 L90 140 Z" fill="#FAF3E8"/>
+    <text x="106" y="216" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#2B1B12">COLMENA</text>
+    <text x="106" y="240" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="3" fill="#C45314">SUR</text>
+    <text x="106" y="274" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5C4334">MIEL &amp; AVENA ORGÁNICA</text>
+  </g>
+</svg>

@@ -139,7 +139,91 @@ importers:
         specifier: 'catalog:'
         version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)))
 
+  templates/portfolios/darkroom:
+    dependencies:
+      '@astrojs/sitemap':
+        specifier: 'catalog:'
+        version: 3.7.8
+      '@ikedadev/sdk':
+        specifier: 'catalog:'
+        version: 0.1.4(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+      '@kropy/astro-kit':
+        specifier: workspace:*
+        version: link:../../../packages/astro-kit
+      '@kropy/ui-blocks':
+        specifier: workspace:*
+        version: link:../../../packages/ui-blocks
+      astro:
+        specifier: 'catalog:'
+        version: 7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)
+    devDependencies:
+      '@astrojs/check':
+        specifier: 'catalog:'
+        version: 0.9.12(prettier@3.10.3)(typescript@5.9.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)))
+
   templates/portfolios/minimal:
+    dependencies:
+      '@astrojs/sitemap':
+        specifier: 'catalog:'
+        version: 3.7.8
+      '@ikedadev/sdk':
+        specifier: 'catalog:'
+        version: 0.1.4(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+      '@kropy/astro-kit':
+        specifier: workspace:*
+        version: link:../../../packages/astro-kit
+      '@kropy/ui-blocks':
+        specifier: workspace:*
+        version: link:../../../packages/ui-blocks
+      astro:
+        specifier: 'catalog:'
+        version: 7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)
+    devDependencies:
+      '@astrojs/check':
+        specifier: 'catalog:'
+        version: 0.9.12(prettier@3.10.3)(typescript@5.9.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)))
+
+  templates/portfolios/terracotta:
+    dependencies:
+      '@astrojs/sitemap':
+        specifier: 'catalog:'
+        version: 3.7.8
+      '@ikedadev/sdk':
+        specifier: 'catalog:'
+        version: 0.1.4(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+      '@kropy/astro-kit':
+        specifier: workspace:*
+        version: link:../../../packages/astro-kit
+      '@kropy/ui-blocks':
+        specifier: workspace:*
+        version: link:../../../packages/ui-blocks
+      astro:
+        specifier: 'catalog:'
+        version: 7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)
+    devDependencies:
+      '@astrojs/check':
+        specifier: 'catalog:'
+        version: 0.9.12(prettier@3.10.3)(typescript@5.9.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)))
+
+  templates/services/meadow:
     dependencies:
       '@astrojs/sitemap':
         specifier: 'catalog:'

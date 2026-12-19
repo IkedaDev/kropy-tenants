@@ -6,6 +6,7 @@ import {
   fetchCatalogItems,
   fetchGalleries,
   fetchGalleryBySlug,
+  fetchPublicCalendarsModule,
   fetchSiteSections,
   type SiteStatus,
 } from '../src/index.js';
@@ -311,6 +312,7 @@ describe('astro-kit loaders resilience & multi-tenant isolation', () => {
         id: 'gi-1',
         url: 'https://cdn.example.com/photo-1.jpg',
         alt: 'Recepción principal',
+        title: 'Recepción',
         caption: 'Recepción',
         width: undefined,
         height: undefined,
@@ -319,10 +321,149 @@ describe('astro-kit loaders resilience & multi-tenant isolation', () => {
         id: 'gi-2',
         url: 'https://cdn.example.com/photo-2.jpg',
         alt: 'Sala norte iluminada',
+        title: 'Sala Norte',
         caption: 'Luz de tarde',
         width: undefined,
         height: undefined,
       },
     ]);
+  });
+
+  it('maps additive Gallery and GalleryItem editorial metadata (category, is_featured, credit, location)', async () => {
+    const client = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_gallery_meta',
+      fetch: async () =>
+        jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 'gal-darkroom-1',
+              tenant_id: 't1',
+              slug: 'geometrias-del-silencio',
+              title: 'Geometrías del Silencio',
+              description: 'Serie arquitectónica sobre hormigón y sombra.',
+              cover_image_url: 'https://cdn.example.com/arch-cover.webp',
+              status: 'PUBLISHED',
+              display_order: 1,
+              event_date: '2026-03-15',
+              category: 'Arquitectura',
+              tags: ['hormigón', 'brutalismo'],
+              location: 'Santiago, Chile',
+              credit: 'Mateo Valenzuela',
+              is_featured: true,
+              seo: {
+                meta_title: 'Geometrías del Silencio — Serie',
+                meta_description: 'Arquitectura y sombra.',
+                canonical_url: 'https://estudio.cl/galeria/geometrias-del-silencio/',
+                og_image_url: 'https://cdn.example.com/arch-og.webp',
+                noindex: false,
+              },
+              metadata: {},
+              published_at: '2026-03-20T00:00:00Z',
+              updated_by: null,
+              created_at: '2026-03-20T00:00:00Z',
+              updated_at: '2026-03-20T00:00:00Z',
+              deleted_at: null,
+              items_count: 1,
+              items: [
+                {
+                  id: 'gi-arch-1',
+                  tenant_id: 't1',
+                  gallery_id: 'gal-darkroom-1',
+                  title: 'Pabellón Poniente',
+                  caption: 'Luz rasante de otoño sobre hormigón visto.',
+                  image_url: 'https://cdn.example.com/arch-1.webp',
+                  alt_text: 'Pabellón de hormigón visto',
+                  display_order: 1,
+                  metadata: {
+                    credit: 'Mateo Valenzuela',
+                    location: 'Parque Bicentenario, Santiago',
+                  },
+                  created_at: '2026-03-20T00:00:00Z',
+                  updated_at: '2026-03-20T00:00:00Z',
+                  deleted_at: null,
+                },
+              ],
+            },
+          ],
+          timestamp: new Date().toISOString(),
+        }),
+    });
+
+    const galleries = await fetchGalleries(client);
+    expect(galleries).toHaveLength(1);
+    const [series] = galleries;
+    expect(series?.category).toBe('Arquitectura');
+    expect(series?.is_featured).toBe(true);
+    expect(series?.location).toBe('Santiago, Chile');
+    expect(series?.credit).toBe('Mateo Valenzuela');
+    expect(series?.event_date).toBe('2026-03-15');
+    expect(series?.tags).toEqual(['hormigón', 'brutalismo']);
+    expect(series?.items_count).toBe(1);
+    expect(series?.seo?.meta_title).toBe('Geometrías del Silencio — Serie');
+    expect(series?.images[0]?.title).toBe('Pabellón Poniente');
+    expect(series?.images[0]?.credit).toBe('Mateo Valenzuela');
+    expect(series?.images[0]?.location).toBe('Parque Bicentenario, Santiago');
+  });
+
+  it('fetches opt-in public calendars and degrades gracefully on 403 MODULE_DISABLED', async () => {
+    const activeClient = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_events_ok',
+      fetch: async () =>
+        jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 'cal-pub-1',
+              tenant_id: 't1',
+              name: 'Agenda Veterinaria',
+              timezone: 'America/Santiago',
+              allow_overlaps: false,
+              is_public: true,
+              working_hours: { mon: [{ start: '09:00', end: '18:00' }] },
+              created_at: '2026-01-01T00:00:00Z',
+              updated_at: '2026-01-01T00:00:00Z',
+            },
+            {
+              id: 'cal-priv-2',
+              tenant_id: 't1',
+              name: 'Quirófano Interno',
+              timezone: 'America/Santiago',
+              allow_overlaps: false,
+              is_public: false,
+              working_hours: null,
+              created_at: '2026-01-01T00:00:00Z',
+              updated_at: '2026-01-01T00:00:00Z',
+            },
+          ],
+          timestamp: new Date().toISOString(),
+        }),
+    });
+
+    const enabled = await fetchPublicCalendarsModule(activeClient);
+    expect(enabled.status).toBe('ENABLED');
+    expect(enabled.items).toHaveLength(1);
+    expect(enabled.items[0]?.id).toBe('cal-pub-1');
+
+    const disabledClient = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_events_disabled',
+      fetch: async () =>
+        jsonResponse(
+          {
+            success: false,
+            message: 'Module events is disabled for this tenant',
+            data: { code: 'MODULE_DISABLED' },
+            timestamp: new Date().toISOString(),
+          },
+          403,
+        ),
+    });
+
+    const disabled = await fetchPublicCalendarsModule(disabledClient);
+    expect(disabled.status).toBe('DISABLED');
+    expect(disabled.items).toEqual([]);
   });
 });

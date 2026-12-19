@@ -11,6 +11,7 @@ export {
   fetchCatalogModule,
   fetchBlogModule,
   fetchGalleriesModule,
+  fetchPublicCalendarsModule,
   isModuleDisabledError,
   getPublishedSections,
   getActiveCatalogItems,
@@ -67,6 +68,8 @@ export type {
   BlogArticleSummary,
   BlogArticleDetail,
   GalleryImageItem,
+  GallerySeoMeta,
   GallerySummary,
   GalleryDetail,
+  PublicCalendarSummary,
 } from './types.js';

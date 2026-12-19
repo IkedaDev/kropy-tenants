@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" fill="none">
+  <defs>
+    <linearGradient id="bgStudio" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6E6D1"/>
+      <stop offset="100%" stop-color="#E7C9A6"/>
+    </linearGradient>
+    <linearGradient id="knit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D96822"/>
+      <stop offset="100%" stop-color="#A8430D"/>
+    </linearGradient>
+  </defs>
+  <rect width="560" height="560" fill="url(#bgStudio)"/>
+  <!-- Sunlit studio window light -->
+  <polygon points="0,0 260,0 140,560 0,560" fill="#FFFDF9" opacity="0.28"/>
+  <!-- Studio shelf & plant silhouette in soft background -->
+  <rect x="36" y="108" width="170" height="12" rx="4" fill="#C9A37C" opacity="0.6"/>
+  <rect x="64" y="64" width="24" height="44" rx="3" fill="#8C5939" opacity="0.45"/>
+  <rect x="94" y="74" width="20" height="34" rx="3" fill="#C45314" opacity="0.4"/>
+  <circle cx="468" cy="148" r="56" fill="#4C6444" opacity="0.22"/>
+  <circle cx="496" cy="204" r="44" fill="#3B5035" opacity="0.18"/>
+  <!-- Portrait subject -->
+  <g transform="translate(88 76)">
+    <!-- Hair back & bun -->
+    <ellipse cx="192" cy="54" rx="56" ry="38" fill="#2E1B11"/>
+    <ellipse cx="192" cy="186" rx="108" ry="112" fill="#2E1B11"/>
+    <!-- Cozy terracotta knit sweater -->
+    <path d="M36 484 C52 346 112 298 192 298 C272 298 334 346 352 484 Z" fill="url(#knit)"/>
+    <!-- Ribbed collar -->
+    <path d="M138 302 Q192 336 246 302" stroke="#F4D7BA" stroke-width="5" fill="none" opacity="0.45"/>
+    <!-- Neck & head -->
+    <rect x="168" y="254" width="48" height="56" rx="20" fill="#EBB893"/>
+    <ellipse cx="192" cy="188" rx="78" ry="86" fill="#F3C5A3"/>
+    <!-- Warm cheeks -->
+    <ellipse cx="148" cy="210" rx="16" ry="9" fill="#E07C56" opacity="0.38"/>
+    <ellipse cx="236" cy="210" rx="16" ry="9" fill="#E07C56" opacity="0.38"/>
+    <!-- Hair framing -->
+    <path d="M112 168 C120 100 164 84 202 88 C244 92 272 126 274 176 C252 140 226 122 194 122 C158 122 134 144 112 168 Z" fill="#2E1B11"/>
+    <!-- Glasses -->
+    <g stroke="#22160F" stroke-width="4" fill="rgba(255,253,249,0.18)">
+      <circle cx="158" cy="190" r="29"/>
+      <circle cx="226" cy="190" r="29"/>
+      <path d="M187 190 Q192 184 197 190" fill="none"/>
+    </g>
+    <!-- Eyes & warm smile -->
+    <circle cx="158" cy="190" r="5.5" fill="#22160F"/>
+    <circle cx="226" cy="190" r="5.5" fill="#22160F"/>
+    <circle cx="160" cy="187" r="2" fill="#FFFDF9"/>
+    <circle cx="228" cy="187" r="2" fill="#FFFDF9"/>
+    <path d="M170 228 Q192 246 214 228" stroke="#7A3E28" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

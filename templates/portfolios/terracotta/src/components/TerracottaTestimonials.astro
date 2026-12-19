@@ -1,0 +1,69 @@
+---
+import type { TerracottaTestimonials } from '../lib/content';
+
+interface Props {
+  testimonials: TerracottaTestimonials;
+}
+
+const { testimonials } = Astro.props;
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+---
+
+<section id="testimonios" class="tc-section" aria-labelledby="testimonials-heading">
+  <div class="tc-container">
+    <div>
+      {testimonials.eyebrow && <p class="tc-eyebrow">{testimonials.eyebrow}</p>}
+      <h2 id="testimonials-heading" class="tc-section-title">
+        {testimonials.title}
+      </h2>
+    </div>
+
+    <div class="tc-testimonials-grid">
+      {
+        testimonials.items.map((item) => {
+          const isRemoteAvatar = Boolean(
+            item.avatarUrl && /^https?:\/\//i.test(item.avatarUrl),
+          );
+          return (
+            <article class="tc-testimonial-card">
+              <span class="tc-testimonial-card__quote-mark" aria-hidden="true">
+                “
+              </span>
+              <p class="tc-testimonial-card__text">{item.quote}</p>
+              <footer class="tc-testimonial-card__author">
+                {item.avatarUrl ? (
+                  <img
+                    class="tc-testimonial-card__avatar"
+                    src={item.avatarUrl}
+                    alt={item.authorName}
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy={isRemoteAvatar ? 'no-referrer' : undefined}
+                  />
+                ) : (
+                  <span class="tc-testimonial-card__initials" aria-hidden="true">
+                    {getInitials(item.authorName)}
+                  </span>
+                )}
+                <div>
+                  <p class="tc-testimonial-card__name">{item.authorName}</p>
+                  {item.authorRole && <p class="tc-testimonial-card__role">{item.authorRole}</p>}
+                </div>
+              </footer>
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>

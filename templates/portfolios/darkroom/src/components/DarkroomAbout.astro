@@ -1,0 +1,24 @@
+---
+import type { DarkroomAbout } from '../lib/content';
+
+interface Props {
+  about: DarkroomAbout;
+}
+
+const { about } = Astro.props;
+---
+
+<section id="nosotros" class="dr-section dr-section--surface" aria-labelledby="about-heading">
+  <div class="dr-container dr-about__inner">
+    <div>
+      {about.eyebrow && <p class="dr-eyebrow">{about.eyebrow}</p>}
+      <h2 id="about-heading" class="dr-section-title">
+        {about.title}
+      </h2>
+    </div>
+    <div>
+      {about.bio && <p class="dr-about__bio">{about.bio}</p>}
+      {about.location && <p class="dr-about__loc">{about.location}</p>}
+    </div>
+  </div>
+</section>

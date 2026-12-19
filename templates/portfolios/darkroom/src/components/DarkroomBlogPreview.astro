@@ -1,0 +1,83 @@
+---
+import type { BlogArticleSummary } from '@kropy/astro-kit';
+import { withBase } from '../lib/base';
+
+interface Props {
+  articles: BlogArticleSummary[];
+  maxItems?: number;
+}
+
+const { articles, maxItems = 2 } = Astro.props;
+const visible = articles.slice(0, maxItems);
+const blogIndexHref = withBase('/blog/');
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CL', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(parsed);
+}
+---
+
+{
+  visible.length > 0 && (
+    <section id="diario" class="dr-section" aria-labelledby="blog-heading">
+      <div class="dr-container">
+        <div class="dr-section-head--split">
+          <div>
+            <p class="dr-eyebrow">Diario editorial</p>
+            <h2 id="blog-heading" class="dr-section-title">
+              Notas de cuarto oscuro
+            </h2>
+          </div>
+
+          <a class="dr-btn dr-btn--ghost" href={blogIndexHref}>
+            <span>Leer todos</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="dr-blog-grid">
+          {visible.map((article) => {
+            const href = withBase(`/blog/${article.slug}/`);
+            const cover = article.cover_image_url;
+            const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+            const dateLabel = formatDate(article.published_at);
+            return (
+              <a class="dr-blog-card" href={href}>
+                {cover && (
+                  <div class="dr-blog-card__media">
+                    <img
+                      class="dr-blog-card__img"
+                      src={cover}
+                      alt={article.title}
+                      width="800"
+                      height="500"
+                      loading="lazy"
+                      decoding="async"
+                      transition:name={`dr-blog-${article.slug}`}
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                  </div>
+                )}
+                <div class="dr-blog-card__body">
+                  <div class="dr-blog-card__meta">
+                    {article.category_name && <span>{article.category_name}</span>}
+                    {dateLabel && <span>· {dateLabel}</span>}
+                    <span>· {article.reading_time_minutes} min</span>
+                  </div>
+                  <h3 class="dr-blog-card__title">{article.title}</h3>
+                  {article.excerpt && <p class="dr-blog-card__excerpt">{article.excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}

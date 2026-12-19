@@ -1,0 +1,85 @@
+---
+import { formatMoney, type CatalogItemView } from '@kropy/astro-kit';
+import type { MeadowCatalogIntro } from '../lib/content';
+import { withBase } from '../lib/base';
+
+export interface Props {
+  intro: MeadowCatalogIntro;
+  products: CatalogItemView[];
+  whatsappNumber?: string;
+}
+
+const { intro, products, whatsappNumber = '' } = Astro.props;
+
+function buildProductActionHref(name: string): string {
+  if (whatsappNumber) {
+    const text = `Hola, quisiera consultar disponibilidad del producto "${name}".`;
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
+  }
+  return '#contacto';
+}
+---
+
+{products.length > 0 && (
+  <section id="catalogo" class="mw-section">
+    <div class="mw-container">
+      <div class="mw-section-head mw-section-head--center">
+        {intro.eyebrow && <span class="mw-eyebrow">{intro.eyebrow}</span>}
+        <h2 class="mw-section-title">{intro.title}</h2>
+        {intro.subtitle && <p class="mw-section-subtitle">{intro.subtitle}</p>}
+      </div>
+
+      <div class="mw-catalog__grid">
+        {products.map((item) => {
+          const isRemote = Boolean(item.image_url && /^https?:\/\//i.test(item.image_url));
+          const actionHref = buildProductActionHref(item.name);
+          const isExternal = actionHref.startsWith('https://');
+          return (
+            <article class="mw-product-card">
+              <div class="mw-product-card__media">
+                {item.image_url ? (
+                  <img
+                    src={item.image_url}
+                    alt={item.name}
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                  />
+                ) : (
+                  <div class="mw-media-fallback">{item.name}</div>
+                )}
+              </div>
+              <div class="mw-product-card__body">
+                <h3 class="mw-product-card__title">{item.name}</h3>
+                {item.description && (
+                  <p class="mw-product-card__desc">{item.description}</p>
+                )}
+                <div class="mw-product-card__footer">
+                  <span class="mw-product-card__price">
+                    {formatMoney(item.base_price, item.currency)}
+                  </span>
+                  <a
+                    class="mw-product-card__action"
+                    href={actionHref}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                  >
+                    Consultar
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {intro.ctaLabel && (
+        <div class="mw-catalog__footer">
+          <a class="mw-btn mw-btn--primary" href={withBase(intro.ctaHref || '#contacto')}>
+            {intro.ctaLabel}
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+)}

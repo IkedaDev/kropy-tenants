@@ -1,0 +1,58 @@
+---
+---
+
+<dialog id="mw-lightbox" class="mw-lightbox" aria-label="Visor de fotografía">
+  <div class="mw-lightbox__head">
+    <strong id="mw-lightbox-title"></strong>
+    <button type="button" class="mw-btn mw-btn--ghost mw-btn--sm" data-mw-lightbox-close>
+      Cerrar
+    </button>
+  </div>
+  <img id="mw-lightbox-img" class="mw-lightbox__img" src="" alt="" />
+  <p id="mw-lightbox-caption" class="mw-lightbox__caption"></p>
+</dialog>
+
+<script is:inline>
+  (function () {
+    var dialog = document.getElementById('mw-lightbox');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+
+    var imgEl = document.getElementById('mw-lightbox-img');
+    var titleEl = document.getElementById('mw-lightbox-title');
+    var capEl = document.getElementById('mw-lightbox-caption');
+    var closeBtn = dialog.querySelector('[data-mw-lightbox-close]');
+
+    document.querySelectorAll('[data-mw-photo-trigger]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var src = btn.getAttribute('data-photo-src') || '';
+        var alt = btn.getAttribute('data-photo-alt') || '';
+        var title = btn.getAttribute('data-photo-title') || alt;
+        var caption = btn.getAttribute('data-photo-caption') || '';
+        var isRemote = /^https?:\/\//i.test(src);
+
+        if (imgEl) {
+          imgEl.src = src;
+          imgEl.alt = alt;
+          if (isRemote) {
+            imgEl.setAttribute('referrerpolicy', 'no-referrer');
+          } else {
+            imgEl.removeAttribute('referrerpolicy');
+          }
+        }
+        if (titleEl) titleEl.textContent = title;
+        if (capEl) capEl.textContent = caption;
+        dialog.showModal();
+      });
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        dialog.close();
+      });
+    }
+
+    dialog.addEventListener('click', function (ev) {
+      if (ev.target === dialog) dialog.close();
+    });
+  })();
+</script>

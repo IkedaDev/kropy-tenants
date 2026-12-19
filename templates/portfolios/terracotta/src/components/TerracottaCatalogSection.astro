@@ -1,0 +1,61 @@
+---
+import { formatMoney, type CatalogItemView } from '@kropy/astro-kit';
+
+interface Props {
+  items: CatalogItemView[];
+  eyebrow?: string;
+  title?: string;
+}
+
+const {
+  items,
+  eyebrow = 'Paquetes y tarifas',
+  title = 'Servicios disponibles',
+} = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section id="paquetes" class="tc-section tc-section--band" aria-labelledby="catalog-heading">
+      <div class="tc-container">
+        <div class="tc-section-head--center">
+          <p class="tc-eyebrow">{eyebrow}</p>
+          <h2 id="catalog-heading" class="tc-section-title">
+            {title}
+          </h2>
+        </div>
+
+        <div class="tc-catalog-grid">
+          {items.map((item) => {
+            const isRemote = Boolean(item.image_url && /^https?:\/\//i.test(item.image_url));
+            return (
+              <article class="tc-catalog-card">
+                {item.image_url && (
+                  <div class="tc-blog-card__media">
+                    <img
+                      class="tc-blog-card__img"
+                      src={item.image_url}
+                      alt={item.name}
+                      width="640"
+                      height="400"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                  </div>
+                )}
+                <div class="tc-catalog-card__body">
+                  <h3 class="tc-service-card__title">{item.name}</h3>
+                  {item.description && <p class="tc-service-card__desc">{item.description}</p>}
+                  <div class="tc-catalog-card__price">
+                    {formatMoney(item.base_price, item.currency)}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -135,9 +135,20 @@ export interface GalleryImageItem {
   id?: string;
   url: string;
   alt: string;
+  title?: string | null;
   caption?: string | null;
+  credit?: string | null;
+  location?: string | null;
   width?: number;
   height?: number;
+}
+
+export interface GallerySeoMeta {
+  meta_title?: string;
+  meta_description?: string;
+  canonical_url?: string | null;
+  og_image_url?: string | null;
+  noindex?: boolean;
 }
 
 export interface GallerySummary {
@@ -148,8 +159,25 @@ export interface GallerySummary {
   cover_image_url: string | null;
   images: GalleryImageItem[];
   published_at?: string | null;
+  category?: string | null;
+  tags?: string[];
+  location?: string | null;
+  credit?: string | null;
+  event_date?: string | null;
+  is_featured?: boolean;
+  display_order?: number;
+  items_count?: number;
+  seo?: GallerySeoMeta;
 }
 
 export type GalleryDetail = GallerySummary;
+
+export interface PublicCalendarSummary {
+  id: string;
+  name: string;
+  timezone: string;
+  is_public: boolean;
+  working_hours: Record<string, unknown> | null;
+}
 
 export type { Article, SdkCatalogItem, SdkSiteSection };

@@ -1,0 +1,35 @@
+---
+import type { MeadowTestimonials } from '../lib/content';
+
+export interface Props {
+  testimonials: MeadowTestimonials;
+}
+
+const { testimonials } = Astro.props;
+---
+
+{testimonials.items.length > 0 && (
+  <section class="mw-section mw-section--tinted">
+    <div class="mw-container">
+      <div class="mw-section-head mw-section-head--center">
+        {testimonials.eyebrow && <span class="mw-eyebrow">{testimonials.eyebrow}</span>}
+        <h2 class="mw-section-title">{testimonials.title}</h2>
+      </div>
+
+      <div class="mw-testimonials__grid">
+        {testimonials.items.map((item) => (
+          <article class="mw-testimonial-card">
+            <div class="mw-testimonial-card__stars" aria-label={`Calificación ${item.rating} de 5`}>
+              {'★'.repeat(item.rating)}
+            </div>
+            <blockquote class="mw-testimonial-card__quote">“{item.quote}”</blockquote>
+            <footer class="mw-testimonial-card__author">
+              <span class="mw-testimonial-card__name">{item.author}</span>
+              {item.role && <span class="mw-testimonial-card__role">{item.role}</span>}
+            </footer>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

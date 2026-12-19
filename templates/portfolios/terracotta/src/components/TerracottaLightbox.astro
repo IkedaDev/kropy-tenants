@@ -1,0 +1,110 @@
+---
+import type { GalleryImageItem } from '@kropy/astro-kit';
+
+interface Props {
+  images: GalleryImageItem[];
+}
+
+const { images } = Astro.props;
+const serialized = JSON.stringify(
+  images.map((img) => ({
+    url: img.url,
+    alt: img.alt,
+    title: img.title ?? null,
+    caption: img.caption ?? null,
+    credit: img.credit ?? null,
+    location: img.location ?? null,
+  })),
+);
+---
+
+<dialog class="tc-lightbox" data-tc-lightbox aria-label="Visor de imágenes">
+  <div class="tc-lightbox__top">
+    <span data-tc-lb-counter>01 / 01</span>
+    <button type="button" class="tc-filter-btn" data-tc-lb-close aria-label="Cerrar visor">
+      Cerrar ✕
+    </button>
+  </div>
+  <img class="tc-lightbox__img" data-tc-lb-img src="" alt="" referrerpolicy="no-referrer" />
+  <div class="tc-lightbox__footer">
+    <div>
+      <strong data-tc-lb-title></strong>
+      <p style="margin:0.2rem 0 0; font-size:0.86rem; color:var(--ink-muted);" data-tc-lb-caption></p>
+    </div>
+    <div class="tc-lightbox__nav">
+      <button type="button" class="tc-filter-btn" data-tc-lb-prev aria-label="Imagen anterior">
+        ← Anterior
+      </button>
+      <button type="button" class="tc-filter-btn" data-tc-lb-next aria-label="Imagen siguiente">
+        Siguiente →
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline define:vars={{ serialized }}>
+  (() => {
+    const items = JSON.parse(serialized);
+    const dialog = document.querySelector('[data-tc-lightbox]');
+    if (!dialog || !Array.isArray(items) || items.length === 0) return;
+
+    const imgEl = dialog.querySelector('[data-tc-lb-img]');
+    const counterEl = dialog.querySelector('[data-tc-lb-counter]');
+    const titleEl = dialog.querySelector('[data-tc-lb-title]');
+    const captionEl = dialog.querySelector('[data-tc-lb-caption]');
+    const prevBtn = dialog.querySelector('[data-tc-lb-prev]');
+    const nextBtn = dialog.querySelector('[data-tc-lb-next]');
+    const closeBtn = dialog.querySelector('[data-tc-lb-close]');
+
+    let current = 0;
+    let lastTrigger = null;
+
+    function render(index) {
+      current = (index + items.length) % items.length;
+      const item = items[current];
+      if (!item) return;
+      imgEl.src = item.url;
+      imgEl.alt = item.alt || '';
+      counterEl.textContent = `${String(current + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
+      titleEl.textContent = item.title || '';
+      const meta = [item.caption, item.location, item.credit].filter(Boolean).join(' · ');
+      captionEl.textContent = meta;
+    }
+
+    function openAt(index, trigger) {
+      lastTrigger = trigger || null;
+      render(index);
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      }
+    }
+
+    function close() {
+      if (dialog.open) dialog.close();
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    }
+
+    document.querySelectorAll('[data-tc-photo-index]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-tc-photo-index') || '0');
+        openAt(idx, btn);
+      });
+    });
+
+    prevBtn?.addEventListener('click', () => render(current - 1));
+    nextBtn?.addEventListener('click', () => render(current + 1));
+    closeBtn?.addEventListener('click', close);
+
+    dialog.addEventListener('click', (ev) => {
+      if (ev.target === dialog) close();
+    });
+
+    dialog.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') render(current - 1);
+      if (ev.key === 'ArrowRight') render(current + 1);
+      if (ev.key === 'Escape') close();
+    });
+  })();
+</script>

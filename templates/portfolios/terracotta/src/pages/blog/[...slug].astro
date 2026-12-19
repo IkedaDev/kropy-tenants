@@ -1,0 +1,207 @@
+---
+import type { BlogArticleDetail } from '@kropy/astro-kit';
+import TerracottaFooter from '../../components/TerracottaFooter.astro';
+import TerracottaHeader from '../../components/TerracottaHeader.astro';
+import TerracottaLayout from '../../layouts/TerracottaLayout.astro';
+import { withBase } from '../../lib/base';
+import { loadTerracottaArticleDetail, loadTerracottaPageData } from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const data = await loadTerracottaPageData({ isHome: false });
+  if (data.siteStatus.suspended || data.blogStatus !== 'ENABLED' || data.articles.length === 0) {
+    return [];
+  }
+
+  const paths: Array<{
+    params: { slug: string | undefined };
+    props: { mode: 'index' | 'detail'; slug?: string };
+  }> = [
+    {
+      params: { slug: undefined },
+      props: { mode: 'index' },
+    },
+  ];
+
+  for (const article of data.articles) {
+    paths.push({
+      params: { slug: article.slug },
+      props: { mode: 'detail', slug: article.slug },
+    });
+  }
+
+  return paths;
+}
+
+interface Props {
+  mode: 'index' | 'detail';
+  slug?: string;
+}
+
+const { mode, slug } = Astro.props;
+const { ctx, siteStatus, content, design, articles, navItems } = await loadTerracottaPageData({
+  isHome: false,
+});
+
+const article: BlogArticleDetail | null =
+  mode === 'detail' && slug ? await loadTerracottaArticleDetail(ctx, siteStatus, slug) : null;
+
+const siteName = content.hero.brandSubtitle
+  ? `${content.hero.brandName} ${content.hero.brandSubtitle}`
+  : content.hero.brandName;
+
+const pageTitle =
+  mode === 'detail' && article
+    ? `${article.seo.meta_title ?? article.title} — ${siteName}`
+    : `Diario del estudio — ${siteName}`;
+const pageDescription =
+  mode === 'detail' && article
+    ? article.seo.meta_description ?? article.excerpt
+    : 'Artículos sobre diseño gráfico, teoría del color, packaging y procesos creativos.';
+const pageImage =
+  mode === 'detail' && article
+    ? article.seo.og_image_url ?? article.cover_image_url
+    : articles[0]?.cover_image_url ?? null;
+const noindex = mode === 'detail' && article ? article.seo.noindex : false;
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(parsed);
+}
+---
+
+<TerracottaLayout
+  title={pageTitle}
+  description={pageDescription}
+  siteName={siteName}
+  siteUrl={ctx.siteUrl}
+  image={pageImage}
+  noindex={noindex}
+  siteStatus={siteStatus}
+  theme={design.theme}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
+  showDecorativeAccents={design.showDecorativeAccents}
+>
+  <TerracottaHeader
+    slot="header"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    ctaLabel={content.hero.headerCtaLabel}
+    ctaHref={content.hero.headerCtaHref}
+    showThemeToggle={design.showThemeToggle}
+    currentPath={withBase('/blog/')}
+  />
+
+  {
+    mode === 'index' ? (
+      <>
+        <section class="tc-subpage-hero">
+          <div class="tc-container">
+            <a class="tc-breadcrumb" href={withBase('/')}>
+              ← Volver al inicio
+            </a>
+            <p class="tc-eyebrow">Diario del estudio</p>
+            <h1 class="tc-section-title">Notas sobre diseño y proceso</h1>
+          </div>
+        </section>
+
+        <section class="tc-section">
+          <div class="tc-container">
+            <div class={`tc-blog-grid ${articles.length <= 2 ? 'tc-blog-grid--two' : ''}`}>
+              {articles.map((item) => {
+                const href = withBase(`/blog/${item.slug}/`);
+                const cover = item.cover_image_url;
+                const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+                const dateLabel = formatDate(item.published_at);
+                return (
+                  <a class="tc-blog-card" href={href}>
+                    {cover && (
+                      <div class="tc-blog-card__media">
+                        <img
+                          class="tc-blog-card__img"
+                          src={cover}
+                          alt={item.title}
+                          width="800"
+                          height="500"
+                          loading="lazy"
+                          decoding="async"
+                          referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                        />
+                      </div>
+                    )}
+                    <div class="tc-blog-card__body">
+                      <div class="tc-blog-card__meta">
+                        {item.category_name && <span>{item.category_name}</span>}
+                        {dateLabel && <span>· {dateLabel}</span>}
+                        <span>· {item.reading_time_minutes} min</span>
+                      </div>
+                      <h2 class="tc-blog-card__title">{item.title}</h2>
+                      {item.excerpt && <p class="tc-blog-card__excerpt">{item.excerpt}</p>}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </>
+    ) : article ? (
+      <>
+        <section class="tc-subpage-hero">
+          <div class="tc-container">
+            <a class="tc-breadcrumb" href={withBase('/blog/')}>
+              ← Volver al diario
+            </a>
+            {article.category_name && <p class="tc-eyebrow">{article.category_name}</p>}
+            <h1 class="tc-section-title">{article.title}</h1>
+            <div class="tc-blog-card__meta" style="margin-top: 0.85rem;">
+              {article.author_name && <span>Por {article.author_name}</span>}
+              {formatDate(article.published_at) && <span>· {formatDate(article.published_at)}</span>}
+              <span>· {article.reading_time_minutes} min de lectura</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="tc-section">
+          <div class="tc-container">
+            {article.cover_image_url && (
+              <figure class="tc-article-cover">
+                <img
+                  class="tc-article-cover__img"
+                  src={article.cover_image_url}
+                  alt={article.title}
+                  width="800"
+                  height="450"
+                  loading="eager"
+                  decoding="async"
+                  referrerpolicy={
+                    /^https?:\/\//i.test(article.cover_image_url) ? 'no-referrer' : undefined
+                  }
+                />
+              </figure>
+            )}
+
+            <article class="tc-prose" set:html={article.content_html} />
+          </div>
+        </section>
+      </>
+    ) : null
+  }
+
+  <TerracottaFooter
+    slot="footer"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    contact={content.contact}
+    anchorId="contacto"
+  />
+</TerracottaLayout>

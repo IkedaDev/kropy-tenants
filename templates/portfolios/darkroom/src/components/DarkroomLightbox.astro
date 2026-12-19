@@ -1,0 +1,112 @@
+---
+import type { GalleryImageItem } from '@kropy/astro-kit';
+
+interface Props {
+  images: GalleryImageItem[];
+}
+
+const { images } = Astro.props;
+const serialized = JSON.stringify(
+  images.map((img) => ({
+    url: img.url,
+    alt: img.alt,
+    title: img.title ?? null,
+    caption: img.caption ?? null,
+    credit: img.credit ?? null,
+    location: img.location ?? null,
+  })),
+);
+---
+
+<dialog class="dr-lightbox" data-dr-lightbox aria-label="Visor de fotografías">
+  <div class="dr-lightbox__top">
+    <span data-dr-lb-counter>01 / 01</span>
+    <button type="button" class="dr-filter-btn" data-dr-lb-close aria-label="Cerrar visor">
+      Cerrar ✕
+    </button>
+  </div>
+  <img class="dr-lightbox__img" data-dr-lb-img src="" alt="" referrerpolicy="no-referrer" />
+  <div class="dr-lightbox__footer">
+    <div>
+      <strong data-dr-lb-title></strong>
+      <p style="margin:0.2rem 0 0; font-size:0.84rem; color:var(--ink-muted);" data-dr-lb-caption></p>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button type="button" class="dr-filter-btn" data-dr-lb-prev aria-label="Imagen anterior">
+        ← Anterior
+      </button>
+      <button type="button" class="dr-filter-btn" data-dr-lb-next aria-label="Imagen siguiente">
+        Siguiente →
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline define:vars={{ serialized }}>
+  (function () {
+    function initLightbox() {
+      var items = JSON.parse(serialized);
+      var dialog = document.querySelector('[data-dr-lightbox]');
+      if (!dialog || dialog.dataset.drLbBound || !Array.isArray(items) || items.length === 0) return;
+      dialog.dataset.drLbBound = 'true';
+
+      var imgEl = dialog.querySelector('[data-dr-lb-img]');
+      var counterEl = dialog.querySelector('[data-dr-lb-counter]');
+      var titleEl = dialog.querySelector('[data-dr-lb-title]');
+      var captionEl = dialog.querySelector('[data-dr-lb-caption]');
+      var prevBtn = dialog.querySelector('[data-dr-lb-prev]');
+      var nextBtn = dialog.querySelector('[data-dr-lb-next]');
+      var closeBtn = dialog.querySelector('[data-dr-lb-close]');
+
+      var current = 0;
+      var lastTrigger = null;
+
+      function render(index) {
+        current = (index + items.length) % items.length;
+        var item = items[current];
+        if (!item) return;
+        imgEl.src = item.url;
+        imgEl.alt = item.alt || '';
+        counterEl.textContent =
+          String(current + 1).padStart(2, '0') + ' / ' + String(items.length).padStart(2, '0');
+        titleEl.textContent = item.title || '';
+        captionEl.textContent = [item.caption, item.location, item.credit].filter(Boolean).join(' · ');
+      }
+
+      function openAt(index, trigger) {
+        lastTrigger = trigger || null;
+        render(index);
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+      }
+
+      function close() {
+        if (dialog.open) dialog.close();
+        if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+      }
+
+      document.querySelectorAll('[data-dr-photo-index]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = Number(btn.getAttribute('data-dr-photo-index') || '0');
+          openAt(idx, btn);
+        });
+      });
+
+      if (prevBtn) prevBtn.addEventListener('click', function () { render(current - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { render(current + 1); });
+      if (closeBtn) closeBtn.addEventListener('click', close);
+
+      dialog.addEventListener('click', function (ev) {
+        if (ev.target === dialog) close();
+      });
+
+      dialog.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowLeft') render(current - 1);
+        if (ev.key === 'ArrowRight') render(current + 1);
+        if (ev.key === 'Escape') close();
+      });
+    }
+
+    initLightbox();
+    document.addEventListener('astro:page-load', initLightbox);
+  })();
+</script>

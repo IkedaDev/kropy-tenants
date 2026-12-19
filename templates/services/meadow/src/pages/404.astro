@@ -1,0 +1,26 @@
+---
+import { NotFoundView } from '@kropy/ui-blocks';
+import ServicesLayout from '../layouts/ServicesLayout.astro';
+import { loadMeadowBundle } from '../lib/ikeda';
+import { withBase } from '../lib/base';
+
+const bundle = await loadMeadowBundle({ isHome: false });
+---
+
+<ServicesLayout
+  title="Página no encontrada"
+  description="La ruta que buscas no existe o fue movida."
+  siteName={bundle.siteName}
+  siteStatus={bundle.siteStatus}
+  design={bundle.design}
+  siteUrl={bundle.context.siteUrl}
+  canonicalPath="/404"
+  noindex={true}
+  hero={bundle.content.hero}
+  contact={bundle.content.contact}
+  navItems={bundle.navItems}
+  serviceItems={bundle.serviceItems}
+  bookingEnabled={bundle.booking.enabled}
+>
+  <NotFoundView homeHref={withBase('/')} />
+</ServicesLayout>

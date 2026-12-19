@@ -1,0 +1,91 @@
+---
+import TerracottaAbout from '../components/TerracottaAbout.astro';
+import TerracottaBlogPreview from '../components/TerracottaBlogPreview.astro';
+import TerracottaCatalogSection from '../components/TerracottaCatalogSection.astro';
+import TerracottaCtaBanner from '../components/TerracottaCtaBanner.astro';
+import TerracottaFooter from '../components/TerracottaFooter.astro';
+import TerracottaHeader from '../components/TerracottaHeader.astro';
+import TerracottaHero from '../components/TerracottaHero.astro';
+import TerracottaProjectsGrid from '../components/TerracottaProjectsGrid.astro';
+import TerracottaServices from '../components/TerracottaServices.astro';
+import TerracottaTestimonials from '../components/TerracottaTestimonials.astro';
+import TerracottaToolkit from '../components/TerracottaToolkit.astro';
+import TerracottaLayout from '../layouts/TerracottaLayout.astro';
+import { withBase } from '../lib/base';
+import { loadTerracottaPageData } from '../lib/ikeda';
+
+const {
+  ctx,
+  siteStatus,
+  content,
+  design,
+  galleries,
+  galleryStatus,
+  articles,
+  blogStatus,
+  catalogItems,
+  catalogStatus,
+  navItems,
+} = await loadTerracottaPageData({ isHome: true });
+
+const siteName = content.hero.brandSubtitle
+  ? `${content.hero.brandName} ${content.hero.brandSubtitle}`
+  : content.hero.brandName;
+const pageTitle = `${siteName} — ${content.hero.headlinePrefix}${content.hero.headlineAccent ? ` ${content.hero.headlineAccent}` : ''}`;
+const hasGalleries = galleryStatus === 'ENABLED' && galleries.length > 0;
+const hasBlog = blogStatus === 'ENABLED' && articles.length > 0;
+const hasCatalog = catalogStatus === 'ENABLED' && catalogItems.length > 0;
+---
+
+<TerracottaLayout
+  title={pageTitle}
+  description={content.hero.summary}
+  siteName={siteName}
+  siteUrl={ctx.siteUrl}
+  image={content.hero.heroImageUrl}
+  siteStatus={siteStatus}
+  theme={design.theme}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
+  showDecorativeAccents={design.showDecorativeAccents}
+>
+  <TerracottaHeader
+    slot="header"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    ctaLabel={content.hero.headerCtaLabel}
+    ctaHref={content.hero.headerCtaHref}
+    showThemeToggle={design.showThemeToggle}
+    currentPath={withBase('/')}
+    isHome={true}
+  />
+
+  <TerracottaHero hero={content.hero} />
+
+  {content.about && <TerracottaAbout about={content.about} />}
+
+  {content.services && <TerracottaServices services={content.services} />}
+
+  {hasCatalog && <TerracottaCatalogSection items={catalogItems} />}
+
+  {hasGalleries && <TerracottaProjectsGrid galleries={galleries} maxItems={5} />}
+
+  {content.toolkit && <TerracottaToolkit toolkit={content.toolkit} />}
+
+  {content.testimonials && <TerracottaTestimonials testimonials={content.testimonials} />}
+
+  {hasBlog && <TerracottaBlogPreview articles={articles} maxItems={2} />}
+
+  {content.ctaBanner && <TerracottaCtaBanner banner={content.ctaBanner} />}
+
+  <TerracottaFooter
+    slot="footer"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    contact={content.contact}
+    anchorId={content.ctaBanner ? undefined : 'contacto'}
+  />
+</TerracottaLayout>

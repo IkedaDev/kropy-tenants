@@ -1,0 +1,29 @@
+---
+import type { DarkroomNavItem } from '../lib/ikeda';
+
+interface Props {
+  siteName: string;
+  navItems: DarkroomNavItem[];
+  anchorId?: string;
+}
+
+const { siteName, navItems, anchorId } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer id={anchorId} class="dr-footer">
+  <div class="dr-container dr-footer__inner">
+    <span>© {year} {siteName}. Todos los derechos reservados.</span>
+    {
+      navItems.length > 0 && (
+        <nav class="dr-footer__links" aria-label="Enlaces del pie de página">
+          {navItems.map((item) => (
+            <a class="dr-footer__link" href={item.href}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      )
+    }
+  </div>
+</footer>

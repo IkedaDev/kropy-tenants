@@ -11,6 +11,9 @@
   "scripts": {
     "dev:base": "pnpm --filter @kropy/site-base dev",
     "dev:portfolio-minimal": "pnpm --filter @kropy/tpl-portfolio-minimal dev",
+    "dev:portfolio-darkroom": "pnpm --filter @kropy/tpl-portfolio-darkroom dev",
+    "dev:portfolio-terracotta": "pnpm --filter @kropy/tpl-portfolio-terracotta dev",
+    "dev:services-meadow": "pnpm --filter @kropy/tpl-services-meadow dev",
     "check": "pnpm -r --if-present check",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",

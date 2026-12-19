@@ -1,0 +1,45 @@
+---
+import type { MeadowBookingBanner } from '../lib/content';
+import { withBase } from '../lib/base';
+import MeadowIcon from './MeadowIcon.astro';
+
+export interface Props {
+  banner: MeadowBookingBanner;
+  bookingEnabled: boolean;
+}
+
+const { banner, bookingEnabled } = Astro.props;
+const ctaHref =
+  banner.ctaHref === '/agendar/' && !bookingEnabled ? '#contacto' : withBase(banner.ctaHref);
+const isRemote = Boolean(banner.imageUrl && /^https?:\/\//i.test(banner.imageUrl));
+---
+
+<section class="mw-section">
+  <div class="mw-container">
+    <div class="mw-banner">
+      <div class="mw-banner__copy">
+        {banner.eyebrow && <span class="mw-banner__eyebrow">{banner.eyebrow}</span>}
+        <h2 class="mw-banner__title">{banner.title}</h2>
+        {banner.description && <p class="mw-banner__desc">{banner.description}</p>}
+        <a class="mw-btn mw-btn--light" href={ctaHref}>
+          <MeadowIcon name="calendar" size={18} />
+          <span>{banner.ctaLabel}</span>
+        </a>
+      </div>
+
+      <div class="mw-banner__media">
+        {banner.imageUrl ? (
+          <img
+            src={banner.imageUrl}
+            alt={banner.imageAlt}
+            loading="lazy"
+            decoding="async"
+            referrerpolicy={isRemote ? 'no-referrer' : undefined}
+          />
+        ) : (
+          <div class="mw-media-fallback">{banner.eyebrow}</div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

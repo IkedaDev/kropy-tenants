@@ -1,0 +1,143 @@
+---
+import { withBase } from '../lib/base';
+import type { TerracottaHero } from '../lib/content';
+
+interface Props {
+  hero: TerracottaHero;
+}
+
+const { hero } = Astro.props;
+const primaryHref = hero.primaryCtaHref ? withBase(hero.primaryCtaHref) : null;
+const secondaryHref = hero.secondaryCtaHref ? withBase(hero.secondaryCtaHref) : null;
+const isRemoteImage = Boolean(hero.heroImageUrl && /^https?:\/\//i.test(hero.heroImageUrl));
+const initial = hero.brandName.slice(0, 1).toUpperCase();
+---
+
+<section class="tc-hero" aria-labelledby="hero-heading">
+  <div class="tc-hero__blob-tr tc-decor" aria-hidden="true"></div>
+  <div class="tc-hero__blob-bl tc-decor" aria-hidden="true"></div>
+
+  <div class="tc-container tc-hero__grid">
+    <div class="tc-hero__copy">
+      {
+        hero.greeting && (
+          <p class="tc-hero__greeting">
+            <span>{hero.greeting}</span>
+            <svg
+              class="tc-decor"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20.5s-7-4.35-7-9.6A4.2 4.2 0 0 1 12 7.8a4.2 4.2 0 0 1 7 3.1c0 5.25-7 9.6-7 9.6Z" />
+            </svg>
+          </p>
+        )
+      }
+
+      <h1 id="hero-heading" class="tc-hero__title">
+        {hero.headlinePrefix}
+        {
+          hero.headlineAccent && (
+            <>
+              {' '}
+              <span class="tc-hero__accent-wrap">
+                {hero.headlineAccent}
+                <svg
+                  class="tc-hero__accent-underline tc-decor"
+                  viewBox="0 0 220 18"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 12 C62 4, 152 4, 216 11"
+                    stroke="currentColor"
+                    stroke-width="4.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </>
+          )
+        }
+      </h1>
+
+      {hero.summary && <p class="tc-hero__summary">{hero.summary}</p>}
+
+      {
+        ((hero.primaryCtaLabel && primaryHref) || (hero.secondaryCtaLabel && secondaryHref)) && (
+          <div class="tc-hero__actions">
+            {hero.primaryCtaLabel && primaryHref && (
+              <a class="tc-btn tc-btn--primary" href={primaryHref}>
+                <span>{hero.primaryCtaLabel}</span>
+                <span class="tc-btn__icon" aria-hidden="true">
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 12h14M13 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </a>
+            )}
+
+            {hero.secondaryCtaLabel && secondaryHref && (
+              <a class="tc-btn tc-btn--secondary" href={secondaryHref}>
+                <span>{hero.secondaryCtaLabel}</span>
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </a>
+            )}
+          </div>
+        )
+      }
+    </div>
+
+    <div class="tc-hero__visual">
+      {
+        hero.heroImageUrl ? (
+          <img
+            class="tc-hero__image"
+            src={hero.heroImageUrl}
+            alt={hero.heroImageAlt}
+            width="760"
+            height="560"
+            loading="eager"
+            decoding="async"
+            referrerpolicy={isRemoteImage ? 'no-referrer' : undefined}
+          />
+        ) : (
+          <div class="tc-hero__fallback" aria-hidden="true">
+            {initial}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>

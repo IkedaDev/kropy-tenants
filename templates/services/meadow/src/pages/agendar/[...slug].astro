@@ -1,0 +1,67 @@
+---
+import ServicesLayout from '../../layouts/ServicesLayout.astro';
+import BookingCalendar from '../../components/BookingCalendar.astro';
+import { loadMeadowBundle } from '../../lib/ikeda';
+import { withBase } from '../../lib/base';
+
+export async function getStaticPaths() {
+  const bundle = await loadMeadowBundle({ isHome: false });
+  if (bundle.siteStatus.suspended || !bundle.booking.enabled) {
+    return [];
+  }
+  return [{ params: { slug: undefined } }];
+}
+
+const bundle = await loadMeadowBundle({ isHome: false });
+const {
+  context,
+  siteStatus,
+  siteName,
+  design,
+  content,
+  serviceItems,
+  booking,
+  navItems,
+} = bundle;
+---
+
+<ServicesLayout
+  title="Agendar Hora"
+  description="Consulta nuestra disponibilidad en tiempo real y solicita tu próxima atención."
+  siteName={siteName}
+  siteStatus={siteStatus}
+  design={design}
+  siteUrl={context.siteUrl}
+  canonicalPath="/agendar/"
+  hero={content.hero}
+  contact={content.contact}
+  navItems={navItems}
+  serviceItems={serviceItems}
+  bookingEnabled={booking.enabled}
+>
+  <section class="mw-section">
+    <div class="mw-container">
+      <nav class="mw-breadcrumb" aria-label="Ruta de navegación">
+        <a href={withBase('/')}>Inicio</a>
+        <span aria-hidden="true">/</span>
+        <span>Agendar hora</span>
+      </nav>
+
+      <div class="mw-section-head">
+        <span class="mw-eyebrow">Disponibilidad en línea</span>
+        <h1 class="mw-section-title">Elige el día y horario que mejor te acomode</h1>
+        <p class="mw-section-subtitle">
+          Selecciona el servicio que necesitas, revisa los bloques disponibles de la semana y confirma tu solicitud en un paso.
+        </p>
+      </div>
+
+      <BookingCalendar
+        booking={booking}
+        services={serviceItems}
+        brandName={siteName}
+        whatsappNumber={content.contact?.whatsappNumber ?? ''}
+        contactEmail={content.contact?.email ?? ''}
+      />
+    </div>
+  </section>
+</ServicesLayout>
