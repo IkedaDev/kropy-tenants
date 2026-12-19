@@ -176,8 +176,8 @@ function buildPortfolioDesign(
   const customCss = remoteAccent
     ? buildSafeCssVarsRule({
         '--accent': remoteAccent,
-        '--accent-hover': `color-mix(in srgb, ${remoteAccent} 84%, var(--ink))`,
-        '--accent-soft': `color-mix(in srgb, ${remoteAccent} 12%, transparent)`,
+        '--accent-hover': `color-mix(in srgb, ${remoteAccent} 82%, var(--ink))`,
+        '--accent-soft': `color-mix(in srgb, ${remoteAccent} 11%, transparent)`,
       })
     : null;
 

@@ -18,7 +18,7 @@ export const blueprint: SiteSectionBlueprint = {
     {
       section_key: 'hero',
       title: 'Camila Rojas',
-      description: 'Ingeniera de Software recién egresada enfocada en web y sistemas cloud.',
+      description: 'Ingeniera de producto y sistemas web enfocada en interfaces editoriales y arquitectura edge.',
       display_order: 1,
       status: 'PUBLISHED',
       is_structure_locked: true,
@@ -102,10 +102,10 @@ export const blueprint: SiteSectionBlueprint = {
       ],
       content: {
         name: 'Camila Rojas',
-        role: 'Ingeniera de Software · Full-Stack & Edge Cloud',
-        headline: 'Diseño y construyo productos web claros, rápidos y mantenibles.',
+        role: 'Ingeniera de Producto · Frontend & Edge Cloud',
+        headline: 'Diseño y construyo productos web claros, rápidos y duraderos.',
         summary:
-          'Ingeniera Civil en Informática especializada en interfaces precisas, arquitectura TypeScript y sistemas distribuidos en Cloudflare Workers.',
+          'Ingeniera en Informática especializada en sistemas de diseño, arquitectura TypeScript y plataformas distribuidas sobre Cloudflare Workers.',
         avatar_url: '',
         location: 'Santiago, Chile · Remoto / Híbrido',
         available_for_work: true,
@@ -539,7 +539,7 @@ export const blueprint: SiteSectionBlueprint = {
       content: {
         title: 'Hablemos',
         subtitle:
-          'Abierta a oportunidades laborales junior, prácticas extendidas y colaboraciones en proyectos web.',
+          'Disponible para roles de ingeniería de producto, consultoría de arquitectura frontend y colaboraciones selectas.',
         email: 'camila.rojas@example.com',
         phone: '+56 9 0000 0000',
         whatsapp_url: '',
@@ -570,7 +570,7 @@ export const blueprint: SiteSectionBlueprint = {
         label: 'Color de acento',
         group: 'Colores',
         type: 'color',
-        default: '#1D4D4F',
+        default: '#1B4D3E',
         help_text: 'Color arquitectónico para enlaces activos, estado de disponibilidad y foco.',
       },
       {
@@ -591,7 +591,7 @@ export const blueprint: SiteSectionBlueprint = {
     ],
     values: {
       theme_preset: 'minimal-light',
-      accent_color: '#1D4D4F',
+      accent_color: '#1B4D3E',
       show_theme_toggle: true,
     },
   },

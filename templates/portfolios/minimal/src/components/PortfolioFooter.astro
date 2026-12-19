@@ -29,7 +29,7 @@ const year = new Date().getFullYear();
         </nav>
       )}
       <a class="ed-footer__top ed-mono" href="#main-content" aria-label="Volver arriba">
-        <span>↑</span>
+        <span aria-hidden="true">↑</span>
       </a>
     </div>
   </div>
@@ -51,7 +51,7 @@ const year = new Date().getFullYear();
 
   .ed-footer__copy {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     letter-spacing: 0.02em;
     color: var(--ink-muted);
   }
@@ -69,7 +69,7 @@ const year = new Date().getFullYear();
     list-style: none;
     margin: 0;
     padding: 0;
-    gap: 0.5rem 1.25rem;
+    gap: 0.5rem 1.35rem;
   }
 
   .ed-footer__link {
@@ -78,8 +78,8 @@ const year = new Date().getFullYear();
   }
 
   .ed-footer__top {
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 1.95rem;
+    height: 1.95rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -91,7 +91,8 @@ const year = new Date().getFullYear();
     transition:
       border-color var(--duration-fast) var(--ease-editorial),
       color var(--duration-fast) var(--ease-editorial),
-      background-color var(--duration-fast) var(--ease-editorial);
+      background-color var(--duration-fast) var(--ease-editorial),
+      transform var(--duration-fast) var(--ease-editorial);
   }
 
   .ed-footer__top:hover,
@@ -99,5 +100,9 @@ const year = new Date().getFullYear();
     border-color: var(--border-strong);
     background-color: var(--surface);
     color: var(--ink);
+  }
+
+  .ed-footer__top:active {
+    transform: translateY(1px);
   }
 </style>

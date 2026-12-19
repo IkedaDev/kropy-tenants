@@ -24,6 +24,9 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 6. **Suspensión con Build Verde:** Ante `suspended === true` (`MAINTENANCE` vs mensaje neutro "Sitio web fuera de servicio"), `BaseLayout` emite `noindex, nofollow` + `<ServiceUnavailable />`, `404.astro` usa `BaseLayout`, y todos los loaders/`getStaticPaths` devuelven colecciones vacías sin fallar.
 7. **Catálogo pnpm:** `@ikedadev/sdk` se fija en `pnpm-workspace.yaml` (`catalog:`) para que Workers Watch Paths observe `pnpm-workspace.yaml` sin observar `pnpm-lock.yaml`.
 8. **Activos visuales reales en demos:** Prohibido usar URLs de imagen ficticias/rotas (`cdn.example.com`) en plantillas o `demo-data.ts`; toda imagen necesaria en demos debe generarse con IA y guardarse en `public/images/`.
+9. **Design Skills y `DESIGN.md` por sitio (`.agent/rules/design-skills.md`):**
+   - La configuración local de `taste-skill` e `impeccable-skill` vive en `.agents/skills/{taste-skill,impeccable-skill}/config.md` (prohibido crear `SKILL.md` locales o modificar skills globales).
+   - Antes de diseñar o refactorizar UI en cualquier proyecto de `templates/*` o `apps/*`, **leer obligatoriamente su `DESIGN.md` local** (y crearlo antes de maquetar toda nueva plantilla o app custom).
 
 ## Comandos Clave
 
@@ -40,7 +43,7 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 
 ## Referencias
 
-- Reglas detalladas: `.agent/rules/architecture.md`, `.agent/rules/security-and-sdk.md`, `.agent/rules/cloudflare-workers.md`, `.agent/rules/cloudflare-cost-guardrails.md`, `.agent/rules/template-lifecycle.md`, `.agent/rules/template-blueprints.md`.
+- Reglas detalladas: `.agent/rules/architecture.md`, `.agent/rules/security-and-sdk.md`, `.agent/rules/cloudflare-workers.md`, `.agent/rules/cloudflare-cost-guardrails.md`, `.agent/rules/template-lifecycle.md`, `.agent/rules/template-blueprints.md`, `.agent/rules/design-skills.md`.
 - Onboarding de tenants: `docs/onboarding-tenant.md`.
 - Esquema CMS portafolios: `docs/portfolio-sections-schema.md`.
 - Blueprint Fase 3 SSR: `docs/phase-3-edge-ssr.md`.

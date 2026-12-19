@@ -25,7 +25,7 @@ const safeSocials = about.socialLinks
         <p class="ed-index-label">
           <span class="ed-index-num">{sectionIndex}</span>
           <span class="ed-index-dash" aria-hidden="true" />
-          <span>{about.title}</span>
+          <span>Perfil</span>
         </p>
 
         <h2 id={`${id}-heading`} class="ed-section-title ed-about__title">
@@ -33,16 +33,14 @@ const safeSocials = about.socialLinks
         </h2>
 
         {about.highlights.length > 0 && (
-          <ol class="ed-about__highlights">
-            {about.highlights.map((item, idx) => (
+          <ul class="ed-about__highlights">
+            {about.highlights.map((item) => (
               <li class="ed-about__highlight">
-                <span class="ed-mono ed-about__highlight-num">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
+                <span class="ed-about__highlight-rule" aria-hidden="true" />
                 <span class="ed-about__highlight-text">{item}</span>
               </li>
             ))}
-          </ol>
+          </ul>
         )}
       </div>
 
@@ -53,7 +51,7 @@ const safeSocials = about.socialLinks
 
         {safeSocials.length > 0 && (
           <div class="ed-about__socials">
-            <p class="ed-mono ed-about__socials-label">Perfiles</p>
+            <p class="ed-mono ed-about__socials-label">En línea</p>
             <ul class="ed-about__social-list">
               {safeSocials.map((link) => (
                 <li>
@@ -88,40 +86,43 @@ const safeSocials = about.socialLinks
 
   .ed-about__highlights {
     list-style: none;
-    margin: clamp(1.75rem, 3.5vw, 2.5rem) 0 0;
+    margin: clamp(1.85rem, 3.5vw, 2.5rem) 0 0;
     padding: 0;
     border-top: 1px solid var(--border-subtle);
   }
 
   .ed-about__highlight {
     display: grid;
-    grid-template-columns: 2rem 1fr;
-    gap: 0.75rem;
+    grid-template-columns: 0.75rem 1fr;
+    gap: 0.85rem;
     align-items: baseline;
     padding-block: 0.95rem;
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .ed-about__highlight-num {
-    font-size: 0.72rem;
-    color: var(--accent);
+  .ed-about__highlight-rule {
+    display: inline-block;
+    width: 0.75rem;
+    height: 1px;
+    background-color: var(--accent);
+    transform: translateY(-0.28em);
   }
 
   .ed-about__highlight-text {
     font-size: 0.925rem;
-    line-height: 1.55;
+    line-height: 1.58;
     color: var(--ink-secondary);
   }
 
   .ed-about__prose {
-    max-width: 64ch;
-    font-size: clamp(1.02rem, 1.4vw, 1.12rem);
-    line-height: 1.75;
+    max-width: 62ch;
+    font-size: clamp(1.02rem, 1.35vw, 1.1rem);
+    line-height: 1.78;
     color: var(--ink-secondary);
   }
 
   .ed-about__prose :global(p) {
-    margin: 0 0 1.25rem;
+    margin: 0 0 1.35rem;
   }
 
   .ed-about__prose :global(p:last-child) {
@@ -138,16 +139,20 @@ const safeSocials = about.socialLinks
     text-decoration: underline;
     text-decoration-color: var(--border-strong);
     text-underline-offset: 3px;
+    transition:
+      color var(--duration-fast) var(--ease-editorial),
+      text-decoration-color var(--duration-fast) var(--ease-editorial);
   }
 
-  .ed-about__prose :global(a:hover) {
+  .ed-about__prose :global(a:hover),
+  .ed-about__prose :global(a:focus-visible) {
     color: var(--accent);
     text-decoration-color: var(--accent);
   }
 
   .ed-about__socials {
-    margin-top: clamp(2rem, 4vw, 2.75rem);
-    padding-top: 1.25rem;
+    margin-top: clamp(2.25rem, 4vw, 3rem);
+    padding-top: 1.35rem;
     border-top: 1px solid var(--border-subtle);
     display: flex;
     flex-wrap: wrap;
@@ -157,8 +162,8 @@ const safeSocials = about.socialLinks
 
   .ed-about__socials-label {
     margin: 0;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-muted);
   }
@@ -166,14 +171,14 @@ const safeSocials = about.socialLinks
   .ed-about__social-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1.75rem;
+    gap: 0.75rem 1.85rem;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
   .ed-about__social-link {
-    font-size: 0.925rem;
+    font-size: 0.9375rem;
     font-weight: 500;
   }
 

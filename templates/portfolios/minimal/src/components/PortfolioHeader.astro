@@ -26,10 +26,9 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
 });
 ---
 
-<header class="ed-header">
+<header class="ed-header" data-ed-header>
   <div class="ed-container ed-header__inner">
     <a class="ed-header__brand" href={brandHref}>
-      <span class="ed-header__brand-mark" aria-hidden="true" />
       <span class="ed-header__brand-name">{brandName}</span>
     </a>
 
@@ -106,10 +105,9 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
     <div id="ed-mobile-drawer" class="ed-drawer" hidden>
       <nav class="ed-container ed-drawer__nav" aria-label="Menú móvil">
         <ul class="ed-drawer__list">
-          {navItems.map((item, idx) => (
+          {navItems.map((item) => (
             <li class="ed-drawer__item">
               <a class="ed-drawer__link" href={item.href} data-drawer-link>
-                <span class="ed-mono ed-drawer__num">{String(idx + 1).padStart(2, '0')}</span>
                 <span>{item.label}</span>
               </a>
             </li>
@@ -123,10 +121,8 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
                 rel="noopener noreferrer"
                 data-drawer-link
               >
-                <span class="ed-mono ed-drawer__num">CV</span>
-                <span>
-                  Descargar currículum <span class="ed-arrow" aria-hidden="true">↗</span>
-                </span>
+                <span>Descargar currículum</span>
+                <span class="ed-arrow" aria-hidden="true">↗</span>
               </a>
             </li>
           )}
@@ -152,6 +148,7 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
     });
   }
 
+  const header = document.querySelector<HTMLElement>('[data-ed-header]');
   const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const drawer = document.getElementById('ed-mobile-drawer');
   if (menuBtn && drawer) {
@@ -181,6 +178,17 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
         menuBtn.focus();
       }
     });
+
+    document.addEventListener('click', (event) => {
+      if (
+        !drawer.hidden &&
+        header &&
+        event.target instanceof Node &&
+        !header.contains(event.target)
+      ) {
+        closeMenu();
+      }
+    });
   }
 </script>
 
@@ -189,9 +197,7 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
     position: sticky;
     top: 0;
     z-index: 100;
-    background-color: var(--header-bg);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: var(--bg);
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -200,31 +206,30 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .ed-header__brand {
     display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
+    align-items: baseline;
     text-decoration: none;
     color: var(--ink);
     min-width: 0;
+    transition: color var(--duration-fast) var(--ease-editorial);
   }
 
-  .ed-header__brand-mark {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background-color: var(--accent);
-    flex-shrink: 0;
+  .ed-header__brand:hover,
+  .ed-header__brand:focus-visible {
+    color: var(--accent);
   }
 
   .ed-header__brand-name {
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+    font-optical-sizing: auto;
     letter-spacing: -0.02em;
+    line-height: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -243,14 +248,14 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
   .ed-header__list {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1.65rem;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
   .ed-header__link {
-    font-size: 0.845rem;
+    font-size: 0.875rem;
     font-weight: 450;
     color: var(--ink-secondary);
   }
@@ -268,14 +273,14 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
     font-weight: 500;
     letter-spacing: 0.04em;
     color: var(--ink);
-    padding-left: 0.85rem;
+    padding-left: 1rem;
     border-left: 1px solid var(--border-subtle);
   }
 
   .ed-theme-toggle,
   .ed-menu-btn {
-    width: 2.15rem;
-    height: 2.15rem;
+    width: 2.2rem;
+    height: 2.2rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -287,14 +292,28 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
     transition:
       border-color var(--duration-fast) var(--ease-editorial),
       color var(--duration-fast) var(--ease-editorial),
-      background-color var(--duration-fast) var(--ease-editorial);
+      background-color var(--duration-fast) var(--ease-editorial),
+      transform var(--duration-fast) var(--ease-editorial);
   }
 
   .ed-theme-toggle:hover,
-  .ed-menu-btn:hover {
+  .ed-theme-toggle:focus-visible,
+  .ed-menu-btn:hover,
+  .ed-menu-btn:focus-visible {
     border-color: var(--border-strong);
     color: var(--ink);
     background-color: var(--surface);
+  }
+
+  .ed-theme-toggle:active,
+  .ed-menu-btn:active {
+    transform: translateY(1px);
+  }
+
+  .ed-theme-toggle:disabled,
+  .ed-menu-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   /* Show moon in light mode, sun in dark mode */
@@ -339,7 +358,7 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
   }
 
   .ed-drawer__nav {
-    padding-block: 0.75rem 1.25rem;
+    padding-block: 0.5rem 1.25rem;
   }
 
   .ed-drawer__list {
@@ -358,22 +377,25 @@ const safeCvUrl = sanitizeSafeUrl(cvUrl, {
 
   .ed-drawer__link {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: space-between;
     gap: 1rem;
-    padding-block: 0.9rem;
+    padding-block: 0.95rem;
     text-decoration: none;
     color: var(--ink);
     font-size: 1rem;
+    font-weight: 450;
+    transition: color var(--duration-fast) var(--ease-editorial);
+  }
+
+  .ed-drawer__link:hover,
+  .ed-drawer__link:focus-visible {
+    color: var(--accent);
   }
 
   .ed-drawer__link--accent {
     color: var(--accent);
-  }
-
-  .ed-drawer__num {
-    font-size: 0.72rem;
-    color: var(--ink-muted);
-    min-width: 1.5rem;
+    font-weight: 500;
   }
 
   @media (min-width: 56rem) {

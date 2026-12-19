@@ -22,7 +22,7 @@ const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
       <p class="ed-index-label">
         <span class="ed-index-num">{sectionIndex}</span>
         <span class="ed-index-dash" aria-hidden="true" />
-        <span>Trayectoria</span>
+        <span>Experiencia</span>
       </p>
       <h2 id={`${id}-heading`} class="ed-section-title">{experience.title}</h2>
     </header>
@@ -62,9 +62,9 @@ const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
   .ed-exp__row {
     display: grid;
     gap: 0.9rem;
-    padding-block: clamp(1.35rem, 3vw, 1.85rem);
-    padding-inline: clamp(0.25rem, 1.5vw, 0.75rem);
-    margin-inline: calc(clamp(0.25rem, 1.5vw, 0.75rem) * -1);
+    padding-block: clamp(1.4rem, 3vw, 1.95rem);
+    padding-inline: clamp(0.45rem, 1.5vw, 0.85rem);
+    margin-inline: calc(clamp(0.45rem, 1.5vw, 0.85rem) * -1);
     border-bottom: 1px solid var(--border-subtle);
     border-radius: 3px;
     transition: background-color var(--duration-fast) var(--ease-editorial);
@@ -83,13 +83,14 @@ const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
 
   .ed-exp__period {
     font-size: 0.8125rem;
+    font-weight: 500;
     color: var(--ink);
     letter-spacing: 0.01em;
   }
 
   .ed-exp__type {
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--accent);
   }
@@ -109,7 +110,7 @@ const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
   .ed-exp__role {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: clamp(1.02rem, 1.5vw, 1.12rem);
+    font-size: clamp(1.02rem, 1.45vw, 1.12rem);
     font-weight: 600;
     letter-spacing: -0.015em;
     color: var(--ink);
@@ -127,10 +128,10 @@ const TYPE_LABELS: Record<PortfolioExperienceType, string> = {
   }
 
   .ed-exp__summary {
-    margin: 0.15rem 0 0;
-    max-width: 64ch;
+    margin: 0.2rem 0 0;
+    max-width: 62ch;
     font-size: 0.9375rem;
-    line-height: 1.65;
+    line-height: 1.68;
     color: var(--ink-secondary);
   }
 

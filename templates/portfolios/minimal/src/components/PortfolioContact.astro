@@ -77,7 +77,7 @@ const safePhoneHref = contact.phone
               {safeLinks.map((item) => (
                 <li class="ed-contact__link-row">
                   <a
-                    class="ed-link ed-contact__channel"
+                    class="ed-contact__channel"
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -123,6 +123,27 @@ const safePhoneHref = contact.phone
     const statusEl = copyBtn.parentElement?.querySelector<HTMLElement>('[data-copy-status]');
     let resetTimer: number | undefined;
 
+    const fallbackCopy = (text: string): boolean => {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let ok = false;
+      try {
+        const execCopy = Reflect.get(document, 'execCommand');
+        if (typeof execCopy === 'function') {
+          ok = Boolean(execCopy.call(document, 'copy'));
+        }
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
+    };
+
     copyBtn.addEventListener('click', async () => {
       const email = copyBtn.getAttribute('data-copy-email');
       if (!email) return;
@@ -132,15 +153,24 @@ const safePhoneHref = contact.phone
         if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(email);
           copied = true;
+        } else {
+          copied = fallbackCopy(email);
         }
       } catch {
-        copied = false;
+        copied = fallbackCopy(email);
       }
 
-      if (copied && labelEl) {
-        copyBtn.dataset.copied = 'true';
-        labelEl.textContent = 'Copiado ✓';
-        if (statusEl) statusEl.textContent = 'Correo copiado al portapapeles';
+      if (labelEl) {
+        if (copied) {
+          copyBtn.dataset.copied = 'true';
+          labelEl.textContent = 'Copiado ✓';
+          if (statusEl) statusEl.textContent = 'Correo copiado al portapapeles';
+        } else {
+          delete copyBtn.dataset.copied;
+          labelEl.textContent = 'No se pudo copiar';
+          if (statusEl) statusEl.textContent = 'No se pudo copiar el correo automáticamente';
+        }
+
         if (resetTimer) window.clearTimeout(resetTimer);
         resetTimer = window.setTimeout(() => {
           delete copyBtn.dataset.copied;
@@ -154,7 +184,7 @@ const safePhoneHref = contact.phone
 
 <style>
   .ed-contact {
-    padding-block: clamp(4.5rem, 10vw, 7.5rem);
+    padding-block: clamp(4.75rem, 10vw, 8rem);
   }
 
   .ed-contact__grid {
@@ -166,33 +196,35 @@ const safePhoneHref = contact.phone
     margin: 0.9rem 0 0;
     font-family: var(--font-display);
     font-weight: 400;
+    font-optical-sizing: auto;
     font-size: clamp(2.5rem, 5.8vw, 4.25rem);
-    line-height: 1.02;
-    letter-spacing: -0.025em;
+    line-height: 1.03;
+    letter-spacing: -0.03em;
     color: var(--ink);
   }
 
   .ed-contact__subtitle {
     margin: 1.15rem 0 0;
     max-width: 52ch;
-    font-size: clamp(1rem, 1.5vw, 1.08rem);
-    line-height: 1.68;
+    font-size: clamp(1rem, 1.45vw, 1.08rem);
+    line-height: 1.7;
     color: var(--ink-secondary);
   }
 
   .ed-contact__email-block {
-    margin-top: clamp(2rem, 4vw, 3rem);
+    margin-top: clamp(2.25rem, 4.5vw, 3.25rem);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1rem;
+    gap: 1.1rem;
   }
 
   .ed-contact__email {
     font-family: var(--font-display);
-    font-size: clamp(1.55rem, 3.8vw, 2.65rem);
+    font-optical-sizing: auto;
+    font-size: clamp(1.5rem, 3.6vw, 2.55rem);
     line-height: 1.15;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     color: var(--ink);
     word-break: break-word;
   }
@@ -207,8 +239,8 @@ const safePhoneHref = contact.phone
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.5rem 0.9rem;
-    font-size: 0.75rem;
+    padding: 0.52rem 0.95rem;
+    font-size: 0.74rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     background-color: transparent;
@@ -219,7 +251,8 @@ const safePhoneHref = contact.phone
     transition:
       border-color var(--duration-fast) var(--ease-editorial),
       background-color var(--duration-fast) var(--ease-editorial),
-      color var(--duration-fast) var(--ease-editorial);
+      color var(--duration-fast) var(--ease-editorial),
+      transform var(--duration-fast) var(--ease-editorial);
   }
 
   .ed-copy-btn:hover,
@@ -229,34 +262,31 @@ const safePhoneHref = contact.phone
     color: var(--ink);
   }
 
+  .ed-copy-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .ed-copy-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .ed-copy-btn[data-copied='true'] {
     border-color: var(--accent);
     background-color: var(--accent-soft);
     color: var(--accent);
   }
 
-  .ed-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   .ed-contact__details {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 2.25rem;
   }
 
   .ed-contact__group-label {
     margin: 0 0 0.75rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-muted);
   }
@@ -273,22 +303,34 @@ const safePhoneHref = contact.phone
   }
 
   .ed-contact__channel {
-    width: 100%;
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    padding-block: 0.9rem;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.95rem 0.5rem;
+    margin-inline: -0.5rem;
+    border-radius: 3px;
+    text-decoration: none;
     font-size: 0.95rem;
     font-weight: 500;
+    color: var(--ink);
+    transition:
+      background-color var(--duration-fast) var(--ease-editorial),
+      color var(--duration-fast) var(--ease-editorial);
   }
 
-  .ed-contact__channel::after {
-    display: none;
+  .ed-contact__channel:hover,
+  .ed-contact__channel:focus-visible {
+    background-color: var(--surface);
+    color: var(--accent);
   }
 
   .ed-contact__meta {
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.95rem;
+    gap: 1rem;
   }
 
   .ed-contact__meta-row {
@@ -298,8 +340,8 @@ const safePhoneHref = contact.phone
   }
 
   .ed-contact__meta-row dt {
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-muted);
   }
@@ -323,7 +365,7 @@ const safePhoneHref = contact.phone
 
     .ed-contact__details {
       grid-column: 9 / span 4;
-      padding-top: 2rem;
+      padding-top: 2.15rem;
     }
   }
 </style>
