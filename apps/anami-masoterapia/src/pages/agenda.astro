@@ -50,9 +50,9 @@ const whatsappPhone = sections.contact.phone;
   @use "../styles/abstracts/variables" as *;
 
   .an-agenda-page {
-    background-color: clr("bg", "body");
+    background-color: var(--anami-bg-body, #{clr("bg", "body")});
     min-height: 85vh;
-    padding: 5.2rem 0 7.2rem;
+    padding: 4rem 0 6.8rem;
 
     @media (max-width: 768px) {
       padding: 3.6rem 0 5.6rem;
@@ -101,7 +101,7 @@ const whatsappPhone = sections.contact.phone;
       font-style: italic;
       font-weight: $font-weight-regular;
       font-size: 0.54em;
-      color: clr("brand", "primary-dark");
+      color: var(--anami-brand-primary-dark, #{clr("brand", "primary-dark")});
       margin-bottom: 0.25em;
     }
 
