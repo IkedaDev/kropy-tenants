@@ -1,16 +1,11 @@
 ---
-import { buildSeoMeta, type SiteStatus, type SiteTheme } from '@kropy/astro-kit';
-import { ServiceUnavailable } from '@kropy/ui-blocks';
+import type { SeoMeta, SiteStatus, SiteTheme } from '@kropy/astro-kit';
+import { SeoHead, ServiceUnavailable } from '@kropy/ui-blocks';
 import { withBase } from '../lib/base';
 import '../styles/terracotta.css';
 
-interface Props {
-  title: string;
-  description?: string | null;
-  siteName?: string;
-  siteUrl?: string;
-  image?: string | null;
-  noindex?: boolean;
+export interface Props {
+  seo: SeoMeta;
   siteStatus: SiteStatus;
   theme?: SiteTheme;
   faviconHref?: string;
@@ -20,12 +15,7 @@ interface Props {
 }
 
 const {
-  title,
-  description = null,
-  siteName = 'Portafolio',
-  siteUrl,
-  image = null,
-  noindex = false,
+  seo,
   siteStatus,
   theme = 'terracotta-warm',
   faviconHref = withBase('/favicon.svg'),
@@ -36,24 +26,10 @@ const {
 
 const isSuspended = siteStatus.suspended === true;
 const defaultColorMode = theme === 'terracotta-espresso' ? 'dark' : 'light';
-const effectiveTitle = isSuspended
-  ? siteStatus.reason === 'MAINTENANCE'
+const suspendedTitle =
+  siteStatus.reason === 'MAINTENANCE'
     ? 'Sitio en mantenimiento'
-    : 'Sitio web fuera de servicio'
-  : title;
-
-const canonicalCandidate =
-  !isSuspended && siteUrl ? new URL(Astro.url.pathname, siteUrl).toString() : null;
-
-const seo = buildSeoMeta({
-  title: effectiveTitle,
-  description: isSuspended ? null : description,
-  siteName,
-  canonicalUrl: canonicalCandidate,
-  ogImage: isSuspended ? null : image,
-  noindex: isSuspended || noindex,
-});
-
+    : 'Sitio web fuera de servicio';
 const safeCustomCss = !isSuspended && customCss ? customCss : null;
 ---
 
@@ -65,36 +41,37 @@ const safeCustomCss = !isSuspended && customCss ? customCss : null;
   data-accents={showDecorativeAccents ? 'on' : 'off'}
 >
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{seo.title}</title>
-    {seo.description && <meta name="description" content={seo.description} />}
-    <meta name="robots" content={seo.robots} />
-    {seo.canonicalUrl && <link rel="canonical" href={seo.canonicalUrl} />}
-    <meta property="og:title" content={seo.title} />
-    {seo.description && <meta property="og:description" content={seo.description} />}
-    <meta property="og:type" content={seo.ogType} />
-    {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
-    <link rel="icon" href={faviconHref} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Fraunces:opsz,SOFT,wght@9..144,50,500..700&display=swap"
-    />
-    {safeCustomCss && <style is:inline set:html={safeCustomCss} />}
     {
-      !isSuspended && showThemeToggle && (
-        <script is:inline>
-          (function () {
-            try {
-              var saved = localStorage.getItem('kropy-terracotta-color-mode');
-              if (saved === 'light' || saved === 'dark') {
-                document.documentElement.setAttribute('data-color-mode', saved);
-              }
-            } catch (_err) {}
-          })();
-        </script>
+      isSuspended ? (
+        <>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+          <title>{suspendedTitle}</title>
+        </>
+      ) : (
+        <>
+          <SeoHead seo={seo} faviconHref={faviconHref} />
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Fraunces:opsz,SOFT,wght@9..144,50,500..700&display=swap"
+          />
+          {safeCustomCss && <style is:inline set:html={safeCustomCss} />}
+          {showThemeToggle && (
+            <script is:inline>
+              (function () {
+                try {
+                  var saved = localStorage.getItem('kropy-terracotta-color-mode');
+                  if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-color-mode', saved);
+                  }
+                } catch (_err) {}
+              })();
+            </script>
+          )}
+        </>
       )
     }
   </head>

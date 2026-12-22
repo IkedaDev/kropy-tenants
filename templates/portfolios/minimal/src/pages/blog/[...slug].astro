@@ -1,5 +1,5 @@
 ---
-import { buildSeoMeta, type BlogArticleDetail } from '@kropy/astro-kit';
+import { resolveSiteSeo, type BlogArticleDetail } from '@kropy/astro-kit';
 import { BlogList, BlogPostView, NotFoundView } from '@kropy/ui-blocks';
 import PortfolioFooter from '../../components/PortfolioFooter.astro';
 import PortfolioHeader from '../../components/PortfolioHeader.astro';
@@ -33,30 +33,37 @@ const [bundle, article] = await Promise.all([
   isIndexRoute ? Promise.resolve(null) : loadPortfolioArticleBySlug(slugParam),
 ]);
 
-const { context, siteStatus, siteName, design, portfolio, articles, navItems } = bundle;
+const { context, siteStatus, siteName, design, globalSeo, portfolio, articles, navItems } = bundle;
 const resolvedArticle: BlogArticleDetail | null = siteStatus.suspended ? null : article;
 
 const seo = isIndexRoute
-  ? buildSeoMeta({
-      title: 'Blog',
-      siteName,
-      description: `Artículos y notas técnicas de ${siteName}.`,
-      canonicalUrl: context.siteUrl ? `${context.siteUrl.replace(/\/$/, '')}/blog/` : undefined,
-      noindex: siteStatus.suspended || articles.length === 0,
+  ? resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: 'Blog',
+        description: `Artículos y notas técnicas de ${globalSeo.siteName || siteName}.`,
+        canonicalPath: '/blog/',
+        noindex: articles.length === 0,
+      },
       allowHttpUrls: context.allowHttpUrls,
     })
-  : buildSeoMeta({
-      title: resolvedArticle?.seo.meta_title || resolvedArticle?.title || 'Artículo no encontrado',
-      siteName,
-      description: resolvedArticle?.seo.meta_description || resolvedArticle?.excerpt || undefined,
-      canonicalUrl:
-        resolvedArticle?.seo.canonical_url ||
-        (context.siteUrl && resolvedArticle
-          ? `${context.siteUrl.replace(/\/$/, '')}/blog/${encodeURIComponent(resolvedArticle.slug)}/`
-          : undefined),
-      ogImage: resolvedArticle?.seo.og_image_url || resolvedArticle?.cover_image_url || undefined,
-      ogType: resolvedArticle ? 'article' : 'website',
-      noindex: siteStatus.suspended || !resolvedArticle || resolvedArticle.seo.noindex,
+  : resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: resolvedArticle?.seo.meta_title || resolvedArticle?.title || 'Artículo no encontrado',
+        description: resolvedArticle?.seo.meta_description || resolvedArticle?.excerpt || undefined,
+        canonicalUrl: resolvedArticle?.seo.canonical_url,
+        canonicalPath: resolvedArticle
+          ? `/blog/${encodeURIComponent(resolvedArticle.slug)}/`
+          : undefined,
+        ogImage: resolvedArticle?.seo.og_image_url || resolvedArticle?.cover_image_url || undefined,
+        ogType: resolvedArticle ? 'article' : 'website',
+        noindex: !resolvedArticle || resolvedArticle.seo.noindex,
+      },
       allowHttpUrls: context.allowHttpUrls,
     });
 ---

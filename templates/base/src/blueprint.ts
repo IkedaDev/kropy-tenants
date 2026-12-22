@@ -2,6 +2,18 @@ import {
   SITE_SECTION_BLUEPRINT_SCHEMA_VERSION,
   type SiteSectionBlueprint,
 } from '@ikedadev/sdk';
+import {
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  type GlobalSeoDefaults,
+} from '@kropy/astro-kit/seo-schema';
+
+export const BASE_SEO_DEFAULTS: GlobalSeoDefaults = {
+  siteName: 'Sitio Base Kropy',
+  defaultTitle: 'Sitio Base Kropy — Presencia digital rápida y administrable',
+  defaultDescription:
+    'Sitio web oficial administrable, rápido y optimizado para buscadores. Conoce nuestros servicios, galería, novedades y canales de contacto.',
+};
 
 /**
  * Single source of truth for `@kropy/site-base` dynamic `site_sections`.
@@ -278,11 +290,13 @@ export const blueprint: SiteSectionBlueprint = {
         type: 'image',
         help_text: 'Opcional. Sube un ícono PNG/SVG o ingresa una URL https:// válida.',
       },
+      ...createSeoSettingsSchema(BASE_SEO_DEFAULTS),
     ],
     values: {
       theme_preset: 'default',
       primary_color: '#0F766E',
       accent_color: '#0EA5E9',
+      ...createSeoSettingsValues(BASE_SEO_DEFAULTS),
     },
   },
 };

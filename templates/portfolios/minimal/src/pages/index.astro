@@ -1,5 +1,5 @@
 ---
-import { buildSeoMeta } from '@kropy/astro-kit';
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import { BlogList } from '@kropy/ui-blocks';
 import PortfolioAbout from '../components/PortfolioAbout.astro';
 import PortfolioContact from '../components/PortfolioContact.astro';
@@ -19,6 +19,7 @@ const {
   siteStatus,
   siteName,
   design,
+  globalSeo,
   portfolio,
   articles,
   blogStatus,
@@ -27,13 +28,11 @@ const {
   navItems,
 } = await loadPortfolioBundle();
 
-const seo = buildSeoMeta({
-  title: portfolio.hero?.role ? `${siteName} — ${portfolio.hero.role}` : siteName,
-  description:
-    portfolio.hero?.summary || portfolio.hero?.headline || `Portafolio profesional de ${siteName}.`,
-  canonicalUrl: context.siteUrl,
-  ogImage: portfolio.hero?.avatarUrl,
-  noindex: siteStatus.suspended,
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  fallbackOgImage: portfolio.hero?.avatarUrl,
   allowHttpUrls: context.allowHttpUrls,
 });
 

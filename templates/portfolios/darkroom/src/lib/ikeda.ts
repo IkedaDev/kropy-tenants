@@ -1,6 +1,7 @@
 import {
   buildSafeCssVarsRule,
   createTenantClient,
+  extractGlobalSeoSettings,
   fetchBlogArticleBySlug,
   fetchBlogModule,
   fetchCatalogModule,
@@ -18,13 +19,14 @@ import {
   type GalleryDetail,
   type GallerySummary,
   type ModuleAvailability,
+  type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
   type SiteStatus,
   type SiteTheme,
   type TenantRuntimeContext,
 } from '@kropy/astro-kit';
-import { blueprint } from '../blueprint';
+import { DARKROOM_SEO_DEFAULTS, blueprint } from '../blueprint';
 import { withBase } from './base';
 import {
   extractDarkroomContent,
@@ -109,6 +111,7 @@ export interface LoadedDarkroomBundle {
   siteStatus: SiteStatus;
   siteName: string;
   design: ResolvedDarkroomDesign;
+  globalSeo: ResolvedGlobalSeo;
   content: DarkroomContent;
   galleries: GallerySummary[];
   galleryStatus: ModuleAvailability;
@@ -147,22 +150,27 @@ async function getCachedSiteSettings(
   return cachedSettingsPromise;
 }
 
-function buildDarkroomDesign(
+function buildDarkroomSettings(
   context: TenantRuntimeContext,
   siteStatus: SiteStatus,
   remoteSettings: SiteSettings | null,
-): ResolvedDarkroomDesign {
+): { design: ResolvedDarkroomDesign; globalSeo: ResolvedGlobalSeo } {
   const defaultFavicon = withBase('/favicon.svg');
   const envTheme = readEnvTheme();
 
   if (!blueprint.settings) {
     return {
-      theme: envTheme ?? 'darkroom-dark',
-      accentColor: null,
-      faviconHref: defaultFavicon,
-      showThemeToggle: true,
-      enableFanTilt: true,
-      customCss: null,
+      design: {
+        theme: envTheme ?? 'darkroom-dark',
+        accentColor: null,
+        faviconHref: defaultFavicon,
+        showThemeToggle: true,
+        enableFanTilt: true,
+        customCss: null,
+      },
+      globalSeo: extractGlobalSeoSettings(null, DARKROOM_SEO_DEFAULTS, {
+        allowHttpUrls: context.allowHttpUrls,
+      }),
     };
   }
 
@@ -196,13 +204,21 @@ function buildDarkroomDesign(
         })
       : null;
 
+  const globalSeo = extractGlobalSeoSettings(resolved, DARKROOM_SEO_DEFAULTS, {
+    allowHttpUrls: context.allowHttpUrls,
+    allowRelativeUrls: false,
+  });
+
   return {
-    theme,
-    accentColor: remoteAccent,
-    faviconHref,
-    showThemeToggle,
-    enableFanTilt,
-    customCss,
+    design: {
+      theme,
+      accentColor: remoteAccent,
+      faviconHref,
+      showThemeToggle,
+      enableFanTilt,
+      customCss,
+    },
+    globalSeo,
   };
 }
 
@@ -256,11 +272,13 @@ export async function loadDarkroomBundle(
 
   if (siteStatus.suspended) {
     const emptyContent = extractDarkroomContent({}, { allowHttpUrls: context.allowHttpUrls });
+    const { design, globalSeo } = buildDarkroomSettings(context, siteStatus, null);
     return {
       context,
       siteStatus,
       siteName: 'Lumbre Estudio',
-      design: buildDarkroomDesign(context, siteStatus, null),
+      design,
+      globalSeo,
       content: emptyContent,
       galleries: [],
       galleryStatus: 'SUSPENDED',
@@ -311,7 +329,7 @@ export async function loadDarkroomBundle(
   }
 
   const content = extractDarkroomContent(sections, { allowHttpUrls: context.allowHttpUrls });
-  const design = buildDarkroomDesign(context, siteStatus, remoteSettings);
+  const { design, globalSeo } = buildDarkroomSettings(context, siteStatus, remoteSettings);
   const siteName = content.hero.brandSecondary
     ? `${content.hero.brandPrimary} ${content.hero.brandSecondary}`
     : content.hero.brandPrimary;
@@ -341,6 +359,7 @@ export async function loadDarkroomBundle(
     siteStatus,
     siteName,
     design,
+    globalSeo,
     content,
     galleries,
     galleryStatus,

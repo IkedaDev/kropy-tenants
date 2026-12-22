@@ -1,5 +1,5 @@
 ---
-import type { GalleryDetail } from '@kropy/astro-kit';
+import { resolveSiteSeo, type GalleryDetail } from '@kropy/astro-kit';
 import TerracottaFooter from '../../components/TerracottaFooter.astro';
 import TerracottaHeader from '../../components/TerracottaHeader.astro';
 import TerracottaLightbox from '../../components/TerracottaLightbox.astro';
@@ -39,43 +39,52 @@ interface Props {
 }
 
 const { mode, slug } = Astro.props;
-const { ctx, siteStatus, content, design, galleries, navItems } = await loadTerracottaPageData({
-  isHome: false,
-});
+const { ctx, siteStatus, content, design, globalSeo, galleries, navItems } =
+  await loadTerracottaPageData({
+    isHome: false,
+  });
 
 const detail: GalleryDetail | null =
   mode === 'detail' && slug ? await loadTerracottaGalleryDetail(ctx, siteStatus, slug) : null;
-
-const siteName = content.hero.brandSubtitle
-  ? `${content.hero.brandName} ${content.hero.brandSubtitle}`
-  : content.hero.brandName;
 
 const categories = Array.from(
   new Set(galleries.map((g) => g.category).filter((c): c is string => Boolean(c))),
 );
 
-const pageTitle =
+const seo =
   mode === 'detail' && detail
-    ? `${detail.title} — Portafolio · ${siteName}`
-    : `Portafolio — ${siteName}`;
-const pageDescription =
-  mode === 'detail' && detail
-    ? detail.seo?.meta_description ?? detail.description
-    : 'Selección completa de proyectos de identidad visual, packaging e ilustración.';
-const pageImage =
-  mode === 'detail' && detail
-    ? detail.seo?.og_image_url ?? detail.cover_image_url
-    : galleries[0]?.cover_image_url ?? null;
-const noindex = mode === 'detail' && detail ? Boolean(detail.seo?.noindex) : false;
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: ctx.siteUrl,
+        route: {
+          title: detail.seo?.meta_title || detail.title,
+          description: detail.seo?.meta_description || detail.description || undefined,
+          canonicalUrl: detail.seo?.canonical_url,
+          canonicalPath: `/galeria/${encodeURIComponent(detail.slug)}/`,
+          ogImage: detail.seo?.og_image_url || detail.cover_image_url || undefined,
+          noindex: Boolean(detail.seo?.noindex),
+        },
+        allowHttpUrls: ctx.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: ctx.siteUrl,
+        route: {
+          title: 'Portafolio',
+          description:
+            'Selección completa de proyectos de identidad visual, packaging e ilustración.',
+          canonicalPath: '/galeria/',
+          noindex: galleries.length === 0,
+        },
+        fallbackOgImage: galleries[0]?.cover_image_url ?? null,
+        allowHttpUrls: ctx.allowHttpUrls,
+      });
 ---
 
 <TerracottaLayout
-  title={pageTitle}
-  description={pageDescription}
-  siteName={siteName}
-  siteUrl={ctx.siteUrl}
-  image={pageImage}
-  noindex={noindex}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}

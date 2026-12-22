@@ -2,6 +2,18 @@ import {
   SITE_SECTION_BLUEPRINT_SCHEMA_VERSION,
   type SiteSectionBlueprint,
 } from '@ikedadev/sdk';
+import {
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  type GlobalSeoDefaults,
+} from '@kropy/astro-kit/seo-schema';
+
+export const TERRACOTTA_SEO_DEFAULTS: GlobalSeoDefaults = {
+  siteName: 'Camila Diseño',
+  defaultTitle: 'Camila Diseño — Identidad de Marca e Ilustración Editorial',
+  defaultDescription:
+    'Portafolio de diseño gráfico, branding, packaging e ilustración editorial. Identidades visuales cálidas y memorables para marcas con propósito.',
+};
 
 /**
  * Single source of truth for `@kropy/tpl-portfolio-terracotta` dynamic `site_sections`
@@ -702,12 +714,14 @@ export const blueprint: SiteSectionBlueprint = {
         group: 'Identidad',
         help_text: 'URL https:// de un ícono cuadrado opcional. Si se omite se usa el ícono por defecto.',
       },
+      ...createSeoSettingsSchema(TERRACOTTA_SEO_DEFAULTS),
     ],
     values: {
       theme_preset: 'terracotta-warm',
       accent_color: '#C45314',
       show_theme_toggle: true,
       show_decorative_accents: true,
+      ...createSeoSettingsValues(TERRACOTTA_SEO_DEFAULTS),
     },
   },
 };

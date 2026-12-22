@@ -52,7 +52,22 @@ export {
 } from './site-settings.js';
 export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
 export { formatMoney } from './utils/money.js';
-export { buildSeoMeta, type SeoMeta, type SeoMetaInput } from './utils/seo.js';
+export {
+  SEO_SETTINGS_GROUP,
+  SEO_SETTING_KEYS,
+  buildSeoMeta,
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  extractGlobalSeoSettings,
+  resolveSiteSeo,
+  type GlobalSeoDefaults,
+  type ResolvedGlobalSeo,
+  type ResolveSiteSeoInput,
+  type RouteSeoOverride,
+  type SeoMeta,
+  type SeoMetaInput,
+  type SeoSettingKey,
+} from './utils/seo.js';
 export type {
   TenantClientConfig,
   TenantClient,

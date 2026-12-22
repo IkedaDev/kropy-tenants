@@ -1,5 +1,5 @@
 ---
-import type { GalleryDetail } from '@kropy/astro-kit';
+import { resolveSiteSeo, type GalleryDetail } from '@kropy/astro-kit';
 import DarkroomFooter from '../../components/DarkroomFooter.astro';
 import DarkroomHeader from '../../components/DarkroomHeader.astro';
 import DarkroomLightbox from '../../components/DarkroomLightbox.astro';
@@ -39,7 +39,7 @@ interface Props {
 }
 
 const { mode, slug } = Astro.props;
-const { context, siteStatus, siteName, design, content, galleries, navItems } =
+const { context, siteStatus, siteName, design, globalSeo, content, galleries, navItems } =
   await loadDarkroomBundle({ isHome: false });
 
 const detail: GalleryDetail | null =
@@ -49,26 +49,39 @@ const categories = Array.from(
   new Set(galleries.map((g) => g.category).filter((c): c is string => Boolean(c))),
 );
 
-const pageTitle =
-  mode === 'detail' && detail ? `${detail.title} — Portafolio · ${siteName}` : `Portafolio — ${siteName}`;
-const pageDescription =
+const seo =
   mode === 'detail' && detail
-    ? detail.seo?.meta_description ?? detail.description
-    : 'Archivo completo de series fotográficas y proyectos visuales.';
-const pageImage =
-  mode === 'detail' && detail
-    ? detail.seo?.og_image_url ?? detail.cover_image_url
-    : galleries[0]?.cover_image_url ?? null;
-const noindex = mode === 'detail' && detail ? Boolean(detail.seo?.noindex) : false;
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: detail.seo?.meta_title || detail.title,
+          description: detail.seo?.meta_description || detail.description || undefined,
+          canonicalUrl: detail.seo?.canonical_url,
+          canonicalPath: `/galeria/${encodeURIComponent(detail.slug)}/`,
+          ogImage: detail.seo?.og_image_url || detail.cover_image_url || undefined,
+          noindex: Boolean(detail.seo?.noindex),
+        },
+        allowHttpUrls: context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: 'Portafolio',
+          description: 'Archivo completo de series fotográficas y proyectos visuales.',
+          canonicalPath: '/galeria/',
+          noindex: galleries.length === 0,
+        },
+        fallbackOgImage: galleries[0]?.cover_image_url ?? null,
+        allowHttpUrls: context.allowHttpUrls,
+      });
 ---
 
 <DarkroomLayout
-  title={pageTitle}
-  description={pageDescription}
-  siteName={siteName}
-  siteUrl={context.siteUrl}
-  image={pageImage}
-  noindex={noindex}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}

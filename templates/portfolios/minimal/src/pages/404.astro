@@ -1,5 +1,5 @@
 ---
-import { buildSeoMeta } from '@kropy/astro-kit';
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import { NotFoundView } from '@kropy/ui-blocks';
 import PortfolioFooter from '../components/PortfolioFooter.astro';
 import PortfolioHeader from '../components/PortfolioHeader.astro';
@@ -7,13 +7,18 @@ import PortfolioLayout from '../layouts/PortfolioLayout.astro';
 import { withBase } from '../lib/base';
 import { loadPortfolioBundle } from '../lib/ikeda';
 
-const { context, siteStatus, siteName, design, portfolio, navItems } = await loadPortfolioBundle();
+const { context, siteStatus, siteName, design, globalSeo, portfolio, navItems } =
+  await loadPortfolioBundle();
 
-const seo = buildSeoMeta({
-  title: 'Página no encontrada',
-  siteName,
-  description: 'La ruta solicitada no existe.',
-  noindex: true,
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  route: {
+    title: 'Página no encontrada',
+    description: 'La ruta solicitada no existe.',
+    noindex: true,
+  },
   allowHttpUrls: context.allowHttpUrls,
 });
 ---

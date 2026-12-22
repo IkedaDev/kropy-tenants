@@ -2,6 +2,18 @@ import {
   SITE_SECTION_BLUEPRINT_SCHEMA_VERSION,
   type SiteSectionBlueprint,
 } from '@ikedadev/sdk';
+import {
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  type GlobalSeoDefaults,
+} from '@kropy/astro-kit/seo-schema';
+
+export const MINIMAL_SEO_DEFAULTS: GlobalSeoDefaults = {
+  siteName: 'Camila Rojas',
+  defaultTitle: 'Camila Rojas — Ingeniera de Producto & Frontend',
+  defaultDescription:
+    'Portafolio de Camila Rojas, ingeniera en informática especializada en interfaces web, sistemas de diseño, TypeScript y arquitectura edge.',
+};
 
 /**
  * Single source of truth for `@kropy/tpl-portfolio-minimal` dynamic `site_sections`.
@@ -588,11 +600,13 @@ export const blueprint: SiteSectionBlueprint = {
         default: true,
         help_text: 'Si se desactiva, el sitio forzará siempre el estilo base seleccionado.',
       },
+      ...createSeoSettingsSchema(MINIMAL_SEO_DEFAULTS),
     ],
     values: {
       theme_preset: 'minimal-light',
       accent_color: '#1B4D3E',
       show_theme_toggle: true,
+      ...createSeoSettingsValues(MINIMAL_SEO_DEFAULTS),
     },
   },
 };

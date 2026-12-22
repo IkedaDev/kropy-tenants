@@ -2,6 +2,18 @@ import {
   SITE_SECTION_BLUEPRINT_SCHEMA_VERSION,
   type SiteSectionBlueprint,
 } from '@ikedadev/sdk';
+import {
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  type GlobalSeoDefaults,
+} from '@kropy/astro-kit/seo-schema';
+
+export const DARKROOM_SEO_DEFAULTS: GlobalSeoDefaults = {
+  siteName: 'Lumbre Estudio',
+  defaultTitle: 'Lumbre Estudio — Cursos y Fotografía Editorial',
+  defaultDescription:
+    'Estudio de fotografía editorial, dirección visual y formación en línea. Explora nuestro portafolio de series, cursos y diario de cuarto oscuro.',
+};
 
 /**
  * Single source of truth for `@kropy/tpl-portfolio-darkroom` dynamic `site_sections`
@@ -460,12 +472,14 @@ export const blueprint: SiteSectionBlueprint = {
         type: 'image',
         help_text: 'Opcional. URL https:// de un ícono cuadrado.',
       },
+      ...createSeoSettingsSchema(DARKROOM_SEO_DEFAULTS),
     ],
     values: {
       theme_preset: 'darkroom-dark',
       accent_color: '#B54A1C',
       show_theme_toggle: true,
       enable_fan_tilt: true,
+      ...createSeoSettingsValues(DARKROOM_SEO_DEFAULTS),
     },
   },
 };

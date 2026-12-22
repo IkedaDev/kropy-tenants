@@ -1,4 +1,5 @@
 ---
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import DarkroomAbout from '../components/DarkroomAbout.astro';
 import DarkroomBlogPreview from '../components/DarkroomBlogPreview.astro';
 import DarkroomContact from '../components/DarkroomContact.astro';
@@ -16,6 +17,7 @@ const {
   siteStatus,
   siteName,
   design,
+  globalSeo,
   content,
   galleries,
   galleryStatus,
@@ -27,15 +29,18 @@ const {
 
 const hasGalleries = galleryStatus === 'ENABLED' && galleries.length > 0;
 const hasBlog = blogStatus === 'ENABLED' && articles.length > 0;
-const pageTitle = `${siteName} — ${content.hero.headline}`;
+
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  fallbackOgImage: content.hero.coverImageUrl,
+  allowHttpUrls: context.allowHttpUrls,
+});
 ---
 
 <DarkroomLayout
-  title={pageTitle}
-  description={content.hero.subtitle}
-  siteName={siteName}
-  siteUrl={context.siteUrl}
-  image={content.hero.coverImageUrl}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}

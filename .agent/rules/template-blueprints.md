@@ -24,7 +24,22 @@ Esta regla aplica a **todas las plantillas comerciales presentes y futuras** baj
 - **Precedencia obligatoria:** `site_settings.values` (API) → env var legacy (ej. `SITE_THEME`) → `default` del Blueprint local. En modo demo sin `IKEDA_API_KEY` no debe ejecutarse ningún request HTTP.
 - **Sanitización anti-CSS injection:** Toda CSS Custom Property inyectada en `<style>` debe pasar por `buildSafeCssVarsRule(...)` (usando `:root, :root[data-theme], :root[data-color-mode]` para vencer especificidad de presets) y omitirse cuando el sitio esté suspendido.
 
-## 4. Validación y Exportación Obligatoria
+## 4. Configuración de SEO Global Obligatoria (Grupo `"SEO"`)
+
+- Toda plantilla presente y futura en `templates/` **DEBE** declarar el grupo `"SEO"` en `settings.schema` y `settings.values` de su `src/blueprint.ts` utilizando exclusivamente los helpers compartidos de `@kropy/astro-kit` (`createSeoSettingsSchema(defaults)` y `createSeoSettingsValues(defaults)`). Esto garantiza las 5 claves estándar (`seo_site_name`, `seo_default_title`, `seo_default_description`, `seo_og_image_url`, `seo_robots_noindex`) requeridas por la tarjeta adaptativa *"Vista previa en buscadores"* de `portal/web`:
+  - `seo_site_name`: `type: 'text'`, `group: 'SEO'`, `max_length: 80`.
+  - `seo_default_title`: `type: 'text'`, `group: 'SEO'`, `max_length: 65`.
+  - `seo_default_description`: `type: 'textarea'`, `group: 'SEO'`, `max_length: 160`.
+  - `seo_og_image_url`: `type: 'image'`, `group: 'SEO'`, `media_context: 'branding'`, `default: null` (**nunca `""`**).
+  - `seo_robots_noindex`: `type: 'boolean'`, `group: 'SEO'`, `default: false`.
+- Cada plantilla debe extraer `globalSeo` mediante `extractGlobalSeoSettings(...)` en `src/lib/ikeda.ts` y resolver los metadatos de cada página con `resolveSiteSeo(...)`, pasándolos a `<SeoHead>` de `@kropy/ui-blocks` (vía `BaseLayout` o el layout propio de la plantilla).
+- **Jerarquía estricta de precedencia SEO:**
+  1. `siteStatus.suspended === true` → fuerza `<meta name="robots" content="noindex, nofollow" />` y título neutro sin metadatos de negocio.
+  2. SEO específico de ruta/entidad (`article.seo` en `/blog/[...slug]`, `gallery.seo` en `/galeria/[...slug]`, `noindex: true` en `404.astro`).
+  3. SEO global del tenant (`site_settings.values`). Para `robots`, se aplica `Boolean(routeNoindex || globalSeo.robotsNoindex)` para que un `noindex` global proteja todo el sitio.
+  4. Defaults del Blueprint local (modo demo sin `IKEDA_API_KEY` o campos aún no guardados).
+
+## 5. Validación y Exportación Obligatoria
 
 - Todo cambio en `templates/` debe pasar `pnpm blueprint:check` (integrado en `pnpm validate` y CI), que valida tanto `sections` como `settings`.
 - Para generar el JSON portable listo para importar en `portal/web` (Mi Sitio Web):

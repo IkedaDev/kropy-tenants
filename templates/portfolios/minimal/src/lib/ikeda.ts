@@ -1,6 +1,7 @@
 import {
   buildSafeCssVarsRule,
   createTenantClient,
+  extractGlobalSeoSettings,
   extractPortfolioContent,
   fetchBlogArticleBySlug,
   fetchBlogModule,
@@ -17,13 +18,14 @@ import {
   type GallerySummary,
   type ModuleAvailability,
   type PortfolioContent,
+  type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
   type SiteStatus,
   type SiteTheme,
   type TenantRuntimeContext,
 } from '@kropy/astro-kit';
-import { blueprint } from '../blueprint';
+import { MINIMAL_SEO_DEFAULTS, blueprint } from '../blueprint';
 import {
   DEMO_PORTFOLIO_ARTICLES,
   DEMO_PORTFOLIO_ARTICLE_SUMMARIES,
@@ -105,6 +107,7 @@ export interface LoadedPortfolioBundle {
   siteStatus: SiteStatus;
   siteName: string;
   design: ResolvedPortfolioDesign;
+  globalSeo: ResolvedGlobalSeo;
   portfolio: PortfolioContent;
   articles: BlogArticleSummary[];
   blogStatus: ModuleAvailability;
@@ -142,20 +145,25 @@ function getCachedSiteSettings(
   return cachedSettingsPromise;
 }
 
-function buildPortfolioDesign(
+function buildPortfolioSettings(
   context: TenantRuntimeContext,
   remoteSettings: SiteSettings | null,
-): ResolvedPortfolioDesign {
+): { design: ResolvedPortfolioDesign; globalSeo: ResolvedGlobalSeo } {
   const envTheme = readEnvTheme();
   const blueprintSettings = blueprint.settings;
 
   if (!blueprintSettings) {
     return {
-      theme: context.theme,
-      accentColor: null,
-      faviconHref: withBase('/favicon.svg'),
-      showThemeToggle: true,
-      customCss: null,
+      design: {
+        theme: context.theme,
+        accentColor: null,
+        faviconHref: withBase('/favicon.svg'),
+        showThemeToggle: true,
+        customCss: null,
+      },
+      globalSeo: extractGlobalSeoSettings(null, MINIMAL_SEO_DEFAULTS, {
+        allowHttpUrls: context.allowHttpUrls,
+      }),
     };
   }
 
@@ -188,12 +196,20 @@ function buildPortfolioDesign(
 
   const showThemeToggle = resolved.show_theme_toggle !== false;
 
+  const globalSeo = extractGlobalSeoSettings(resolved, MINIMAL_SEO_DEFAULTS, {
+    allowHttpUrls: context.allowHttpUrls,
+    allowRelativeUrls: false,
+  });
+
   return {
-    theme,
-    accentColor: remoteAccent,
-    faviconHref,
-    showThemeToggle,
-    customCss,
+    design: {
+      theme,
+      accentColor: remoteAccent,
+      faviconHref,
+      showThemeToggle,
+      customCss,
+    },
+    globalSeo,
   };
 }
 
@@ -214,11 +230,13 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
   const { context, siteStatus } = await loadPortfolioStatus();
 
   if (siteStatus.suspended) {
+    const { design, globalSeo } = buildPortfolioSettings(context, null);
     return {
       context,
       siteStatus,
       siteName: 'Portafolio',
-      design: buildPortfolioDesign(context, null),
+      design,
+      globalSeo,
       portfolio: extractPortfolioContent({}),
       articles: [],
       blogStatus: 'SUSPENDED',
@@ -262,12 +280,12 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
     remoteSettings = loadedSettings;
   }
 
-  const design = buildPortfolioDesign(context, remoteSettings);
+  const { design, globalSeo } = buildPortfolioSettings(context, remoteSettings);
   const portfolio = extractPortfolioContent(sections, {
     allowHttpUrls: context.allowHttpUrls,
   });
 
-  const siteName = portfolio.hero?.name || 'Portafolio';
+  const siteName = portfolio.hero?.name || globalSeo.siteName || 'Portafolio';
 
   // Auto-adaptable navigation: strictly reflects active sections & enabled non-empty modules
   const navItems: PortfolioNavItem[] = [];
@@ -288,6 +306,7 @@ export async function loadPortfolioBundle(): Promise<LoadedPortfolioBundle> {
     siteStatus,
     siteName,
     design,
+    globalSeo,
     portfolio,
     articles,
     blogStatus,

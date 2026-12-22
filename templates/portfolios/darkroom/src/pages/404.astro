@@ -1,4 +1,5 @@
 ---
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import { NotFoundView } from '@kropy/ui-blocks';
 import DarkroomFooter from '../components/DarkroomFooter.astro';
 import DarkroomHeader from '../components/DarkroomHeader.astro';
@@ -6,17 +7,26 @@ import DarkroomLayout from '../layouts/DarkroomLayout.astro';
 import { withBase } from '../lib/base';
 import { loadDarkroomBundle } from '../lib/ikeda';
 
-const { context, siteStatus, siteName, design, content, navItems } = await loadDarkroomBundle({
-  isHome: false,
+const { context, siteStatus, siteName, design, globalSeo, content, navItems } =
+  await loadDarkroomBundle({
+    isHome: false,
+  });
+
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  route: {
+    title: 'Página no encontrada',
+    description: 'La ruta solicitada no existe o ya no está disponible.',
+    noindex: true,
+  },
+  allowHttpUrls: context.allowHttpUrls,
 });
 ---
 
 <DarkroomLayout
-  title={`Página no encontrada — ${siteName}`}
-  description="La ruta solicitada no existe o ya no está disponible."
-  siteName={siteName}
-  siteUrl={context.siteUrl}
-  noindex={true}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}

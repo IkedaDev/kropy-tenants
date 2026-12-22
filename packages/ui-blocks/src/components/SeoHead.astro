@@ -21,6 +21,7 @@ const jsonLdString = seo.jsonLd ? JSON.stringify(seo.jsonLd) : null;
 {safeCanonical && <link rel="canonical" href={safeCanonical} />}
 
 <meta property="og:title" content={seo.title} />
+{seo.siteName && <meta property="og:site_name" content={seo.siteName} />}
 {seo.description && <meta property="og:description" content={seo.description} />}
 <meta property="og:type" content={seo.ogType} />
 <meta property="og:locale" content={seo.locale} />

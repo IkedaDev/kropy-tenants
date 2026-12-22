@@ -235,6 +235,54 @@ describe('resolveSiteSettings', () => {
     );
     expect(resolveSiteSettings(SAMPLE_BLUEPRINT_SETTINGS, invalidRemote).favicon_url).toBeNull();
   });
+
+  it('sanitizes textarea and text fields respecting Unicode codepoint max_length', () => {
+    const bpWithText: SiteSettingsBlueprint = {
+      template_id: 'base',
+      schema_version: 1,
+      schema: [
+        {
+          key: 'seo_default_title',
+          label: 'Título',
+          group: 'SEO',
+          type: 'text',
+          max_length: 5,
+          default: 'Base',
+        },
+        {
+          key: 'seo_default_description',
+          label: 'Descripción',
+          group: 'SEO',
+          type: 'textarea',
+          max_length: 6,
+          default: 'Desc',
+        },
+      ],
+      values: {
+        seo_default_title: 'Base',
+        seo_default_description: 'Desc',
+      },
+    };
+
+    const remote: SiteSettings = {
+      tenant_id: 't-1',
+      template_id: 'base',
+      schema_version: 1,
+      settings_schema: bpWithText.schema,
+      values: {
+        // Surrogate-pair emojis count as 1 codepoint each with Array.from()
+        seo_default_title: '  🚀✨HolaMundo  ',
+        seo_default_description: '  📸🌿123456789  ',
+      },
+      updated_by: null,
+      created_at: null,
+      updated_at: null,
+    };
+
+    const resolved = resolveSiteSettings(bpWithText, remote);
+    expect(resolved.seo_default_title).toBe('🚀✨Hol');
+    expect(resolved.seo_default_description).toBe('📸🌿1234');
+  });
 });
 
 describe('buildSafeCssVarsRule', () => {

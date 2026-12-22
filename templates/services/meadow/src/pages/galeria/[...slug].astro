@@ -1,5 +1,5 @@
 ---
-import type { GallerySummary } from '@kropy/astro-kit';
+import { resolveSiteSeo, type GallerySummary } from '@kropy/astro-kit';
 import ServicesLayout from '../../layouts/ServicesLayout.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import { loadMeadowBundle, loadMeadowGalleryDetail } from '../../lib/ikeda';
@@ -38,21 +38,43 @@ const detail =
     : null;
 
 const isDetail = Boolean(slug && detail);
+
+const seo =
+  isDetail && detail
+    ? resolveSiteSeo({
+        siteStatus: bundle.siteStatus,
+        globalSeo: bundle.globalSeo,
+        siteUrl: bundle.context.siteUrl,
+        route: {
+          title: detail.seo?.meta_title || detail.title,
+          description: detail.seo?.meta_description || detail.description || undefined,
+          canonicalUrl: detail.seo?.canonical_url,
+          canonicalPath: `/galeria/${encodeURIComponent(detail.slug)}/`,
+          ogImage: detail.seo?.og_image_url || detail.cover_image_url || undefined,
+          noindex: Boolean(detail.seo?.noindex),
+        },
+        allowHttpUrls: bundle.context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus: bundle.siteStatus,
+        globalSeo: bundle.globalSeo,
+        siteUrl: bundle.context.siteUrl,
+        route: {
+          title: 'Galería',
+          description: `Explora nuestras instalaciones y comunidad en ${bundle.globalSeo.siteName || bundle.siteName}.`,
+          canonicalPath: '/galeria/',
+          noindex: bundle.galleries.length === 0,
+        },
+        fallbackOgImage: bundle.galleries[0]?.cover_image_url ?? null,
+        allowHttpUrls: bundle.context.allowHttpUrls,
+      });
 ---
 
 <ServicesLayout
-  title={isDetail && detail ? detail.title : 'Galería'}
-  description={
-    isDetail && detail
-      ? (detail.description ?? `Álbum fotográfico ${detail.title}`)
-      : `Explora nuestras instalaciones y comunidad en ${bundle.siteName}.`
-  }
+  seo={seo}
   siteName={bundle.siteName}
   siteStatus={bundle.siteStatus}
   design={bundle.design}
-  siteUrl={bundle.context.siteUrl}
-  canonicalPath={isDetail && detail ? `/galeria/${detail.slug}/` : '/galeria/'}
-  ogImage={isDetail && detail ? detail.cover_image_url : bundle.galleries[0]?.cover_image_url}
   hero={bundle.content.hero}
   contact={bundle.content.contact}
   navItems={bundle.navItems}

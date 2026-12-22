@@ -1,6 +1,7 @@
 import {
   buildSafeCssVarsRule,
   createTenantClient,
+  extractGlobalSeoSettings,
   fetchBlogArticleBySlug,
   fetchBlogModule,
   fetchCatalogModule,
@@ -17,13 +18,14 @@ import {
   type GalleryDetail,
   type GallerySummary,
   type ModuleAvailability,
+  type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
   type SiteStatus,
   type SiteTheme,
   type TenantRuntimeContext,
 } from '@kropy/astro-kit';
-import { blueprint } from '../blueprint';
+import { TERRACOTTA_SEO_DEFAULTS, blueprint } from '../blueprint';
 import { withBase } from './base';
 import { extractTerracottaContent, type TerracottaContent } from './content';
 import {
@@ -108,6 +110,7 @@ export interface TerracottaPageData {
   siteStatus: SiteStatus;
   content: TerracottaContent;
   design: ResolvedTerracottaDesign;
+  globalSeo: ResolvedGlobalSeo;
   galleries: GallerySummary[];
   galleryStatus: ModuleAvailability;
   articles: BlogArticleSummary[];
@@ -142,22 +145,27 @@ async function getCachedSiteSettings(
   return cachedSettingsPromise;
 }
 
-function buildTerracottaDesign(
+function buildTerracottaSettings(
   ctx: TenantRuntimeContext,
   siteStatus: SiteStatus,
   remoteSettings: SiteSettings | null,
-): ResolvedTerracottaDesign {
+): { design: ResolvedTerracottaDesign; globalSeo: ResolvedGlobalSeo } {
   const defaultFavicon = withBase('/favicon.svg');
   const envTheme = readEnvTheme();
 
   if (!blueprint.settings) {
     return {
-      theme: envTheme ?? 'terracotta-warm',
-      accentColor: null,
-      faviconHref: defaultFavicon,
-      showThemeToggle: true,
-      showDecorativeAccents: true,
-      customCss: null,
+      design: {
+        theme: envTheme ?? 'terracotta-warm',
+        accentColor: null,
+        faviconHref: defaultFavicon,
+        showThemeToggle: true,
+        showDecorativeAccents: true,
+        customCss: null,
+      },
+      globalSeo: extractGlobalSeoSettings(null, TERRACOTTA_SEO_DEFAULTS, {
+        allowHttpUrls: ctx.allowHttpUrls,
+      }),
     };
   }
 
@@ -200,13 +208,21 @@ function buildTerracottaDesign(
         })
       : null;
 
+  const globalSeo = extractGlobalSeoSettings(resolved, TERRACOTTA_SEO_DEFAULTS, {
+    allowHttpUrls: ctx.allowHttpUrls,
+    allowRelativeUrls: false,
+  });
+
   return {
-    theme,
-    accentColor: remoteAccent,
-    faviconHref,
-    showThemeToggle,
-    showDecorativeAccents,
-    customCss,
+    design: {
+      theme,
+      accentColor: remoteAccent,
+      faviconHref,
+      showThemeToggle,
+      showDecorativeAccents,
+      customCss,
+    },
+    globalSeo,
   };
 }
 
@@ -255,12 +271,13 @@ export async function loadTerracottaPageData(
 
   if (siteStatus.suspended) {
     const emptyContent = extractTerracottaContent({}, { allowHttpUrls: ctx.allowHttpUrls });
-    const design = buildTerracottaDesign(ctx, siteStatus, null);
+    const { design, globalSeo } = buildTerracottaSettings(ctx, siteStatus, null);
     return {
       ctx,
       siteStatus,
       content: emptyContent,
       design,
+      globalSeo,
       galleries: [],
       galleryStatus: 'SUSPENDED',
       articles: [],
@@ -276,7 +293,7 @@ export async function loadTerracottaPageData(
     const content = extractTerracottaContent(DEMO_TERRACOTTA_SECTIONS, {
       allowHttpUrls: ctx.allowHttpUrls,
     });
-    const design = buildTerracottaDesign(ctx, siteStatus, null);
+    const { design, globalSeo } = buildTerracottaSettings(ctx, siteStatus, null);
     const galleries = DEMO_TERRACOTTA_GALLERIES;
     const articles = DEMO_TERRACOTTA_ARTICLE_SUMMARIES;
     const catalogItems = DEMO_TERRACOTTA_CATALOG_ITEMS;
@@ -286,6 +303,7 @@ export async function loadTerracottaPageData(
       siteStatus,
       content,
       design,
+      globalSeo,
       galleries,
       galleryStatus: galleries.length > 0 ? 'ENABLED' : 'EMPTY',
       articles,
@@ -313,13 +331,14 @@ export async function loadTerracottaPageData(
   const content = extractTerracottaContent(effectiveSections, {
     allowHttpUrls: ctx.allowHttpUrls,
   });
-  const design = buildTerracottaDesign(ctx, siteStatus, remoteSettings);
+  const { design, globalSeo } = buildTerracottaSettings(ctx, siteStatus, remoteSettings);
 
   return {
     ctx,
     siteStatus,
     content,
     design,
+    globalSeo,
     galleries: galleryResult.items,
     galleryStatus: galleryResult.status,
     articles: blogResult.items,

@@ -1,5 +1,5 @@
 ---
-import type { BlogArticleDetail } from '@kropy/astro-kit';
+import { resolveSiteSeo, type BlogArticleDetail } from '@kropy/astro-kit';
 import DarkroomFooter from '../../components/DarkroomFooter.astro';
 import DarkroomHeader from '../../components/DarkroomHeader.astro';
 import DarkroomLayout from '../../layouts/DarkroomLayout.astro';
@@ -38,25 +38,42 @@ interface Props {
 }
 
 const { mode, slug } = Astro.props;
-const { context, siteStatus, siteName, design, content, articles, navItems } =
+const { context, siteStatus, siteName, design, globalSeo, content, articles, navItems } =
   await loadDarkroomBundle({ isHome: false });
 
 const article: BlogArticleDetail | null =
   mode === 'detail' && slug ? await loadDarkroomArticleDetail(context, siteStatus, slug) : null;
 
-const pageTitle =
+const seo =
   mode === 'detail' && article
-    ? `${article.seo.meta_title ?? article.title} — ${siteName}`
-    : `Diario editorial — ${siteName}`;
-const pageDescription =
-  mode === 'detail' && article
-    ? article.seo.meta_description ?? article.excerpt
-    : 'Artículos sobre iluminación, composición, edición y narrativa fotográfica.';
-const pageImage =
-  mode === 'detail' && article
-    ? article.seo.og_image_url ?? article.cover_image_url
-    : articles[0]?.cover_image_url ?? null;
-const noindex = mode === 'detail' && article ? article.seo.noindex : false;
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: article.seo.meta_title || article.title,
+          description: article.seo.meta_description || article.excerpt || undefined,
+          canonicalUrl: article.seo.canonical_url,
+          canonicalPath: `/blog/${encodeURIComponent(article.slug)}/`,
+          ogImage: article.seo.og_image_url || article.cover_image_url || undefined,
+          ogType: 'article',
+          noindex: article.seo.noindex,
+        },
+        allowHttpUrls: context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: 'Diario editorial',
+          description: 'Artículos sobre iluminación, composición, edición y narrativa fotográfica.',
+          canonicalPath: '/blog/',
+          noindex: articles.length === 0,
+        },
+        fallbackOgImage: articles[0]?.cover_image_url ?? null,
+        allowHttpUrls: context.allowHttpUrls,
+      });
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -71,12 +88,7 @@ function formatDate(iso: string | null): string | null {
 ---
 
 <DarkroomLayout
-  title={pageTitle}
-  description={pageDescription}
-  siteName={siteName}
-  siteUrl={context.siteUrl}
-  image={pageImage}
-  noindex={noindex}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}

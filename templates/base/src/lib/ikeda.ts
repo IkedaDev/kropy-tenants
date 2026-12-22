@@ -1,6 +1,7 @@
 import {
   buildSafeCssVarsRule,
   createTenantClient,
+  extractGlobalSeoSettings,
   fetchBlogArticleBySlug,
   fetchBlogArticles,
   fetchCatalogItems,
@@ -16,13 +17,14 @@ import {
   type CatalogItemView,
   type GalleryDetail,
   type GallerySummary,
+  type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
   type SiteStatus,
   type SiteTheme,
   type TenantRuntimeContext,
 } from '@kropy/astro-kit';
-import { blueprint } from '../blueprint';
+import { BASE_SEO_DEFAULTS, blueprint } from '../blueprint';
 import {
   DEMO_ARTICLES,
   DEMO_ARTICLE_SUMMARIES,
@@ -103,6 +105,7 @@ export interface LoadedSiteBundle {
   siteStatus: SiteStatus;
   siteName: string;
   design: ResolvedBaseDesign;
+  globalSeo: ResolvedGlobalSeo;
   sections: SiteSectionsMap;
   catalog: CatalogItemView[];
   articles: BlogArticleSummary[];
@@ -139,18 +142,23 @@ function getCachedSiteSettings(
   return cachedSettingsPromise;
 }
 
-function buildBaseDesign(
+function buildBaseSettings(
   context: TenantRuntimeContext,
   remoteSettings: SiteSettings | null,
-): ResolvedBaseDesign {
+): { design: ResolvedBaseDesign; globalSeo: ResolvedGlobalSeo } {
   const envTheme = readEnvTheme();
   const blueprintSettings = blueprint.settings;
 
   if (!blueprintSettings) {
     return {
-      theme: context.theme,
-      faviconHref: withBase('/favicon.svg'),
-      customCss: null,
+      design: {
+        theme: context.theme,
+        faviconHref: withBase('/favicon.svg'),
+        customCss: null,
+      },
+      globalSeo: extractGlobalSeoSettings(null, BASE_SEO_DEFAULTS, {
+        allowHttpUrls: context.allowHttpUrls,
+      }),
     };
   }
 
@@ -183,10 +191,18 @@ function buildBaseDesign(
       ? resolved.favicon_url
       : withBase('/favicon.svg');
 
+  const globalSeo = extractGlobalSeoSettings(resolved, BASE_SEO_DEFAULTS, {
+    allowHttpUrls: context.allowHttpUrls,
+    allowRelativeUrls: false,
+  });
+
   return {
-    theme,
-    faviconHref,
-    customCss,
+    design: {
+      theme,
+      faviconHref,
+      customCss,
+    },
+    globalSeo,
   };
 }
 
@@ -208,11 +224,13 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
   const { context, siteStatus } = await loadSiteStatus();
 
   if (siteStatus.suspended) {
+    const { design, globalSeo } = buildBaseSettings(context, null);
     return {
       context,
       siteStatus,
       siteName: 'Sitio Web',
-      design: buildBaseDesign(context, null),
+      design,
+      globalSeo,
       sections: {},
       catalog: [],
       articles: [],
@@ -247,12 +265,12 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
     ]);
   }
 
-  const design = buildBaseDesign(context, remoteSettings);
+  const { design, globalSeo } = buildBaseSettings(context, remoteSettings);
 
   const heroTitle =
     typeof sections.hero?.title === 'string' && sections.hero.title.trim()
       ? sections.hero.title.trim()
-      : 'Sitio Web';
+      : globalSeo.siteName || 'Sitio Web';
 
   // Conditional navigation: only expose links for active modules/sections with content
   const navItems: SiteNavigationItem[] = [{ label: 'Inicio', href: withBase('/') }];
@@ -267,6 +285,7 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
     siteStatus,
     siteName: heroTitle,
     design,
+    globalSeo,
     sections,
     catalog,
     articles,

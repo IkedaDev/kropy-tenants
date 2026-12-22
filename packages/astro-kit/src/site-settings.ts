@@ -81,12 +81,16 @@ export function sanitizeSiteSettingValue(
       return rawValue;
     }
 
-    case 'text': {
+    case 'text':
+    case 'textarea': {
       if (typeof rawValue !== 'string') return undefined;
       const trimmed = rawValue.trim();
       if (!trimmed) return undefined;
-      if (typeof field.max_length === 'number' && trimmed.length > field.max_length) {
-        return trimmed.slice(0, field.max_length);
+      if (typeof field.max_length === 'number' && field.max_length > 0) {
+        const chars = Array.from(trimmed);
+        if (chars.length > field.max_length) {
+          return chars.slice(0, field.max_length).join('');
+        }
       }
       return trimmed;
     }

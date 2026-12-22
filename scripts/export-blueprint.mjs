@@ -40,10 +40,18 @@ const VALID_SETTING_TYPES = new Set([
   'select',
   'boolean',
   'text',
+  'textarea',
   'number',
   'image',
   'url',
 ]);
+const REQUIRED_SEO_SETTING_SPECS = [
+  { key: 'seo_site_name', type: 'text' },
+  { key: 'seo_default_title', type: 'text' },
+  { key: 'seo_default_description', type: 'textarea' },
+  { key: 'seo_og_image_url', type: 'image', mediaContext: 'branding' },
+  { key: 'seo_robots_noindex', type: 'boolean' },
+];
 const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 function discoverTemplates() {
@@ -282,6 +290,50 @@ function validateSettingsBlueprint(settings, relDir, errors) {
         `${fPath} (${field.key}): "${field.type}" \`default\` must be a valid https:// URL, null, or omitted (got ${JSON.stringify(field.default)})`,
       );
     }
+
+    if (
+      field.max_length !== undefined &&
+      (!Number.isInteger(field.max_length) || field.max_length < 1)
+    ) {
+      errors.push(`${fPath} (${field.key}): \`max_length\` must be a positive integer`);
+    }
+
+    if (field.placeholder !== undefined && typeof field.placeholder !== 'string') {
+      errors.push(`${fPath} (${field.key}): \`placeholder\` must be a string`);
+    }
+
+    if (field.help_text !== undefined && typeof field.help_text !== 'string') {
+      errors.push(`${fPath} (${field.key}): \`help_text\` must be a string`);
+    }
+
+    if (field.media_context !== undefined) {
+      if (typeof field.media_context !== 'string' || !field.media_context.trim()) {
+        errors.push(`${fPath} (${field.key}): \`media_context\` must be a non-empty string`);
+      } else if (field.type !== 'image') {
+        errors.push(`${fPath} (${field.key}): \`media_context\` is only allowed on \`image\` settings`);
+      }
+    }
+  }
+
+  for (const spec of REQUIRED_SEO_SETTING_SPECS) {
+    const field = fieldByKey.get(spec.key);
+    if (!field) {
+      errors.push(
+        `${ctx}.schema: missing mandatory global SEO setting "${spec.key}" (use createSeoSettingsSchema from @kropy/astro-kit)`,
+      );
+      continue;
+    }
+    if (field.group !== 'SEO') {
+      errors.push(`${ctx}.schema (${spec.key}): \`group\` must be "SEO" (got ${JSON.stringify(field.group)})`);
+    }
+    if (field.type !== spec.type) {
+      errors.push(`${ctx}.schema (${spec.key}): \`type\` must be "${spec.type}" (got ${JSON.stringify(field.type)})`);
+    }
+    if (spec.mediaContext && field.media_context !== spec.mediaContext) {
+      errors.push(
+        `${ctx}.schema (${spec.key}): \`media_context\` must be "${spec.mediaContext}" (got ${JSON.stringify(field.media_context)})`,
+      );
+    }
   }
 
   if (settings.values !== undefined && settings.values !== null) {
@@ -308,6 +360,17 @@ function validateSettingsBlueprint(settings, relDir, errors) {
         }
       } else if (field.type === 'boolean' && typeof val !== 'boolean') {
         errors.push(`${ctx}.values.${key}: value must be a boolean`);
+      } else if (field.type === 'text' || field.type === 'textarea') {
+        if (typeof val !== 'string') {
+          errors.push(`${ctx}.values.${key}: "${field.type}" value must be a string or null`);
+        } else if (
+          typeof field.max_length === 'number' &&
+          Array.from(val.trim()).length > field.max_length
+        ) {
+          errors.push(
+            `${ctx}.values.${key}: exceeds max_length ${field.max_length} (got ${Array.from(val.trim()).length})`,
+          );
+        }
       } else if ((field.type === 'image' || field.type === 'url') && !isValidHttpsOrNull(val)) {
         errors.push(
           `${ctx}.values.${key}: "${field.type}" value must be a valid https:// URL or null (got ${JSON.stringify(val)})`,

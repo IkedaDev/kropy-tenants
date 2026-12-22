@@ -1,4 +1,5 @@
 ---
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import { NotFoundView } from '@kropy/ui-blocks';
 import TerracottaFooter from '../components/TerracottaFooter.astro';
 import TerracottaHeader from '../components/TerracottaHeader.astro';
@@ -6,21 +7,25 @@ import TerracottaLayout from '../layouts/TerracottaLayout.astro';
 import { withBase } from '../lib/base';
 import { loadTerracottaPageData } from '../lib/ikeda';
 
-const { ctx, siteStatus, content, design, navItems } = await loadTerracottaPageData({
+const { ctx, siteStatus, content, design, globalSeo, navItems } = await loadTerracottaPageData({
   isHome: false,
 });
 
-const siteName = content.hero.brandSubtitle
-  ? `${content.hero.brandName} ${content.hero.brandSubtitle}`
-  : content.hero.brandName;
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: ctx.siteUrl,
+  route: {
+    title: 'Página no encontrada',
+    description: 'La ruta solicitada no existe o ya no está disponible.',
+    noindex: true,
+  },
+  allowHttpUrls: ctx.allowHttpUrls,
+});
 ---
 
 <TerracottaLayout
-  title={`Página no encontrada — ${siteName}`}
-  description="La ruta solicitada no existe o ya no está disponible."
-  siteName={siteName}
-  siteUrl={ctx.siteUrl}
-  noindex={true}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}

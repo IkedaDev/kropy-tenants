@@ -2,6 +2,18 @@ import {
   SITE_SECTION_BLUEPRINT_SCHEMA_VERSION,
   type SiteSectionBlueprint,
 } from '@ikedadev/sdk';
+import {
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  type GlobalSeoDefaults,
+} from '@kropy/astro-kit/seo-schema';
+
+export const MEADOW_SEO_DEFAULTS: GlobalSeoDefaults = {
+  siteName: 'Clínica Brisa',
+  defaultTitle: 'Clínica Brisa — Medicina Veterinaria y Bienestar Animal',
+  defaultDescription:
+    'Medicina preventiva, controles clínicos, peluquería terapéutica y agenda en línea en un espacio sereno diseñado para el bienestar de tu mascota.',
+};
 
 /**
  * Single source of truth for `@kropy/tpl-services-meadow` (`templates/services/meadow`).
@@ -436,6 +448,7 @@ export const blueprint: SiteSectionBlueprint = {
         group: 'marca',
         help_text: 'URL https:// de un ícono PNG/SVG/ICO. Si se omite, se usa el favicon de la plantilla.',
       },
+      ...createSeoSettingsSchema(MEADOW_SEO_DEFAULTS),
     ],
     values: {
       theme_preset: 'meadow-light',
@@ -443,6 +456,7 @@ export const blueprint: SiteSectionBlueprint = {
       accent_color: '#C95222',
       show_theme_toggle: true,
       enable_organic_shapes: true,
+      ...createSeoSettingsValues(MEADOW_SEO_DEFAULTS),
     },
   },
 };

@@ -1,5 +1,5 @@
 ---
-import { buildSeoMeta } from '@kropy/astro-kit';
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import {
   AboutSection,
   BaseLayout,
@@ -15,7 +15,7 @@ import { withBase } from '../lib/base';
 import { loadSiteBundle } from '../lib/ikeda';
 
 const bundle = await loadSiteBundle();
-const { context, siteStatus, siteName, design, sections, catalog, articles, galleries, navItems } = bundle;
+const { context, siteStatus, siteName, design, globalSeo, sections, catalog, articles, galleries, navItems } = bundle;
 
 const hero = sections.hero;
 const about = sections.about;
@@ -52,12 +52,11 @@ function asStringArray(value: unknown): string[] {
 const heroHeadline = asString(hero?.content.headline) ?? hero?.title ?? siteName;
 const heroSubtitle = asString(hero?.content.subtitle) ?? hero?.description ?? null;
 
-const seo = buildSeoMeta({
-  title: siteName,
-  description: heroSubtitle ?? 'Sitio web oficial.',
-  canonicalUrl: context.siteUrl,
-  ogImage: asString(hero?.content.image_url),
-  noindex: siteStatus.suspended,
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  fallbackOgImage: asString(hero?.content.image_url),
   allowHttpUrls: context.allowHttpUrls,
 });
 

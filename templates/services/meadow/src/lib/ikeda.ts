@@ -1,6 +1,7 @@
 import {
   buildSafeCssVarsRule,
   createTenantClient,
+  extractGlobalSeoSettings,
   fetchBlogArticleBySlug,
   fetchBlogModule,
   fetchCatalogModule,
@@ -21,13 +22,14 @@ import {
   type GallerySummary,
   type ModuleAvailability,
   type PublicCalendarSummary,
+  type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
   type SiteStatus,
   type SiteTheme,
   type TenantRuntimeContext,
 } from '@kropy/astro-kit';
-import { blueprint } from '../blueprint';
+import { MEADOW_SEO_DEFAULTS, blueprint } from '../blueprint';
 import { withBase } from './base';
 import {
   extractMeadowContent,
@@ -143,6 +145,7 @@ export interface LoadedMeadowBundle {
   siteStatus: SiteStatus;
   siteName: string;
   design: ResolvedMeadowDesign;
+  globalSeo: ResolvedGlobalSeo;
   content: MeadowContent;
   galleries: GallerySummary[];
   galleryStatus: ModuleAvailability;
@@ -183,23 +186,28 @@ async function getCachedSiteSettings(
   return cachedSettingsPromise;
 }
 
-function buildMeadowDesign(
+function buildMeadowSettings(
   context: TenantRuntimeContext,
   siteStatus: SiteStatus,
   remoteSettings: SiteSettings | null,
-): ResolvedMeadowDesign {
+): { design: ResolvedMeadowDesign; globalSeo: ResolvedGlobalSeo } {
   const defaultFavicon = withBase('/favicon.svg');
   const envTheme = readEnvTheme();
 
   if (!blueprint.settings) {
     return {
-      theme: envTheme ?? 'meadow-light',
-      primaryColor: null,
-      accentColor: null,
-      faviconHref: defaultFavicon,
-      showThemeToggle: true,
-      enableOrganicShapes: true,
-      customCss: null,
+      design: {
+        theme: envTheme ?? 'meadow-light',
+        primaryColor: null,
+        accentColor: null,
+        faviconHref: defaultFavicon,
+        showThemeToggle: true,
+        enableOrganicShapes: true,
+        customCss: null,
+      },
+      globalSeo: extractGlobalSeoSettings(null, MEADOW_SEO_DEFAULTS, {
+        allowHttpUrls: context.allowHttpUrls,
+      }),
     };
   }
 
@@ -238,14 +246,22 @@ function buildMeadowDesign(
   const customCss =
     Object.keys(cssVars).length > 0 ? buildSafeCssVarsRule(cssVars) : null;
 
+  const globalSeo = extractGlobalSeoSettings(resolved, MEADOW_SEO_DEFAULTS, {
+    allowHttpUrls: context.allowHttpUrls,
+    allowRelativeUrls: false,
+  });
+
   return {
-    theme,
-    primaryColor: remotePrimary,
-    accentColor: remoteAccent,
-    faviconHref,
-    showThemeToggle,
-    enableOrganicShapes,
-    customCss,
+    design: {
+      theme,
+      primaryColor: remotePrimary,
+      accentColor: remoteAccent,
+      faviconHref,
+      showThemeToggle,
+      enableOrganicShapes,
+      customCss,
+    },
+    globalSeo,
   };
 }
 
@@ -333,11 +349,13 @@ export async function loadMeadowBundle(
 
   if (siteStatus.suspended) {
     const emptyContent = extractMeadowContent({}, { allowHttpUrls: context.allowHttpUrls });
+    const { design, globalSeo } = buildMeadowSettings(context, siteStatus, null);
     return {
       context,
       siteStatus,
       siteName: 'Clínica Brisa',
-      design: buildMeadowDesign(context, siteStatus, null),
+      design,
+      globalSeo,
       content: emptyContent,
       galleries: [],
       galleryStatus: 'SUSPENDED',
@@ -408,7 +426,7 @@ export async function loadMeadowBundle(
   }
 
   const content = extractMeadowContent(sections, { allowHttpUrls: context.allowHttpUrls });
-  const design = buildMeadowDesign(context, siteStatus, remoteSettings);
+  const { design, globalSeo } = buildMeadowSettings(context, siteStatus, remoteSettings);
   const siteName = content.hero.brandName;
 
   const catalogServices =
@@ -463,6 +481,7 @@ export async function loadMeadowBundle(
     siteStatus,
     siteName,
     design,
+    globalSeo,
     content,
     galleries,
     galleryStatus,

@@ -1,5 +1,5 @@
 ---
-import type { BlogArticleDetail } from '@kropy/astro-kit';
+import { resolveSiteSeo, type BlogArticleDetail } from '@kropy/astro-kit';
 import TerracottaFooter from '../../components/TerracottaFooter.astro';
 import TerracottaHeader from '../../components/TerracottaHeader.astro';
 import TerracottaLayout from '../../layouts/TerracottaLayout.astro';
@@ -38,30 +38,45 @@ interface Props {
 }
 
 const { mode, slug } = Astro.props;
-const { ctx, siteStatus, content, design, articles, navItems } = await loadTerracottaPageData({
-  isHome: false,
-});
+const { ctx, siteStatus, content, design, globalSeo, articles, navItems } =
+  await loadTerracottaPageData({
+    isHome: false,
+  });
 
 const article: BlogArticleDetail | null =
   mode === 'detail' && slug ? await loadTerracottaArticleDetail(ctx, siteStatus, slug) : null;
 
-const siteName = content.hero.brandSubtitle
-  ? `${content.hero.brandName} ${content.hero.brandSubtitle}`
-  : content.hero.brandName;
-
-const pageTitle =
+const seo =
   mode === 'detail' && article
-    ? `${article.seo.meta_title ?? article.title} — ${siteName}`
-    : `Diario del estudio — ${siteName}`;
-const pageDescription =
-  mode === 'detail' && article
-    ? article.seo.meta_description ?? article.excerpt
-    : 'Artículos sobre diseño gráfico, teoría del color, packaging y procesos creativos.';
-const pageImage =
-  mode === 'detail' && article
-    ? article.seo.og_image_url ?? article.cover_image_url
-    : articles[0]?.cover_image_url ?? null;
-const noindex = mode === 'detail' && article ? article.seo.noindex : false;
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: ctx.siteUrl,
+        route: {
+          title: article.seo.meta_title || article.title,
+          description: article.seo.meta_description || article.excerpt || undefined,
+          canonicalUrl: article.seo.canonical_url,
+          canonicalPath: `/blog/${encodeURIComponent(article.slug)}/`,
+          ogImage: article.seo.og_image_url || article.cover_image_url || undefined,
+          ogType: 'article',
+          noindex: article.seo.noindex,
+        },
+        allowHttpUrls: ctx.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: ctx.siteUrl,
+        route: {
+          title: 'Diario del estudio',
+          description:
+            'Artículos sobre diseño gráfico, teoría del color, packaging y procesos creativos.',
+          canonicalPath: '/blog/',
+          noindex: articles.length === 0,
+        },
+        fallbackOgImage: articles[0]?.cover_image_url ?? null,
+        allowHttpUrls: ctx.allowHttpUrls,
+      });
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -76,12 +91,7 @@ function formatDate(iso: string | null): string | null {
 ---
 
 <TerracottaLayout
-  title={pageTitle}
-  description={pageDescription}
-  siteName={siteName}
-  siteUrl={ctx.siteUrl}
-  image={pageImage}
-  noindex={noindex}
+  seo={seo}
   siteStatus={siteStatus}
   theme={design.theme}
   faviconHref={design.faviconHref}
