@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { PublicActiveOffer } from "@ikedadev/sdk";
 import type {
   AgendaServiceItem,
+  DaySchedule,
   PublicScheduleData,
   SelectedSlotInfo,
 } from "../types";
@@ -10,10 +11,14 @@ import {
   getCachedWeekSchedule,
 } from "../api/scheduleClient";
 import { requestOfferQuote, type PublicQuoteResult } from "../api/quoteClient";
-import { buildWeekSchedule } from "../utils/scheduleEngine";
+import {
+  buildWeekSchedule,
+  formatMinutesToHHMM,
+} from "../utils/scheduleEngine";
 import {
   DEFAULT_TIMEZONE,
   addDaysToDateKey,
+  buildZonedSlotTimestamp,
   formatWeekRangeLabel,
   getMondayOfWeekKey,
   getZonedDateParts,
@@ -30,11 +35,7 @@ import {
   buildBookingWhatsappUrl,
   buildGeneralWhatsappUrl,
 } from "../utils/whatsapp";
-import { AgendaHeader } from "./AgendaHeader";
-import { DesktopWeekGrid } from "./DesktopWeekGrid";
-import { MobileDayView } from "./MobileDayView";
 import {
-  AgendaEmptyBanner,
   AgendaErrorState,
   AgendaLoadingSkeleton,
 } from "./AgendaStates";
@@ -53,12 +54,75 @@ interface CouponState {
   quote: PublicQuoteResult["quote"];
 }
 
+interface DayTimeSlotPill {
+  id: string;
+  startMin: number;
+  endMin: number;
+  startLabel: string;
+  endLabel: string;
+  available: boolean;
+  isHappyHour: boolean;
+}
+
 const INITIAL_COUPON_STATE: CouponState = {
   status: "idle",
   code: null,
   message: null,
   quote: null,
 };
+
+function buildDayTimeSlots(
+  day: DaySchedule,
+  intervalMinutes: number,
+  timezone: string,
+  selectedService: AgendaServiceItem | null,
+  offers: PublicActiveOffer[],
+  now: Date
+): DayTimeSlotPill[] {
+  const step = Math.max(15, intervalMinutes || 30);
+  const byStart = new Map<number, DayTimeSlotPill>();
+
+  for (const slot of day.availableSlots) {
+    let isHappyHour = false;
+    if (selectedService && offers.length > 0) {
+      const ts = buildZonedSlotTimestamp(day.dateKey, slot.startMin, timezone);
+      const evaluation = evaluateServiceOffersAt(selectedService, offers, {
+        now,
+        scheduleAt: ts.date,
+      });
+      isHappyHour = evaluation.isHappyHour && evaluation.discountAmount > 0;
+    }
+
+    byStart.set(slot.startMin, {
+      id: slot.id,
+      startMin: slot.startMin,
+      endMin: slot.endMin,
+      startLabel: slot.startLabel,
+      endLabel: slot.endLabel,
+      available: true,
+      isHappyHour,
+    });
+  }
+
+  for (const seg of day.segments) {
+    if (seg.kind !== "busy" && seg.kind !== "past") continue;
+    for (let cursor = seg.startMin; cursor + step <= seg.endMin; cursor += step) {
+      if (byStart.has(cursor)) continue;
+      const endMin = cursor + step;
+      byStart.set(cursor, {
+        id: `${day.dateKey}-${cursor}-${seg.kind}`,
+        startMin: cursor,
+        endMin,
+        startLabel: formatMinutesToHHMM(cursor),
+        endLabel: formatMinutesToHHMM(endMin),
+        available: false,
+        isHappyHour: false,
+      });
+    }
+  }
+
+  return Array.from(byStart.values()).sort((a, b) => a.startMin - b.startMin);
+}
 
 export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
   whatsappPhone,
@@ -72,13 +136,14 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     () => services[0]?.id ?? null
   );
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlotInfo | null>(null);
+  const [clientName, setClientName] = useState<string>("");
+  const [clientNotes, setClientNotes] = useState<string>("");
 
   const [couponOpen, setCouponOpen] = useState<boolean>(false);
   const [couponInput, setCouponInput] = useState<string>("");
   const [couponState, setCouponState] = useState<CouponState>(INITIAL_COUPON_STATE);
   const [couponResetNotice, setCouponResetNotice] = useState<string | null>(null);
   const couponAbortRef = useRef<AbortController | null>(null);
-  const summaryRef = useRef<HTMLElement | null>(null);
 
   // Preselección de servicio desde ?service=<id> (enlace directo desde tarjetas del Home)
   useEffect(() => {
@@ -209,6 +274,23 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     );
   }, [model, selectedDateKey]);
 
+  const activeDay = useMemo(() => {
+    if (!model) return null;
+    return model.days.find((d) => d.dateKey === selectedDateKey) ?? model.days[0] ?? null;
+  }, [model, selectedDateKey]);
+
+  const activeDaySlots = useMemo(() => {
+    if (!activeDay || !model) return [];
+    return buildDayTimeSlots(
+      activeDay,
+      model.slotIntervalMinutes,
+      model.timezone,
+      selectedService,
+      offers,
+      now
+    );
+  }, [activeDay, model, selectedService, offers, now]);
+
   const clearCoupon = useCallback((notice?: string) => {
     couponAbortRef.current?.abort();
     couponAbortRef.current = null;
@@ -234,16 +316,33 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     [selectedServiceId, clearCoupon]
   );
 
+  const handleSelectDay = useCallback((dateKey: string) => {
+    setSelectedDateKey(dateKey);
+  }, []);
+
   const handleSelectSlot = useCallback(
-    (slot: SelectedSlotInfo) => {
-      setSelectedSlot(slot);
-      setSelectedDateKey(slot.dateKey);
+    (day: DaySchedule, pill: DayTimeSlotPill) => {
+      if (!pill.available || !model) return;
+      const ts = buildZonedSlotTimestamp(
+        day.dateKey,
+        pill.startMin,
+        model.timezone
+      );
+      setSelectedSlot({
+        id: pill.id,
+        dateKey: day.dateKey,
+        fullDateLabel: day.fullDateLabel,
+        startMin: pill.startMin,
+        endMin: pill.endMin,
+        startLabel: pill.startLabel,
+        endLabel: pill.endLabel,
+        scheduleAtIso: ts.iso,
+        scheduleAtDate: ts.date,
+      });
+      setSelectedDateKey(day.dateKey);
       clearCoupon();
-      if (typeof window !== "undefined" && window.innerWidth <= 900) {
-        summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
     },
-    [clearCoupon]
+    [model, clearCoupon]
   );
 
   const canGoPrev = weekStartKey > currentWeekMondayKey;
@@ -365,6 +464,11 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     setCouponState(INITIAL_COUPON_STATE);
   }, []);
 
+  const selectedServiceBadge = useMemo(() => {
+    if (!selectedService) return null;
+    return getServiceCardOfferBadge(selectedService, offers, now);
+  }, [selectedService, offers, now]);
+
   const hasHappyHourForService = useMemo(() => {
     if (!selectedService) return false;
     return offers.some(
@@ -375,7 +479,6 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     );
   }, [offers, selectedService, now]);
 
-  // Evaluación 100% local en navegador de ofertas automáticas / Happy Hour para el servicio y horario elegidos
   const localOfferEval = useMemo(() => {
     if (!selectedService) return null;
     return evaluateServiceOffersAt(selectedService, offers, {
@@ -384,7 +487,6 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     });
   }, [selectedService, offers, now, selectedSlot]);
 
-  // Resumen de precio efectivo (cupón validado en /api/offers/quote > oferta local > precio base)
   const pricingSummary = useMemo(() => {
     if (!selectedService) return null;
 
@@ -437,6 +539,8 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
 
     return buildBookingWhatsappUrl({
       phone: whatsappPhone,
+      clientName,
+      notes: clientNotes,
       serviceName: selectedService.name,
       durationLabel: selectedService.duration,
       fullDateLabel: selectedSlot?.fullDateLabel,
@@ -457,374 +561,408 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
         pricingSummary.currency
       ),
     });
-  }, [selectedService, pricingSummary, selectedSlot, whatsappPhone, couponState]);
+  }, [
+    selectedService,
+    pricingSummary,
+    selectedSlot,
+    whatsappPhone,
+    couponState,
+    clientName,
+    clientNotes,
+  ]);
 
   const headerRangeLabel =
     model?.rangeLabel ?? formatWeekRangeLabel(weekStartKey, weekEndKey);
 
+  const canSubmit = Boolean(selectedSlot);
+
   return (
-    <div className="an-booking-flow">
-      {/* PASO 1: Selector de Servicio */}
-      {services.length > 0 && (
-        <section className="an-booking-step" aria-labelledby="step-service-heading">
-          <div className="an-booking-step__head">
-            <span className="an-booking-step__num" aria-hidden="true">1</span>
-            <div>
-              <h2 id="step-service-heading" className="an-booking-step__title">
-                Elige tu masaje o terapia
-              </h2>
-              <p className="an-booking-step__desc">
-                Selecciona el servicio para ver el valor estimado y sus horarios con beneficio.
-              </p>
-            </div>
+    <div className="an-booking-layout">
+      {/* COLUMNA IZQUIERDA: Calendario limpio */}
+      <section className="an-cal-card" aria-label="Agenda pública de disponibilidad">
+        <header className="an-cal-card__header">
+          <div className="an-cal-card__heading">
+            <span className="an-cal-card__eyebrow">Agenda Anami Masoterapia</span>
+            <h2 className="an-cal-card__range">{headerRangeLabel}</h2>
           </div>
 
-          <div
-            className="an-service-picker"
-            role="radiogroup"
-            aria-label="Servicios disponibles"
-          >
-            {services.map((service) => {
-              const isSelected = selectedService?.id === service.id;
-              const badge = getServiceCardOfferBadge(service, offers, now);
-
-              return (
-                <button
-                  key={service.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  className={`an-service-option ${isSelected ? "is-selected" : ""}`}
-                  onClick={() => handleSelectService(service.id)}
-                >
-                  <div className="an-service-option__top">
-                    <span className="an-service-option__name">{service.name}</span>
-                    <span className="an-service-option__duration">{service.duration}</span>
-                  </div>
-
-                  {badge && (
-                    <div
-                      className={`an-service-option__badge an-service-option__badge--${badge.kind}`}
-                    >
-                      {badge.kind === "happy_hour"
-                        ? `Happy Hour · ${badge.scheduleLabel} · ${badge.discountLabel}`
-                        : `${badge.offerName} · ${badge.discountLabel}`}
-                    </div>
-                  )}
-
-                  <div className="an-service-option__pricing">
-                    {badge && badge.kind === "automatic" ? (
-                      <>
-                        <span className="an-service-option__price-old">
-                          {formatClpAmount(service.basePrice, service.currency)}
-                        </span>
-                        <span className="an-service-option__price-final">
-                          {formatClpAmount(badge.finalPrice, service.currency)}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="an-service-option__price-final">
-                        {formatClpAmount(service.basePrice, service.currency)}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+          <div className="an-cal-card__nav" role="group" aria-label="Navegación de semanas">
+            <button
+              type="button"
+              className="an-cal-nav-btn"
+              onClick={handlePrevWeek}
+              disabled={!canGoPrev || loading}
+            >
+              ← Anterior
+            </button>
+            <button
+              type="button"
+              className={`an-cal-nav-btn ${isCurrentWeek ? "is-current" : ""}`}
+              onClick={handleToday}
+              disabled={loading}
+            >
+              Hoy
+            </button>
+            <button
+              type="button"
+              className="an-cal-nav-btn"
+              onClick={handleNextWeek}
+              disabled={loading}
+            >
+              Siguiente →
+            </button>
           </div>
-        </section>
-      )}
+        </header>
 
-      {/* PASO 2: Calendario de Disponibilidad */}
-      <section className="an-booking-step" aria-labelledby="step-schedule-heading">
-        <div className="an-booking-step__head">
-          <span className="an-booking-step__num" aria-hidden="true">
-            {services.length > 0 ? "2" : "1"}
-          </span>
-          <div>
-            <h2 id="step-schedule-heading" className="an-booking-step__title">
-              Selecciona fecha y horario disponible
-            </h2>
-            <p className="an-booking-step__desc">
-              {hasHappyHourForService
-                ? "Los bloques destacados incluyen beneficio Happy Hour para el servicio elegido."
-                : "Disponibilidad en tiempo real en horario de Chile (Temuco)."}
-            </p>
-          </div>
-        </div>
+        <div className="an-cal-card__divider" aria-hidden="true" />
 
-        <section className="an-agenda" aria-label="Agenda pública de disponibilidad">
-          <AgendaHeader
-            rangeLabel={headerRangeLabel}
-            canGoPrev={canGoPrev}
-            isCurrentWeek={isCurrentWeek}
-            loading={loading}
-            hasHappyHourLegend={hasHappyHourForService}
+        {loading && <AgendaLoadingSkeleton />}
+
+        {!loading && error && (
+          <AgendaErrorState
+            message={error}
             whatsappPhone={whatsappPhone}
-            onPrevWeek={handlePrevWeek}
-            onToday={handleToday}
-            onNextWeek={handleNextWeek}
+            onRetry={handleRetry}
           />
+        )}
 
-          {loading && <AgendaLoadingSkeleton />}
-
-          {!loading && error && (
-            <AgendaErrorState
-              message={error}
-              whatsappPhone={whatsappPhone}
-              onRetry={handleRetry}
-            />
-          )}
-
-          {!loading && !error && model && (
-            <>
-              {!model.hasAnyAvailableSlot && (
-                <AgendaEmptyBanner
-                  allDaysClosed={model.allDaysClosed}
-                  whatsappPhone={whatsappPhone}
-                  onNextWeek={handleNextWeek}
-                />
-              )}
-
-              {!model.allDaysClosed && (
-                <>
-                  <DesktopWeekGrid
-                    model={model}
-                    selectedService={selectedService}
-                    offers={offers}
-                    now={now}
-                    selectedSlotId={selectedSlot?.id ?? null}
-                    onSelectSlot={handleSelectSlot}
-                  />
-                  <MobileDayView
-                    model={model}
-                    selectedDateKey={selectedDateKey}
-                    selectedService={selectedService}
-                    offers={offers}
-                    now={now}
-                    selectedSlotId={selectedSlot?.id ?? null}
-                    onSelectDate={setSelectedDateKey}
-                    onSelectSlot={handleSelectSlot}
-                  />
-                </>
-              )}
-            </>
-          )}
-        </section>
-      </section>
-
-      {/* PASO 3: Resumen, Cupón opcional y CTA WhatsApp */}
-      <section
-        ref={summaryRef}
-        className="an-booking-step an-booking-summary"
-        aria-labelledby="step-summary-heading"
-      >
-        <div className="an-booking-step__head">
-          <span className="an-booking-step__num" aria-hidden="true">
-            {services.length > 0 ? "3" : "2"}
-          </span>
-          <div>
-            <h2 id="step-summary-heading" className="an-booking-step__title">
-              Resumen de tu reserva
-            </h2>
-            <p className="an-booking-step__desc">
-              Revisa los detalles y envía tu solicitud directamente por WhatsApp.
-            </p>
-          </div>
-        </div>
-
-        <div className="an-summary-card">
-          <div className="an-summary-card__details">
-            <dl className="an-summary-list">
-              <div className="an-summary-list__row">
-                <dt>Servicio</dt>
-                <dd>
-                  {selectedService ? (
-                    <>
-                      <strong>{selectedService.name}</strong>
-                      <span className="an-summary-list__meta">
-                        {" "}· {selectedService.duration}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="an-summary-list__muted">A coordinar por WhatsApp</span>
-                  )}
-                </dd>
-              </div>
-
-              <div className="an-summary-list__row">
-                <dt>Fecha y hora</dt>
-                <dd>
-                  {selectedSlot ? (
-                    <strong>
-                      {selectedSlot.fullDateLabel} · {selectedSlot.startLabel} hrs
-                    </strong>
-                  ) : (
-                    <span className="an-summary-list__muted">
-                      Elige un bloque horario disponible arriba
+        {!loading && !error && model && (
+          <>
+            {/* Franja de 7 días */}
+            <div className="an-cal-days" role="tablist" aria-label="Días de la semana">
+              {model.days.map((day) => {
+                const isSelected = activeDay?.dateKey === day.dateKey;
+                const noSlots = day.availableCount === 0;
+                return (
+                  <button
+                    key={day.dateKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`an-cal-day ${isSelected ? "is-selected" : ""} ${noSlots ? "is-empty" : ""}`}
+                    onClick={() => handleSelectDay(day.dateKey)}
+                  >
+                    <span className="an-cal-day__weekday">{day.shortName}</span>
+                    <span className="an-cal-day__num">{day.dayNumber}</span>
+                    <span className="an-cal-day__meta">
+                      {day.availableCount > 0
+                        ? `${day.availableCount} disp.`
+                        : "Sin cupos"}
                     </span>
-                  )}
-                </dd>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Grilla de horarios del día seleccionado */}
+            {activeDay && activeDaySlots.length > 0 ? (
+              <div
+                className="an-cal-slots"
+                role="radiogroup"
+                aria-label={`Horarios para ${activeDay.fullDateLabel}`}
+              >
+                {activeDaySlots.map((slot) => {
+                  const isSelected = selectedSlot?.id === slot.id;
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      disabled={!slot.available}
+                      className={[
+                        "an-cal-slot",
+                        slot.available ? "is-available" : "is-busy",
+                        isSelected ? "is-selected" : "",
+                        slot.isHappyHour ? "is-happy-hour" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      onClick={() => handleSelectSlot(activeDay, slot)}
+                      title={
+                        slot.available
+                          ? slot.isHappyHour
+                            ? `${slot.startLabel} hrs · Happy Hour disponible`
+                            : `Seleccionar ${slot.startLabel} hrs`
+                          : `${slot.startLabel} hrs · No disponible`
+                      }
+                    >
+                      <span className="an-cal-slot__time">{slot.startLabel}</span>
+                      {slot.isHappyHour && slot.available && (
+                        <span className="an-cal-slot__dot" aria-label="Happy Hour" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-
-              {pricingSummary && (
-                <>
-                  <div className="an-summary-list__row">
-                    <dt>Valor normal</dt>
-                    <dd className="an-tabular">
-                      {formatClpAmount(
-                        pricingSummary.basePrice,
-                        pricingSummary.currency
-                      )}
-                    </dd>
-                  </div>
-
-                  {pricingSummary.discountAmount > 0 && pricingSummary.benefitLabel && (
-                    <div className="an-summary-list__row an-summary-list__row--discount">
-                      <dt>{pricingSummary.benefitLabel}</dt>
-                      <dd className="an-tabular">
-                        −
-                        {formatClpAmount(
-                          pricingSummary.discountAmount,
-                          pricingSummary.currency
-                        )}
-                      </dd>
-                    </div>
-                  )}
-
-                  <div className="an-summary-list__row an-summary-list__row--total">
-                    <dt>Total estimado</dt>
-                    <dd className="an-tabular">
-                      {formatClpAmount(
-                        pricingSummary.finalPrice,
-                        pricingSummary.currency
-                      )}
-                    </dd>
-                  </div>
-                </>
-              )}
-            </dl>
-
-            {/* Cupón de descuento opcional */}
-            {selectedService && (
-              <div className="an-coupon-box">
-                {!couponOpen && couponState.status !== "applied" ? (
+            ) : (
+              <div className="an-cal-empty-day" role="status">
+                <p>
+                  {activeDay?.isClosedDay
+                    ? "No hay atención programada para este día."
+                    : "No quedan cupos disponibles para este día."}
+                </p>
+                {!model.hasAnyAvailableSlot && (
                   <button
                     type="button"
-                    className="an-coupon-box__toggle"
-                    onClick={() => setCouponOpen(true)}
+                    className="an-cal-nav-btn"
+                    onClick={handleNextWeek}
                   >
-                    ¿Tienes un código de descuento?
+                    Ver próxima semana →
                   </button>
-                ) : (
-                  <form className="an-coupon-box__form" onSubmit={handleApplyCoupon}>
-                    <label htmlFor="an-coupon-input" className="an-coupon-box__label">
-                      Código de descuento (opcional)
-                    </label>
-                    <div className="an-coupon-box__row">
-                      <input
-                        id="an-coupon-input"
-                        type="text"
-                        className="an-coupon-box__input"
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder="Ej. BIENVENIDA15"
-                        maxLength={40}
-                        autoComplete="off"
-                        disabled={couponState.status === "loading"}
-                      />
-                      <button
-                        type="submit"
-                        className="an-coupon-box__apply"
-                        disabled={
-                          couponState.status === "loading" || !couponInput.trim()
-                        }
-                      >
-                        {couponState.status === "loading" ? "Validando…" : "Aplicar"}
-                      </button>
-                    </div>
-
-                    {couponState.status === "applied" && couponState.code && (
-                      <div className="an-coupon-box__feedback an-coupon-box__feedback--ok" role="status">
-                        <span>
-                          Código <strong>{couponState.code}</strong> aplicado correctamente.
-                        </span>
-                        <button
-                          type="button"
-                          className="an-coupon-box__remove"
-                          onClick={handleRemoveCoupon}
-                        >
-                          Quitar
-                        </button>
-                      </div>
-                    )}
-
-                    {couponState.status === "rejected" && couponState.message && (
-                      <p
-                        className="an-coupon-box__feedback an-coupon-box__feedback--error"
-                        role="alert"
-                      >
-                        {couponState.message}
-                      </p>
-                    )}
-
-                    {couponState.status === "fallback" && couponState.message && (
-                      <div
-                        className="an-coupon-box__feedback an-coupon-box__feedback--info"
-                        role="status"
-                      >
-                        <span>{couponState.message}</span>
-                        <button
-                          type="button"
-                          className="an-coupon-box__remove"
-                          onClick={handleRemoveCoupon}
-                        >
-                          Quitar
-                        </button>
-                      </div>
-                    )}
-                  </form>
-                )}
-
-                {couponResetNotice && (
-                  <p className="an-coupon-box__notice" role="status">
-                    {couponResetNotice}
-                  </p>
                 )}
               </div>
             )}
+
+            <footer className="an-cal-card__footer">
+              <span>
+                Disponibilidad en tiempo real · Zona horaria:{" "}
+                <strong>{model.timezone}</strong>
+              </span>
+              {hasHappyHourForService && (
+                <span className="an-cal-card__hh-hint">
+                  <span className="an-cal-slot__dot" aria-hidden="true" />
+                  Happy Hour activo
+                </span>
+              )}
+            </footer>
+          </>
+        )}
+      </section>
+
+      {/* COLUMNA DERECHA: Reserva rápida */}
+      <aside className="an-form-card" aria-labelledby="quick-booking-heading">
+        <header className="an-form-card__header">
+          <span className="an-form-card__eyebrow">Reserva rápida</span>
+          <h2 id="quick-booking-heading" className="an-form-card__title">
+            Completa tu solicitud
+          </h2>
+        </header>
+
+        <div className="an-form-card__fields">
+          {services.length > 0 && (
+            <div className="an-field">
+              <label htmlFor="an-service-select" className="an-field__label">
+                Servicio
+              </label>
+              <div className="an-select-wrap">
+                <select
+                  id="an-service-select"
+                  className="an-field__control an-field__select"
+                  value={selectedService?.id ?? ""}
+                  onChange={(e) => handleSelectService(e.target.value)}
+                >
+                  {services.map((service) => (
+                    <option key={service.id} value={service.id}>
+                      {service.name} ({service.duration}) —{" "}
+                      {formatClpAmount(service.basePrice, service.currency)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {selectedServiceBadge && (
+                <p
+                  className={`an-field__badge an-field__badge--${selectedServiceBadge.kind}`}
+                >
+                  {selectedServiceBadge.kind === "happy_hour"
+                    ? `Happy Hour · ${selectedServiceBadge.scheduleLabel} · ${selectedServiceBadge.discountLabel}`
+                    : `${selectedServiceBadge.offerName} · ${selectedServiceBadge.discountLabel}`}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="an-field">
+            <label htmlFor="an-client-name" className="an-field__label">
+              Tu nombre
+            </label>
+            <input
+              id="an-client-name"
+              type="text"
+              className="an-field__control"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              placeholder="Ej. Camila Rojas"
+              maxLength={80}
+              autoComplete="name"
+            />
           </div>
 
-          <div className="an-summary-card__action">
+          <div className="an-field">
+            <label htmlFor="an-client-notes" className="an-field__label">
+              Detalle o preferencia (opcional)
+            </label>
+            <input
+              id="an-client-notes"
+              type="text"
+              className="an-field__control"
+              value={clientNotes}
+              onChange={(e) => setClientNotes(e.target.value)}
+              placeholder="Ej. Sede Temuco, molestia en espalda alta"
+              maxLength={160}
+            />
+          </div>
+
+          {/* Cupón opcional discreto */}
+          {selectedService && (
+            <div className="an-coupon-mini">
+              {!couponOpen && couponState.status !== "applied" ? (
+                <button
+                  type="button"
+                  className="an-coupon-mini__toggle"
+                  onClick={() => setCouponOpen(true)}
+                >
+                  ¿Tienes un código de descuento?
+                </button>
+              ) : (
+                <form className="an-coupon-mini__form" onSubmit={handleApplyCoupon}>
+                  <label htmlFor="an-coupon-input" className="an-field__label">
+                    Código de descuento
+                  </label>
+                  <div className="an-coupon-mini__row">
+                    <input
+                      id="an-coupon-input"
+                      type="text"
+                      className="an-field__control"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="Ej. BIENVENIDA15"
+                      maxLength={40}
+                      autoComplete="off"
+                      disabled={couponState.status === "loading"}
+                    />
+                    <button
+                      type="submit"
+                      className="an-coupon-mini__btn"
+                      disabled={
+                        couponState.status === "loading" || !couponInput.trim()
+                      }
+                    >
+                      {couponState.status === "loading" ? "…" : "Aplicar"}
+                    </button>
+                  </div>
+
+                  {couponState.status === "applied" && couponState.code && (
+                    <div className="an-coupon-mini__msg an-coupon-mini__msg--ok" role="status">
+                      <span>
+                        Código <strong>{couponState.code}</strong> aplicado.
+                      </span>
+                      <button
+                        type="button"
+                        className="an-coupon-mini__remove"
+                        onClick={handleRemoveCoupon}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  )}
+
+                  {couponState.status === "rejected" && couponState.message && (
+                    <p className="an-coupon-mini__msg an-coupon-mini__msg--err" role="alert">
+                      {couponState.message}
+                    </p>
+                  )}
+
+                  {couponState.status === "fallback" && couponState.message && (
+                    <div className="an-coupon-mini__msg an-coupon-mini__msg--info" role="status">
+                      <span>{couponState.message}</span>
+                      <button
+                        type="button"
+                        className="an-coupon-mini__remove"
+                        onClick={handleRemoveCoupon}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  )}
+                </form>
+              )}
+
+              {couponResetNotice && (
+                <p className="an-coupon-mini__msg an-coupon-mini__msg--info" role="status">
+                  {couponResetNotice}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Caja de estado / resumen */}
+          <div className={`an-selection-box ${canSubmit ? "is-ready" : ""}`} role="status">
+            {selectedSlot ? (
+              <>
+                <div className="an-selection-box__slot">
+                  <span className="an-selection-box__label">Horario seleccionado</span>
+                  <strong>
+                    {selectedSlot.fullDateLabel} · {selectedSlot.startLabel} hrs
+                  </strong>
+                </div>
+                {pricingSummary && (
+                  <div className="an-selection-box__price an-tabular">
+                    {pricingSummary.discountAmount > 0 ? (
+                      <>
+                        <span className="an-selection-box__old">
+                          {formatClpAmount(
+                            pricingSummary.basePrice,
+                            pricingSummary.currency
+                          )}
+                        </span>
+                        <strong>
+                          {formatClpAmount(
+                            pricingSummary.finalPrice,
+                            pricingSummary.currency
+                          )}
+                        </strong>
+                      </>
+                    ) : (
+                      <strong>
+                        {formatClpAmount(
+                          pricingSummary.finalPrice,
+                          pricingSummary.currency
+                        )}
+                      </strong>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="an-selection-box__placeholder">
+                Selecciona un día y un horario disponible en el calendario para continuar.
+              </p>
+            )}
+          </div>
+
+          {canSubmit ? (
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={`an-wa-cta ${!selectedSlot && model?.hasAnyAvailableSlot ? "is-pending" : ""}`}
+              className="an-submit-btn is-ready"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 32 32"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M16 2C8.268 2 2 8.268 2 16c0 2.476.643 4.814 1.777 6.85L2.6 29.4l6.65-1.74C11.186 28.357 13.524 29 16 29c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 24.5c-2.18 0-4.24-.567-6.04-1.556l-.433-.238-3.77.986.996-3.675-.24-.44C5.568 20.24 5 18.18 5 16c0-6.065 4.935-11 11-11s11 4.935 11 11-4.935 11-11 11z" />
-              </svg>
-              <span>
-                {selectedSlot
-                  ? "Reservar por WhatsApp"
-                  : "Consultar disponibilidad por WhatsApp"}
-              </span>
+              Solicitar hora seleccionada
             </a>
-            <p className="an-summary-card__footnote">
-              {selectedSlot
-                ? "Se abrirá WhatsApp con tu servicio, horario y valor listos para confirmar."
-                : "Selecciona un bloque arriba para incluir fecha y hora exactas en tu mensaje."}
-            </p>
-          </div>
+          ) : (
+            <button
+              type="button"
+              className="an-submit-btn"
+              disabled
+              aria-disabled="true"
+            >
+              Solicitar hora seleccionada
+            </button>
+          )}
+
+          <p className="an-form-card__alt">
+            ¿Prefieres coordinar directo?{" "}
+            <a
+              href={buildGeneralWhatsappUrl(whatsappPhone)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Escribir por WhatsApp
+            </a>
+          </p>
         </div>
-      </section>
+      </aside>
     </div>
   );
 };

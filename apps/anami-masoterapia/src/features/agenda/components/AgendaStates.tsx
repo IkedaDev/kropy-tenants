@@ -15,7 +15,7 @@ export const AgendaLoadingSkeleton: React.FC = () => {
         ))}
       </div>
       <div className="an-agenda__skeleton-body">
-        {Array.from({ length: 6 }).map((_, idx) => (
+        {Array.from({ length: 10 }).map((_, idx) => (
           <div key={idx} className="an-agenda__skeleton-row" />
         ))}
       </div>

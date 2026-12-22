@@ -7,6 +7,8 @@ export function normalizeWhatsappPhone(phone?: string): string {
 
 export interface BookingWhatsappParams {
   phone?: string;
+  clientName?: string;
+  notes?: string;
   serviceName: string;
   durationLabel?: string;
   fullDateLabel?: string;
@@ -21,13 +23,22 @@ export interface BookingWhatsappParams {
 
 export function buildBookingWhatsappUrl(params: BookingWhatsappParams): string {
   const cleanPhone = normalizeWhatsappPhone(params.phone);
+  const trimmedName = params.clientName?.trim();
+  const trimmedNotes = params.notes?.trim();
+
   const lines: string[] = [
-    "¡Hola Anami! Me gustaría reservar una sesión:",
+    trimmedName
+      ? `¡Hola Anami! Soy ${trimmedName} y me gustaría reservar una sesión:`
+      : "¡Hola Anami! Me gustaría reservar una sesión:",
     `• Servicio: ${params.serviceName}${params.durationLabel ? ` (${params.durationLabel})` : ""}`,
   ];
 
   if (params.fullDateLabel && params.timeLabel) {
     lines.push(`• Horario solicitado: ${params.fullDateLabel} a las ${params.timeLabel} hrs`);
+  }
+
+  if (trimmedNotes) {
+    lines.push(`• Detalle: ${trimmedNotes}`);
   }
 
   lines.push(`• Valor normal: ${params.basePriceFormatted}`);
