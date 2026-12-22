@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * Blueprint validator & portable JSON exporter for `kropy-tenants` templates.
+ * Blueprint validator & portable JSON exporter for `kropy-tenants` (`templates/` and `apps/`).
  *
  * Usage:
  *   pnpm blueprint:check
- *   pnpm blueprint:export <template> [--out ./path.json] [--no-content]
+ *   pnpm blueprint:export <target> [--out ./path.json] [--no-content]
+ *   pnpm blueprint:export --all [--no-content]
  *
  * Examples:
  *   pnpm blueprint:export base
  *   pnpm blueprint:export minimal
+ *   pnpm blueprint:export apps/anami-masoterapia
+ *   pnpm blueprint:export anami-masoterapia
  *   pnpm blueprint:export portfolio-minimal --no-content --out ./my-blueprint.json
+ *   pnpm blueprint:export --all
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +21,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const templatesRoot = path.join(repoRoot, 'templates');
+const DISCOVERY_ROOTS = ['templates', 'apps'];
+const IGNORED_DIRS = new Set(['node_modules', '.astro', '.wrangler', 'dist']);
 
 const EXPECTED_SCHEMA_VERSION = 1;
 const MAX_SECTIONS = 50;
@@ -54,29 +59,37 @@ const REQUIRED_SEO_SETTING_SPECS = [
 ];
 const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-function discoverTemplates() {
+function discoverProjects() {
   const discovered = [];
-  if (!fs.existsSync(templatesRoot)) return discovered;
 
-  const firstLevel = fs.readdirSync(templatesRoot, { withFileTypes: true });
-  for (const entry of firstLevel) {
-    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-    const candidate = path.join(templatesRoot, entry.name);
-    const pkgPath = path.join(candidate, 'package.json');
+  for (const group of DISCOVERY_ROOTS) {
+    const groupRoot = path.join(repoRoot, group);
+    if (!fs.existsSync(groupRoot)) continue;
 
-    if (fs.existsSync(pkgPath)) {
-      discovered.push(buildTemplateEntry(candidate, pkgPath));
-      continue;
-    }
+    const firstLevel = fs.readdirSync(groupRoot, { withFileTypes: true });
+    for (const entry of firstLevel) {
+      if (!entry.isDirectory() || entry.name.startsWith('.') || IGNORED_DIRS.has(entry.name)) {
+        continue;
+      }
+      const candidate = path.join(groupRoot, entry.name);
+      const pkgPath = path.join(candidate, 'package.json');
 
-    // Check 2nd level (e.g. templates/portfolios/minimal)
-    const secondLevel = fs.readdirSync(candidate, { withFileTypes: true });
-    for (const sub of secondLevel) {
-      if (!sub.isDirectory() || sub.name.startsWith('.')) continue;
-      const subCandidate = path.join(candidate, sub.name);
-      const subPkgPath = path.join(subCandidate, 'package.json');
-      if (fs.existsSync(subPkgPath)) {
-        discovered.push(buildTemplateEntry(subCandidate, subPkgPath));
+      if (fs.existsSync(pkgPath)) {
+        discovered.push(buildProjectEntry(candidate, pkgPath, group));
+        continue;
+      }
+
+      // Check 2nd level (e.g. templates/portfolios/minimal)
+      const secondLevel = fs.readdirSync(candidate, { withFileTypes: true });
+      for (const sub of secondLevel) {
+        if (!sub.isDirectory() || sub.name.startsWith('.') || IGNORED_DIRS.has(sub.name)) {
+          continue;
+        }
+        const subCandidate = path.join(candidate, sub.name);
+        const subPkgPath = path.join(subCandidate, 'package.json');
+        if (fs.existsSync(subPkgPath)) {
+          discovered.push(buildProjectEntry(subCandidate, subPkgPath, group));
+        }
       }
     }
   }
@@ -84,11 +97,12 @@ function discoverTemplates() {
   return discovered.sort((a, b) => a.relDir.localeCompare(b.relDir));
 }
 
-function buildTemplateEntry(dir, pkgPath) {
+function buildProjectEntry(dir, pkgPath, group) {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
   const relDir = path.relative(repoRoot, dir).replace(/\\/g, '/');
   return {
     dir,
+    group,
     relDir,
     slug: path.basename(dir),
     packageName: typeof pkg.name === 'string' ? pkg.name : '',
@@ -432,6 +446,12 @@ function validateBlueprint(bp, relDir) {
       errors.push(`${secPath} (${sec.section_key ?? '?'}): invalid status "${sec.status}"`);
     }
 
+    if (sec.is_structure_locked !== true) {
+      errors.push(
+        `${secPath} (${sec.section_key ?? '?'}): \`is_structure_locked\` must be \`true\` to lock the Astro contract`,
+      );
+    }
+
     validateFieldsSchema(
       sec.fields_schema,
       `${secPath} (${sec.section_key ?? '?'}).fields_schema`,
@@ -457,6 +477,7 @@ function validateBlueprint(bp, relDir) {
 function parseArgs(argv) {
   const args = {
     check: false,
+    all: false,
     noContent: false,
     out: null,
     target: null,
@@ -466,6 +487,8 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === '--check') {
       args.check = true;
+    } else if (token === '--all') {
+      args.all = true;
     } else if (token === '--no-content') {
       args.noContent = true;
     } else if (token === '--out') {
@@ -487,32 +510,32 @@ function parseArgs(argv) {
   return args;
 }
 
-async function runCheck(templates) {
-  if (templates.length === 0) {
-    console.error('[blueprint:check] No templates found under templates/.');
+async function runCheck(projects) {
+  if (projects.length === 0) {
+    console.error('[blueprint:check] No projects found under templates/ or apps/.');
     process.exit(1);
   }
 
   let totalErrors = 0;
-  for (const tpl of templates) {
+  for (const project of projects) {
     try {
-      const bp = await loadBlueprint(tpl);
-      const errors = validateBlueprint(bp, tpl.relDir);
+      const bp = await loadBlueprint(project);
+      const errors = validateBlueprint(bp, project.relDir);
       if (errors.length > 0) {
         totalErrors += errors.length;
-        console.error(`[blueprint:check] FAILED ${tpl.relDir}:`);
+        console.error(`[blueprint:check] FAILED ${project.relDir}:`);
         for (const err of errors) {
           console.error(`  - ${err}`);
         }
       } else {
         const keys = bp.sections.map((s) => s.section_key).join(', ');
         console.log(
-          `[blueprint:check] OK ${tpl.relDir} (template="${bp.template}", ${bp.sections.length} sections: ${keys})`,
+          `[blueprint:check] OK ${project.relDir} (template="${bp.template}", ${bp.sections.length} sections: ${keys})`,
         );
       }
     } catch (err) {
       totalErrors += 1;
-      console.error(`[blueprint:check] FAILED ${tpl.relDir}: ${err.message}`);
+      console.error(`[blueprint:check] FAILED ${project.relDir}: ${err.message}`);
     }
   }
 
@@ -521,63 +544,12 @@ async function runCheck(templates) {
     process.exit(1);
   }
 
-  console.log(`\n[blueprint:check] PASSED: ${templates.length} template blueprint(s) verified.`);
+  console.log(`\n[blueprint:check] PASSED: ${projects.length} blueprint(s) verified across templates/ and apps/.`);
 }
 
-async function runExport(templates, args) {
-  if (!args.target) {
-    console.error(
-      'Usage: pnpm blueprint:export <template> [--out ./path.json] [--no-content]\n' +
-        '       pnpm blueprint:check',
-    );
-    process.exit(1);
-  }
-
-  const normalizedTarget = args.target.trim().toLowerCase().replace(/\\/g, '/').replace(/\/+$/, '');
-  const loaded = [];
-  for (const tpl of templates) {
-    try {
-      const bp = await loadBlueprint(tpl);
-      loaded.push({ tpl, bp });
-    } catch {
-      loaded.push({ tpl, bp: null });
-    }
-  }
-
-  const match = loaded.find(({ tpl, bp }) => {
-    const candidates = [
-      tpl.slug,
-      tpl.relDir,
-      tpl.relDir.replace(/^templates\//, ''),
-      tpl.packageName,
-      bp?.template,
-    ]
-      .filter(Boolean)
-      .map((c) => String(c).toLowerCase());
-    return candidates.includes(normalizedTarget);
-  });
-
-  if (!match) {
-    const available = loaded
-      .map(({ tpl, bp }) => (bp?.template ? `${bp.template} (${tpl.relDir})` : tpl.relDir))
-      .join(', ');
-    console.error(`[blueprint:export] Template "${args.target}" not found. Available: ${available}`);
-    process.exit(1);
-  }
-
-  const { tpl } = match;
-  const bp = match.bp ?? (await loadBlueprint(tpl));
-  const errors = validateBlueprint(bp, tpl.relDir);
-  if (errors.length > 0) {
-    console.error(`[blueprint:export] Validation failed for ${tpl.relDir}:`);
-    for (const err of errors) {
-      console.error(`  - ${err}`);
-    }
-    process.exit(1);
-  }
-
+function buildExportPayload(bp, noContent) {
   const sections = bp.sections.map((sec) => {
-    if (args.noContent) {
+    if (noContent) {
       const { content: _omitted, ...schemaOnly } = sec;
       return schemaOnly;
     }
@@ -585,7 +557,7 @@ async function runExport(templates, args) {
   });
 
   const settings = bp.settings
-    ? args.noContent
+    ? noContent
       ? (() => {
           const { values: _omitted, ...schemaOnlySettings } = bp.settings;
           return schemaOnlySettings;
@@ -593,16 +565,18 @@ async function runExport(templates, args) {
       : bp.settings
     : undefined;
 
-  const payload = {
+  return {
     schema_version: bp.schema_version,
     template: bp.template,
     exported_at: new Date().toISOString(),
     sections,
     ...(settings ? { settings } : {}),
   };
+}
 
-  const outPath = args.out
-    ? path.resolve(process.cwd(), args.out)
+function writeExportFile(bp, payload, customOut, noContent) {
+  const outPath = customOut
+    ? path.resolve(process.cwd(), customOut)
     : path.join(repoRoot, 'blueprints', `${bp.template}.blueprint.json`);
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -610,16 +584,154 @@ async function runExport(templates, args) {
 
   const relOut = path.relative(repoRoot, outPath).replace(/\\/g, '/');
   console.log(
-    `[blueprint:export] Exported "${bp.template}" (${sections.length} sections${args.noContent ? ', schema-only' : ''}) -> ${relOut}`,
+    `[blueprint:export] Exported "${bp.template}" (${payload.sections.length} sections${noContent ? ', schema-only' : ''}) -> ${relOut}`,
   );
   console.log(`[blueprint:export] Ready to import in portal/web (Mi Sitio Web): ${outPath}`);
 }
 
+async function runExportAll(projects, args) {
+  if (args.target) {
+    console.error('[blueprint:export] Cannot combine --all with a positional <target> argument.');
+    process.exit(1);
+  }
+  if (args.out) {
+    console.error(
+      '[blueprint:export] Flag --out cannot be combined with --all (all blueprints are exported to blueprints/<template>.blueprint.json).',
+    );
+    process.exit(1);
+  }
+  if (projects.length === 0) {
+    console.error('[blueprint:export] No projects found under templates/ or apps/.');
+    process.exit(1);
+  }
+
+  let totalErrors = 0;
+  const seenTemplateNames = new Map();
+
+  for (const project of projects) {
+    try {
+      const bp = await loadBlueprint(project);
+      const errors = validateBlueprint(bp, project.relDir);
+      if (errors.length > 0) {
+        totalErrors += errors.length;
+        console.error(`[blueprint:export] Validation failed for ${project.relDir}:`);
+        for (const err of errors) {
+          console.error(`  - ${err}`);
+        }
+        continue;
+      }
+
+      const prevRelDir = seenTemplateNames.get(bp.template);
+      if (prevRelDir) {
+        totalErrors += 1;
+        console.error(
+          `[blueprint:export] Duplicate blueprint template id "${bp.template}" found in ${prevRelDir} and ${project.relDir}.`,
+        );
+        continue;
+      }
+      seenTemplateNames.set(bp.template, project.relDir);
+
+      const payload = buildExportPayload(bp, args.noContent);
+      writeExportFile(bp, payload, null, args.noContent);
+    } catch (err) {
+      totalErrors += 1;
+      console.error(`[blueprint:export] FAILED ${project.relDir}: ${err.message}`);
+    }
+  }
+
+  if (totalErrors > 0) {
+    console.error(`\n[blueprint:export] Failed with ${totalErrors} error(s).`);
+    process.exit(1);
+  }
+
+  console.log(`\n[blueprint:export] SUCCESS: Exported ${seenTemplateNames.size} blueprint(s) to blueprints/.`);
+}
+
+function getCandidateAliases(project, bp) {
+  const withoutRootPrefix = project.relDir.replace(/^(?:templates|apps)\//, '');
+  return Array.from(
+    new Set(
+      [
+        project.slug,
+        project.relDir,
+        withoutRootPrefix,
+        project.packageName,
+        bp?.template,
+      ]
+        .filter(Boolean)
+        .map((c) => String(c).toLowerCase()),
+    ),
+  );
+}
+
+async function runExport(projects, args) {
+  if (args.all) {
+    await runExportAll(projects, args);
+    return;
+  }
+
+  if (!args.target) {
+    console.error(
+      'Usage: pnpm blueprint:export <target> [--out ./path.json] [--no-content]\n' +
+        '       pnpm blueprint:export --all [--no-content]\n' +
+        '       pnpm blueprint:check',
+    );
+    process.exit(1);
+  }
+
+  const normalizedTarget = args.target.trim().toLowerCase().replace(/\\/g, '/').replace(/\/+$/, '');
+  const loaded = [];
+  for (const project of projects) {
+    try {
+      const bp = await loadBlueprint(project);
+      loaded.push({ project, bp });
+    } catch {
+      loaded.push({ project, bp: null });
+    }
+  }
+
+  const matches = loaded.filter(({ project, bp }) =>
+    getCandidateAliases(project, bp).includes(normalizedTarget),
+  );
+
+  if (matches.length === 0) {
+    const available = loaded
+      .map(({ project, bp }) => (bp?.template ? `${bp.template} (${project.relDir})` : project.relDir))
+      .join(', ');
+    console.error(`[blueprint:export] Target "${args.target}" not found. Available: ${available}`);
+    process.exit(1);
+  }
+
+  if (matches.length > 1) {
+    const conflicting = matches
+      .map(({ project, bp }) => (bp?.template ? `${project.relDir} (template="${bp.template}")` : project.relDir))
+      .join(', ');
+    console.error(
+      `[blueprint:export] Ambiguous target "${args.target}" matched multiple projects: ${conflicting}. Specify the relative path (e.g. "${matches[0].project.relDir}").`,
+    );
+    process.exit(1);
+  }
+
+  const { project } = matches[0];
+  const bp = matches[0].bp ?? (await loadBlueprint(project));
+  const errors = validateBlueprint(bp, project.relDir);
+  if (errors.length > 0) {
+    console.error(`[blueprint:export] Validation failed for ${project.relDir}:`);
+    for (const err of errors) {
+      console.error(`  - ${err}`);
+    }
+    process.exit(1);
+  }
+
+  const payload = buildExportPayload(bp, args.noContent);
+  writeExportFile(bp, payload, args.out, args.noContent);
+}
+
 const args = parseArgs(process.argv.slice(2));
-const templates = discoverTemplates();
+const projects = discoverProjects();
 
 if (args.check) {
-  await runCheck(templates);
+  await runCheck(projects);
 } else {
-  await runExport(templates, args);
+  await runExport(projects, args);
 }

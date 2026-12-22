@@ -27,8 +27,9 @@ Este directorio aloja sitios públicos que requieren diseño, rutas o BFF propio
    }
    ```
 3. Centraliza la lectura de variables de entorno (`IKEDA_API_URL`, `IKEDA_API_KEY`, `IKEDA_TENANT_ID`) en un único archivo `src/lib/ikeda.ts` del sitio (nunca dentro de `packages/astro-kit`).
-4. Configura `wrangler.jsonc` para **Cloudflare Workers Static Assets** con `assets.not_found_handling: "404-page"`.
-5. Respeta el flujo de suspensión (`BaseLayout` + `resolveSiteStatus` + `404.astro`) y ejecuta `pnpm validate` en la raíz antes de hacer merge.
+4. Crea `src/blueprint.ts` cumpliendo `.agent/rules/template-blueprints.md` (todas las `section_key` reales con `is_structure_locked: true` y bloque `settings` con las 5 claves SEO obligatorias vía `@kropy/astro-kit/seo-schema`).
+5. Configura `wrangler.jsonc` para **Cloudflare Workers Static Assets** con `assets.not_found_handling: "404-page"`.
+6. Respeta el flujo de suspensión (`BaseLayout` + `resolveSiteStatus` + `404.astro`) y ejecuta `pnpm validate` en la raíz antes de hacer merge.
 
 ## Regla de Compatibilidad
 

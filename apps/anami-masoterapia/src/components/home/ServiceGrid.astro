@@ -1,15 +1,15 @@
 ---
-// src/components/ServiceGrid.astro
-interface Service {
-  name: string;
-  duration: string;
-  description: string;
-  price: string;
-  imageUrl?: string;
-}
+// src/components/home/ServiceGrid.astro
+import type { PublicActiveOffer } from "@ikedadev/sdk";
+import type { ServiceCardItem } from "../../lib/ikeda";
+import {
+  formatClpAmount,
+  getServiceCardOfferBadge,
+} from "../../features/agenda/utils/offers";
 
 interface Props {
-  services: Service[];
+  services: ServiceCardItem[];
+  offers?: PublicActiveOffer[];
   phone?: string;
   subtitle?: string;
   title?: string;
@@ -17,112 +17,214 @@ interface Props {
 
 const {
   services,
-  phone = "56963564897",
+  offers = [],
   subtitle = "Servicios Destacados",
   title = "Encuentra el masaje perfecto para ti",
 } = Astro.props;
+
+const now = new Date();
 ---
 
 <section class="an-services">
-  <h2 class="an-services__title">
+  <header class="an-services__header">
     {subtitle && <span class="an-services__subtitle">{subtitle}</span>}
-    {title}
-  </h2>
+    <h2 class="an-services__title">{title}</h2>
+  </header>
 
-  <div class="an-services__grid">
-    {services.map((service) => (
-      <div 
-        class="an-service-card" 
-        data-service-name={service.name}
-        data-phone={phone}
-        role="button"
-        tabindex="0"
-      >
-        <div class="an-service-card__header">
-          <h4 class="an-service-card__name">{service.name}</h4>
-          <span class="an-service-card__duration">{service.duration}</span>
-        </div>
-        <p class="an-service-card__description">{service.description}</p>
-        <div class="an-service-card__footer">
-          <span class="an-service-card__price">{service.price}</span>
-        </div>
-      </div>
-    ))}
-  </div>
+  {services.length > 0 ? (
+    <div class="an-services__grid">
+      {services.map((service) => {
+        const badge = getServiceCardOfferBadge(service, offers, now);
+        const agendaHref = `/agenda?service=${encodeURIComponent(service.id)}`;
+
+        return (
+          <article class="an-service-card">
+            <div class="an-service-card__header">
+              <h3 class="an-service-card__name">{service.name}</h3>
+              <span class="an-service-card__duration">{service.duration}</span>
+            </div>
+
+            {badge && (
+              <div
+                class={`an-service-card__offer an-service-card__offer--${badge.kind}`}
+              >
+                {badge.kind === "happy_hour" ? (
+                  <>
+                    <strong>Happy Hour</strong>
+                    <span> · {badge.scheduleLabel} · {badge.discountLabel}</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{badge.discountLabel}</strong>
+                    <span> · {badge.offerName}</span>
+                  </>
+                )}
+              </div>
+            )}
+
+            <p class="an-service-card__description">{service.description}</p>
+
+            <div class="an-service-card__footer">
+              <div class="an-service-card__pricing an-tabular">
+                {badge && badge.kind === "automatic" ? (
+                  <>
+                    <span class="an-service-card__price-old">
+                      {formatClpAmount(service.basePrice, service.currency)}
+                    </span>
+                    <span class="an-service-card__price">
+                      {formatClpAmount(badge.finalPrice, service.currency)}
+                    </span>
+                  </>
+                ) : (
+                  <span class="an-service-card__price">
+                    {formatClpAmount(service.basePrice, service.currency)}
+                  </span>
+                )}
+              </div>
+
+              <a href={agendaHref} class="an-service-card__cta">
+                <span>Agendar</span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  ) : (
+    <div class="an-services__empty">
+      <p>Consulta nuestra agenda para conocer los tratamientos y horarios disponibles.</p>
+      <a href="/agenda" class="an-button">Ver agenda disponible</a>
+    </div>
+  )}
 </section>
+
 <style lang="scss">
   @use "../../styles/abstracts/colors" as *;
   @use "../../styles/abstracts/variables" as *;
 
   .an-services {
-    padding: 6.4rem 3.2rem; // 4rem * 1.6
-    max-width: 1200px;
+    padding: 8rem 3.2rem;
+    max-width: 120rem;
     margin: 0 auto;
 
-    &__title {
+    @media (max-width: 768px) {
+      padding: 5.6rem 1.8rem;
+    }
+
+    &__header {
       text-align: center;
-      font-size: 4.48rem; // 2.8rem * 1.6
-      font-weight: $font-weight-light;
-      margin-bottom: 6.4rem;
-      color: clr('text', 'main');
-      letter-spacing: -0.02em;
+      max-width: 68rem;
+      margin: 0 auto 5.2rem;
+
+      @media (max-width: 768px) {
+        margin-bottom: 3.6rem;
+      }
     }
 
     &__subtitle {
       display: block;
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
       text-transform: uppercase;
-      letter-spacing: 3px;
-      font-size: 1.28rem; // 0.8rem * 1.6
+      letter-spacing: 0.2em;
+      font-size: 1.24rem;
       font-weight: $font-weight-medium;
-      margin-bottom: 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    &__title {
+      font-size: clamp(3rem, 3.8vw, 4.4rem);
+      font-weight: $font-weight-light;
+      margin: 0;
+      color: clr('text', 'main');
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      text-wrap: balance;
     }
 
     &__grid {
       display: grid;
-      // Mínimo de 340px (34rem) para mantener la proporción original
-      grid-template-columns: repeat(auto-fit, minmax(34rem, 1fr));
-      gap: 4.8rem; // 3rem * 1.6
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+      gap: 3.2rem;
+
+      @media (max-width: 768px) {
+        gap: 2.2rem;
+      }
+    }
+
+    &__empty {
+      text-align: center;
+      padding: 4rem 2.4rem;
+      background-color: clr('bg', 'surface');
+      border: 1px solid clr('brand', 'secondary');
+      border-radius: $radius-lg;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.8rem;
+
+      p {
+        margin: 0;
+        color: clr('text', 'light');
+        font-size: 1.64rem;
+      }
     }
   }
 
   .an-service-card {
     background: clr('bg', 'surface');
-    padding: 3.2rem; // 2rem * 1.6
+    padding: 3rem;
     border-radius: $radius-lg;
     box-shadow: $shadow-soft;
-    transition: $transition-base;
-    border: 1px solid clr('brand', 'secondary');
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    border: 1px solid rgba(clr('brand', 'secondary'), 0.95);
     display: flex;
     flex-direction: column;
-    cursor: pointer; // Indica que toda la card es accionable
+    gap: 1.8rem;
+
+    @media (max-width: 480px) {
+      padding: 2.4rem 2rem;
+    }
 
     &:hover {
-      transform: translateY(-5px);
+      transform: translateY(-4px);
       box-shadow: $shadow-hover;
+      border-color: rgba(clr('brand', 'primary'), 0.55);
     }
 
     &__header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 2.4rem;
       border-bottom: 1px dashed clr('brand', 'secondary');
-      padding-bottom: 1.6rem;
-      gap: 1.6rem;
+      padding-bottom: 1.4rem;
+      gap: 1.4rem;
     }
 
     &__name {
-      font-size: 2.4rem; // 1.5rem * 1.6
-      font-weight: $font-weight-regular;
+      font-size: 2.24rem;
+      font-weight: $font-weight-medium;
       margin: 0;
-      color: clr('brand', 'primary');
+      color: clr('text', 'main');
+      line-height: 1.25;
     }
 
     &__duration {
-      font-size: 1.44rem; // 0.9rem * 1.6
-      color: clr('text', 'light');
-      background: clr('brand', 'secondary');
+      font-size: 1.32rem;
+      color: clr('text', 'main');
+      background: clr('brand', 'blob');
+      border: 1px solid rgba(clr('brand', 'primary'), 0.22);
       padding: 0.4rem 1.2rem;
       border-radius: $radius-pill;
       font-weight: $font-weight-medium;
@@ -130,49 +232,95 @@ const {
       flex-shrink: 0;
     }
 
+    &__offer {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      align-self: flex-start;
+      gap: 0.3rem;
+      padding: 0.5rem 1.2rem;
+      border-radius: $radius-pill;
+      font-size: 1.28rem;
+      line-height: 1.35;
+
+      &--automatic {
+        background-color: clr('feedback', 'offer-bg');
+        color: clr('feedback', 'offer-text');
+      }
+
+      &--happy_hour {
+        background-color: clr('feedback', 'happy-bg');
+        color: clr('feedback', 'happy-text');
+      }
+    }
+
     &__description {
-      font-size: 1.6rem; // 1rem * 1.6
+      font-size: 1.56rem;
       color: clr('text', 'light');
       line-height: 1.7;
-      margin-bottom: 3.2rem;
+      margin: 0;
       flex-grow: 1;
+      font-weight: $font-weight-light;
     }
 
     &__footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 1.4rem;
+      padding-top: 1.2rem;
+      margin-top: auto;
+      border-top: 1px solid rgba(clr('brand', 'secondary'), 0.55);
+    }
+
+    &__pricing {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+    }
+
+    &__price-old {
+      font-size: 1.4rem;
+      color: clr('text', 'light');
+      text-decoration: line-through;
+      line-height: 1.1;
     }
 
     &__price {
-      font-size: 2.88rem; // 1.8rem * 1.6
+      font-size: 2.5rem;
       font-weight: $font-weight-medium;
       color: clr('text', 'main');
+      line-height: 1.15;
+    }
+
+    &__cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.7rem;
+      min-height: 4.4rem;
+      padding: 1rem 2rem;
+      border-radius: $radius-pill;
+      background-color: clr('brand', 'primary-dark');
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 1.44rem;
+      font-weight: $font-weight-medium;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+
+      svg {
+        transition: transform 0.2s ease;
+      }
+
+      &:hover {
+        background-color: #824534;
+        transform: translateY(-1px);
+
+        svg {
+          transform: translateX(3px);
+        }
+      }
     }
   }
 </style>
-
-<script>
-  // Lógica para abrir WhatsApp al hacer click en la card
-  const cards = document.querySelectorAll('.an-service-card');
-  
-  cards.forEach(card => {
-    card.addEventListener('click', () => {
-      // @ts-ignore
-      const name = card.dataset.serviceName;
-      // @ts-ignore
-      const phone = card.dataset.phone;
-      
-      const message = encodeURIComponent(`¡Hola Anami! Me gustaría agendar una cita para el servicio: ${name}.`);
-      const whatsappUrl = `https://wa.me/${phone}?text=${message}`;
-      
-      window.open(whatsappUrl, '_blank');
-    });
-
-    // Soporte para teclado (Enter)
-    card.addEventListener('keydown', (e) => {
-      // @ts-ignore
-      if (e.key === 'Enter') card.click();
-    });
-  });
-</script>

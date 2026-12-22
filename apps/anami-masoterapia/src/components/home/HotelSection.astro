@@ -29,7 +29,14 @@ const icons = {
 <section class="an-hotel">
   <div class="an-hotel__container">
     <div class="an-hotel__image-wrapper">
-      <img src={imageUrl} alt={imageAlt} loading="lazy" decoding="async" class="an-hotel__image" />
+      <img
+        src={imageUrl}
+        alt={imageAlt}
+        loading="lazy"
+        decoding="async"
+        referrerpolicy={/^https?:\/\//i.test(imageUrl) ? "no-referrer" : undefined}
+        class="an-hotel__image"
+      />
     </div>
     <div class="an-hotel__content">
       <h2 class="an-hotel__title">{title}</h2>

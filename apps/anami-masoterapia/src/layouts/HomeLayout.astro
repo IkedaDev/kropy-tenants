@@ -1,12 +1,12 @@
 ---
-// src/layouts/Layout.astro
+// src/layouts/HomeLayout.astro
 import SeoHead, { type ArticleSeoMeta } from '../components/SeoHead.astro';
 import GoogleAnalitycs from '../components/GoogleAnalitycs.astro';
 import Navbar from '../components/home/Navbar.astro';
 import Footer from '../components/home/Footer.astro';
 import WhatsappButton from '../components/home/WhatsappButton.astro';
 import ServiceUnavailable from '../components/ServiceUnavailable.astro';
-import { getSiteStatus } from '../lib/ikeda';
+import { getSiteSettingsBundle, getSiteStatus } from '../lib/ikeda';
 
 // Sistema de diseño internalizado
 import '../styles/main.scss';
@@ -25,6 +25,7 @@ interface Props {
     canonicalURL?: string;
     noindex?: boolean;
     contactPhone?: string;
+    hideFloatingWhatsapp?: boolean;
     article?: ArticleSeoMeta;
 }
 
@@ -36,25 +37,34 @@ const {
     canonicalURL,
     noindex,
     contactPhone = defaultLandingSections.contact.phone,
+    hideFloatingWhatsapp = false,
     article,
 } = Astro.props;
 
-const siteStatus = await getSiteStatus();
+const [siteStatus, { design, globalSeo }] = await Promise.all([
+    getSiteStatus(),
+    getSiteSettingsBundle(),
+]);
 const isSuspended = siteStatus.suspended === true;
 const suspendedTitle =
     siteStatus.reason === 'MAINTENANCE'
         ? 'Sitio en mantenimiento'
         : 'Sitio web fuera de servicio';
 
+const resolvedSiteName = globalSeo.siteName;
+const resolvedNoindex = Boolean(noindex || globalSeo.robotsNoindex);
+const resolvedImage = image ?? globalSeo.ogImageUrl ?? undefined;
+const shouldShowFloatingWhatsapp = !hideFloatingWhatsapp && design.showFloatingWhatsapp;
+
 const whatsappPhone = toWhatsappPhone(contactPhone);
 const telephone = toTelPhone(contactPhone);
+const currentYear = new Date().getFullYear();
 
 const navLinks = [
     { text: "Inicio", href: "/#inicio" },
     { text: "Servicios", href: "/#servicios" },
     { text: "Hotel", href: "/#hotel" },
     { text: "Contacto", href: "/#contacto" },
-    { text: "Agenda", href: "/agenda" },
     { text: "Blog", href: "/blog" },
 ];
 ---
@@ -80,23 +90,26 @@ const navLinks = [
 				<SeoHead
 					title={title}
 					description={description}
-					image={image}
+					siteName={resolvedSiteName}
+					faviconHref={design.faviconHref}
+					image={resolvedImage}
 					imageAlt={imageAlt}
 					canonicalURL={canonicalURL}
-					noindex={noindex}
+					noindex={resolvedNoindex}
 					telephone={telephone}
 					article={article}
 				/>
+				{design.customCss && <style is:inline set:html={design.customCss} />}
 			</head>
 			<body>
-				<Navbar logo="Anami Masoterapia" links={navLinks} />
+				<Navbar logo={resolvedSiteName} links={navLinks} />
 
-				<main>
+				<main id="main-content">
 					<slot />
 				</main>
 
-				<Footer text="© 2025 Anami Masoterapia. Temuco, Chile." />
-				<WhatsappButton phone={whatsappPhone} />
+				<Footer text={`© ${currentYear} ${resolvedSiteName}. Temuco y Padre las Casas, Chile.`} />
+				{shouldShowFloatingWhatsapp && <WhatsappButton phone={whatsappPhone} />}
 			</body>
 		</>
 	)}

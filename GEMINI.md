@@ -33,8 +33,8 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 - `pnpm dev:base` — Desarrollo local de `templates/base`.
 - `pnpm dev:portfolio-minimal` — Desarrollo local de `templates/portfolios/minimal`.
 - `pnpm --filter @kropy/anami-masoterapia build` — Build estático de `apps/anami-masoterapia` (Worker `anami-web`).
-- `pnpm blueprint:export <plantilla>` — Exporta `blueprints/<plantilla>.blueprint.json` listo para importar en `portal/web` (admite `--out` y `--no-content`).
-- `pnpm blueprint:check` — Valida `src/blueprint.ts` en todas las plantillas de `templates/`.
+- `pnpm blueprint:export <sitio-o-plantilla>` — Exporta `blueprints/<template>.blueprint.json` listo para importar en `portal/web` para cualquier proyecto en `templates/` o `apps/` (admite `--out`, `--no-content` y `--all`).
+- `pnpm blueprint:check` — Valida `src/blueprint.ts` en todas las plantillas de `templates/` y apps de `apps/`.
 - `pnpm check` — TypeScript + `astro check` en todo el workspace.
 - `pnpm test` — Tests unitarios en el workspace (`@kropy/astro-kit` y `@kropy/anami-masoterapia`).
 - `pnpm build` — Build estático de todos los sitios.

@@ -41,17 +41,20 @@ Acceso obligatorio mediante la función `@function clr($group, $variant: "main")
 | Grupo | Variante | Valor Hex | Uso principal |
 | --- | --- | --- | --- |
 | `text` | `main` | `#4a403a` | Texto principal (marrón cacao profundo) |
-| `text` | `light` | `#8c817c` | Texto secundario, descripciones, hints |
+| `text` | `light` | `#6b5f59` | Texto secundario WCAG AA (~6.0:1 sobre `#fffcfa`), descripciones, hints |
 | `bg` | `body` | `#fffcfa` | Fondo global cálido (`--anami-bg-body` en `global.css`) |
 | `bg` | `surface` | `#ffffff` | Tarjetas, panel de agenda, superficies elevadas |
 | `bg` | `footer` | `#f5f0ee` | Fondo del pie de página |
-| `brand` | `primary` | `#c47f6b` | Terracota principal (CTAs, enlaces, acentos activos) |
+| `brand` | `primary` | `#c47f6b` | Terracota decorativo (bordes, íconos grandes, subrayados) |
+| `brand` | `primary-dark` | `#9c5642` | Terracota accesible WCAG AA (~5.2:1 con texto blanco en CTAs y texto acento sobre crema) |
 | `brand` | `secondary` | `#e8d3cd` | Terracota suave / bordes y fondos secundarios |
 | `brand` | `blob` | `#f9ebe7` | Fondo orgánico sutil, estados hover/activos de agenda |
-| `feedback` | `success` | `#2d9d78` | Confirmaciones / disponibilidad positiva |
-| `feedback` | `danger` | `#d93025` | Errores / estados críticos |
-| `feedback` | `warning` | `#e29547` | Advertencias / cupos limitados |
-| `feedback` | `info` | `#4d8fb1` | Información neutral |
+| `feedback` | `success` | `#1f7a5c` | Confirmaciones / CTA WhatsApp accesible WCAG AA |
+| `feedback` | `danger` | `#b9291f` | Errores / estados críticos |
+| `feedback` | `warning` | `#b56c24` | Advertencias / cupos limitados |
+| `feedback` | `info` | `#346f8e` | Información neutral |
+| `feedback` | `offer-bg` / `offer-text` | `#f6e7e1` / `#7e3d2b` | Badges de promociones automáticas |
+| `feedback` | `happy-bg` / `happy-text` | `#e9f3ee` / `#1d5d46` | Badges y bloques horarios *Happy Hour* |
 
 ### Variables estructurales y mixins (`_variables.scss` y `_mixins.scss`)
 - **Radios:** `$radius-sm: 8px`, `$radius-md: 12px`, `$radius-lg: 24px`, `$radius-pill: 50px`.

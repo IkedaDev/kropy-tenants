@@ -89,6 +89,7 @@ function formatLongDate(date: Date): string {
             alt={featuredPost.title}
             decoding="async"
             fetchpriority="high"
+            referrerpolicy={/^https?:\/\//i.test(featuredPost.image) ? 'no-referrer' : undefined}
             class="an-blog-featured__img"
           />
         </a>
@@ -335,9 +336,9 @@ function formatLongDate(date: Date): string {
       display: block;
       font-family: $font-accent;
       font-style: italic;
-      font-weight: $font-weight-light;
+      font-weight: $font-weight-regular;
       font-size: 0.62em;
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
       margin-bottom: 0.25em;
     }
 
@@ -445,7 +446,7 @@ function formatLongDate(date: Date): string {
       text-transform: uppercase;
       letter-spacing: 2px;
       font-weight: $font-weight-medium;
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
     }
 
     &__sep {
@@ -579,8 +580,8 @@ function formatLongDate(date: Date): string {
       }
 
       &.is-active {
-        background: clr('brand', 'primary');
-        border-color: clr('brand', 'primary');
+        background: clr('brand', 'primary-dark');
+        border-color: clr('brand', 'primary-dark');
         color: clr('bg', 'surface');
 
         .an-blog-filters__count {
@@ -595,7 +596,7 @@ function formatLongDate(date: Date): string {
       padding: 0.15rem 0.65rem;
       border-radius: $radius-pill;
       background: clr('brand', 'blob');
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
       font-weight: $font-weight-medium;
     }
 
@@ -612,7 +613,7 @@ function formatLongDate(date: Date): string {
       border-radius: $radius-pill;
       border: 1px solid transparent;
       background: clr('brand', 'blob');
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
       font-family: $font-main;
       font-size: 1.24rem;
       cursor: pointer;

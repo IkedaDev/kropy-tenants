@@ -5,6 +5,47 @@ export function normalizeWhatsappPhone(phone?: string): string {
   return digits.length >= 8 ? digits : FALLBACK_WHATSAPP_PHONE;
 }
 
+export interface BookingWhatsappParams {
+  phone?: string;
+  serviceName: string;
+  durationLabel?: string;
+  fullDateLabel?: string;
+  timeLabel?: string;
+  basePriceFormatted: string;
+  discountLabel?: string | null;
+  discountAmountFormatted?: string | null;
+  couponCode?: string | null;
+  couponFallbackPending?: boolean;
+  finalPriceFormatted: string;
+}
+
+export function buildBookingWhatsappUrl(params: BookingWhatsappParams): string {
+  const cleanPhone = normalizeWhatsappPhone(params.phone);
+  const lines: string[] = [
+    "¡Hola Anami! Me gustaría reservar una sesión:",
+    `• Servicio: ${params.serviceName}${params.durationLabel ? ` (${params.durationLabel})` : ""}`,
+  ];
+
+  if (params.fullDateLabel && params.timeLabel) {
+    lines.push(`• Horario solicitado: ${params.fullDateLabel} a las ${params.timeLabel} hrs`);
+  }
+
+  lines.push(`• Valor normal: ${params.basePriceFormatted}`);
+
+  if (params.discountLabel && params.discountAmountFormatted) {
+    lines.push(
+      `• Beneficio aplicado: ${params.discountLabel} (-${params.discountAmountFormatted})`
+    );
+  } else if (params.couponCode && params.couponFallbackPending) {
+    lines.push(`• Código de descuento a validar: ${params.couponCode}`);
+  }
+
+  lines.push(`• Total estimado: ${params.finalPriceFormatted}`);
+  lines.push("¿Me podrías confirmar disponibilidad?");
+
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
 export function buildSlotWhatsappUrl(
   phone: string | undefined,
   fullDateLabel: string,

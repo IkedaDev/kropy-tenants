@@ -10,8 +10,8 @@
 @mixin btn-solid($bg-color) {
   background-color: $bg-color;
   color: #ffffff;
-  &:hover {
-    background-color: color.adjust($bg-color, $lightness: -10%);
+  &:hover:not(:disabled) {
+    background-color: color.adjust($bg-color, $lightness: -8%);
   }
 }
 
@@ -21,7 +21,7 @@
   color: $state-color;
   box-shadow: none;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: $state-color;
     color: #ffffff;
     box-shadow: 0 0.4rem 1.2rem color.adjust($state-color, $alpha: -0.7);
@@ -29,24 +29,34 @@
 }
 
 .an-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 4.4rem;
   text-decoration: none;
   border-radius: v.$radius-pill;
-  font-weight: 400;
-  letter-spacing: 0.5px;
+  font-weight: v.$font-weight-medium;
+  letter-spacing: 0.02em;
   transition: v.$transition-base;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(196, 127, 107, 0.2);
+  box-shadow: 0 0.4rem 1.2rem rgba(74, 64, 58, 0.12);
 
-  // Tamaño normal (Default) y variante sólida primaria
-  @include btn-size(1rem 2.4rem, 1.3rem);
-  @include btn-solid(c.clr("brand", "primary"));
+  // Tamaño normal (Default) y variante sólida primaria WCAG AA (>= 4.5:1 con blanco)
+  @include btn-size(1.1rem 2.4rem, 1.45rem);
+  background-color: var(--anami-brand-primary-dark, #{c.clr("brand", "primary-dark")});
+  color: #ffffff;
 
-  &:hover {
-    background-color: color.adjust(c.clr("brand", "primary"), $lightness: -10%);
+  &:hover:not(:disabled) {
+    background-color: var(--anami-brand-primary-dark-hover, #{color.adjust(c.clr("brand", "primary-dark"), $lightness: -8%)});
     transform: translateY(-2px);
     box-shadow: v.$shadow-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--anami-brand-primary-dark, #{c.clr("brand", "primary-dark")});
+    outline-offset: 3px;
   }
 
   // --- VARIANTES SÓLIDAS ---
@@ -66,7 +76,16 @@
 
   // --- VARIANTE OUTLINE BASE ---
   &--outline {
-    @include btn-outline(c.clr("brand", "primary"));
+    background-color: transparent;
+    border: 0.15rem solid var(--anami-brand-primary-dark, #{c.clr("brand", "primary-dark")});
+    color: var(--anami-brand-primary-dark, #{c.clr("brand", "primary-dark")});
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background-color: var(--anami-brand-primary-dark, #{c.clr("brand", "primary-dark")});
+      color: #ffffff;
+      box-shadow: 0 0.4rem 1.2rem color.adjust(c.clr("brand", "primary-dark"), $alpha: -0.7);
+    }
 
     &-success {
       @include btn-outline(c.clr("feedback", "success"));
@@ -91,23 +110,25 @@
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    filter: grayscale(0.5);
+    filter: grayscale(0.4);
   }
 
   // --- VARIANTES DE TAMAÑO ---
   &--sm {
-    @include btn-size(0.4rem 1.5rem, 1.2rem);
+    min-height: 3.8rem;
+    @include btn-size(0.7rem 1.8rem, 1.35rem);
   }
 
   &--lg {
-    @include btn-size(1.2rem 3rem, 1.6rem);
+    min-height: 4.8rem;
+    @include btn-size(1.3rem 3.2rem, 1.6rem);
   }
 
   &--xl {
-    @include btn-size(1rem 3.5rem, 2.4rem);
+    @include btn-size(1.4rem 3.6rem, 2rem);
   }
 
   &--xxl {
-    @include btn-size(1.4rem 4rem, 2.6rem);
+    @include btn-size(1.6rem 4rem, 2.2rem);
   }
 }

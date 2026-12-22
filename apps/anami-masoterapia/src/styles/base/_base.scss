@@ -5,14 +5,44 @@ html {
   // Base 62.5%: 1rem = 10px
   font-size: 62.5%;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   // Texto base 16px (1.6rem)
   font-size: 1.6rem;
   font-family: v.$font-main;
-  background-color: c.clr("bg", "body");
+  background-color: var(--anami-bg-body, #{c.clr("bg", "body")});
   color: c.clr("text", "main");
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: c.clr("brand", "blob");
+  color: c.clr("text", "main");
+}
+
+:focus-visible {
+  outline: 2px solid var(--anami-brand-primary-dark, #{c.clr("brand", "primary-dark")});
+  outline-offset: 3px;
+}
+
+.an-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

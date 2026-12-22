@@ -50,6 +50,18 @@ export {
   type SiteSettings,
   type SiteSettingsBlueprint,
 } from './site-settings.js';
+export {
+  NEUTRAL_COUPON_REJECTED_MESSAGE,
+  QUOTE_FALLBACK_MESSAGE,
+  QUOTE_SECURITY_HEADERS,
+  handlePublicOfferQuote,
+  type OfferQuoteClient,
+  type PublicAppliedOfferItem,
+  type PublicOfferQuoteData,
+  type PublicOfferQuoteOptions,
+  type PublicOfferQuoteRequest,
+  type PublicOfferQuoteResponse,
+} from './offers-quote.js';
 export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
 export { formatMoney } from './utils/money.js';
 export {

@@ -4,28 +4,52 @@ interface Props {
 }
 const { phone } = Astro.props;
 ---
-<a href={`https://wa.me/${phone}`} class="an-whatsapp-float" target="_blank" rel="noopener noreferrer">
-  <svg viewBox="0 0 32 32" width="34" height="34">
+<a
+  href={`https://wa.me/${phone}`}
+  class="an-whatsapp-float"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Escribir a Anami Masoterapia por WhatsApp"
+>
+  <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
     <path d="M16 2C8.268 2 2 8.268 2 16c0 2.476.643 4.814 1.777 6.85L2.6 29.4l6.65-1.74C11.186 28.357 13.524 29 16 29c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 24.5c-2.18 0-4.24-.567-6.04-1.556l-.433-.238-3.77.986.996-3.675-.24-.44C5.568 20.24 5 18.18 5 16c0-6.065 4.935-11 11-11s11 4.935 11 11-4.935 11-11 11z" fill="white"/>
   </svg>
 </a>
 
 <style lang="scss">
+  @use "../../styles/abstracts/colors" as *;
   @use "../../styles/abstracts/variables" as *;
 
   .an-whatsapp-float {
     position: fixed;
-    bottom: 3rem; right: 3rem;
-    background-color: #25D366; // Color oficial WA
-    width: 6.4rem; height: 6.4rem;
+    bottom: 2.4rem;
+    right: 2.4rem;
+    background-color: clr('feedback', 'success');
+    width: 5.6rem;
+    height: 5.6rem;
     border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0.4rem 2rem rgba(37, 211, 102, 0.4);
-    z-index: 1000;
-    transition: $transition-base; //
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0.8rem 2.4rem rgba(31, 122, 92, 0.32);
+    z-index: 90;
+    transition: transform 0.2s ease, background-color 0.2s ease;
 
     &:hover {
-      transform: scale(1.1);
+      background-color: #186149;
+      transform: translateY(-2px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid clr('text', 'main');
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 480px) {
+      bottom: 1.8rem;
+      right: 1.6rem;
+      width: 5.2rem;
+      height: 5.2rem;
     }
   }
 </style>

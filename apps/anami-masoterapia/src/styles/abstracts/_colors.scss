@@ -3,7 +3,7 @@
 $anami-colors: (
   "text": (
     "main": #4a403a,
-    "light": #8c817c,
+    "light": #6b5f59,
   ),
   "bg": (
     "body": #fffcfa,
@@ -12,14 +12,19 @@ $anami-colors: (
   ),
   "brand": (
     "primary": #c47f6b,
+    "primary-dark": #9c5642,
     "secondary": #e8d3cd,
     "blob": #f9ebe7,
   ),
   "feedback": (
-    "success": #2d9d78,
-    "danger": #d93025,
-    "warning": #e29547,
-    "info": #4d8fb1,
+    "success": #1f7a5c,
+    "danger": #b9291f,
+    "warning": #b56c24,
+    "info": #346f8e,
+    "offer-bg": #f6e7e1,
+    "offer-text": #7e3d2b,
+    "happy-bg": #e9f3ee,
+    "happy-text": #1d5d46,
   ),
 );
 

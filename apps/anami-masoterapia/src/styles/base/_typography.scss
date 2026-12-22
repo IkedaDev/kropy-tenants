@@ -8,7 +8,7 @@ body {
   margin: 0;
   padding: 0;
   font-family: v.$font-main;
-  background-color: c.clr("bg", "body");
+  background-color: var(--anami-bg-body, #{c.clr("bg", "body")});
   color: c.clr("text", "main");
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -48,7 +48,7 @@ body {
   // Etiqueta superior sutil
   &--subtitle {
     display: block;
-    color: c.clr("brand", "primary");
+    color: var(--anami-brand-primary, #{c.clr("brand", "primary")});
     text-transform: uppercase;
     letter-spacing: 3px;
     font-size: 1.28rem;
@@ -65,7 +65,7 @@ body {
 
   &--signature {
     @include m.text-style(3.2rem, 400, 1.2, v.$font-signature);
-    color: c.clr("brand", "primary");
+    color: var(--anami-brand-primary, #{c.clr("brand", "primary")});
     display: block;
     margin-top: 1.6rem;
 
@@ -76,7 +76,7 @@ body {
 
   &--link {
     @include m.text-style(1.52rem, v.$font-weight-medium, 1.2);
-    color: c.clr("brand", "primary");
+    color: var(--anami-brand-primary, #{c.clr("brand", "primary")});
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -85,7 +85,7 @@ body {
     transition: v.$transition-base;
 
     &:hover {
-      color: color.adjust(c.clr("brand", "primary"), $lightness: -10%);
+      color: var(--anami-brand-primary-hover, #{color.adjust(c.clr("brand", "primary"), $lightness: -10%)});
       gap: 1.2rem;
     }
   }
@@ -95,7 +95,7 @@ body {
     text-align: center;
   }
   &--primary {
-    color: c.clr("brand", "primary");
+    color: var(--anami-brand-primary, #{c.clr("brand", "primary")});
   }
   &--light {
     color: c.clr("text", "light");
