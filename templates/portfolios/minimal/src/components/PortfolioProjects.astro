@@ -1,0 +1,497 @@
+---
+import { sanitizeSafeUrl, type PortfolioProjectItem, type PortfolioProjects } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  sectionIndex: string;
+  projects: PortfolioProjects;
+  allowHttpUrls?: boolean;
+}
+
+const { id = 'proyectos', sectionIndex, projects, allowHttpUrls = false } = Astro.props;
+
+interface NormalizedProject extends PortfolioProjectItem {
+  indexLabel: string;
+  safeImage: string | null;
+  safeDemo: string | null;
+  safeRepo: string | null;
+}
+
+const normalized: NormalizedProject[] = projects.items.map((item, idx) => ({
+  ...item,
+  indexLabel: String(idx + 1).padStart(2, '0'),
+  safeImage: sanitizeSafeUrl(item.imageUrl, { allowHttp: allowHttpUrls, allowRelative: true }),
+  safeDemo: sanitizeSafeUrl(item.demoUrl, { allowHttp: allowHttpUrls, allowRelative: false }),
+  safeRepo: sanitizeSafeUrl(item.repoUrl, { allowHttp: allowHttpUrls, allowRelative: false }),
+}));
+
+const featuredItems = normalized.filter((item) => item.featured);
+const regularItems = normalized.filter((item) => !item.featured);
+---
+
+<section id={id} class="ed-section" aria-labelledby={`${id}-heading`}>
+  <div class="ed-container">
+    <header class="ed-section-header ed-projects__header">
+      <p class="ed-index-label">
+        <span class="ed-index-num">{sectionIndex}</span>
+        <span class="ed-index-dash" aria-hidden="true" />
+        <span>Proyectos</span>
+      </p>
+      <div class="ed-projects__header-row">
+        <h2 id={`${id}-heading`} class="ed-section-title">{projects.title}</h2>
+        {projects.subtitle && <p class="ed-section-subtitle">{projects.subtitle}</p>}
+      </div>
+    </header>
+
+    {featuredItems.length > 0 && (
+      <div class="ed-projects__featured-list">
+        {featuredItems.map((project) => (
+          <article class="ed-project-featured">
+            <div class="ed-project-featured__media">
+              {project.safeImage ? (
+                <img
+                  src={project.safeImage}
+                  alt={project.title}
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="ed-project__img"
+                />
+              ) : (
+                <div class="ed-project__cover" aria-hidden="true">
+                  <div class="ed-project__cover-top">
+                    <span class="ed-project__cover-bar" />
+                    {project.period && (
+                      <span class="ed-mono ed-project__cover-period">{project.period}</span>
+                    )}
+                  </div>
+                  <span class="ed-project__cover-title">{project.title}</span>
+                  {project.tags.length > 0 && (
+                    <span class="ed-mono ed-project__cover-tags">
+                      {project.tags.slice(0, 3).join(' · ')}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div class="ed-project-featured__body">
+              {(project.period || project.role) && (
+                <div class="ed-project__meta-row">
+                  {project.period && <span class="ed-mono ed-project__period">{project.period}</span>}
+                  {project.period && project.role && (
+                    <span class="ed-project__sep ed-mono" aria-hidden="true">/</span>
+                  )}
+                  {project.role && <span class="ed-mono ed-project__role">{project.role}</span>}
+                </div>
+              )}
+
+              <h3 class="ed-project-featured__title">{project.title}</h3>
+
+              {project.summary && <p class="ed-project__summary">{project.summary}</p>}
+
+              {project.tags.length > 0 && (
+                <ul class="ed-project__tags" aria-label="Tecnologías">
+                  {project.tags.map((tag) => (
+                    <li class="ed-mono ed-project__tag">{tag}</li>
+                  ))}
+                </ul>
+              )}
+
+              {(project.safeDemo || project.safeRepo) && (
+                <div class="ed-project__links">
+                  {project.safeDemo && (
+                    <a
+                      class="ed-link ed-project__link ed-project__link--primary"
+                      href={project.safeDemo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Ver proyecto</span>
+                      <span class="ed-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  {project.safeRepo && (
+                    <a
+                      class="ed-link ed-project__link"
+                      href={project.safeRepo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Repositorio</span>
+                      <span class="ed-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+
+    {regularItems.length > 0 && (
+      <div
+        class:list={[
+          'ed-projects__regular-grid',
+          { 'ed-projects__regular-grid--after-featured': featuredItems.length > 0 },
+        ]}
+      >
+        {regularItems.map((project) => (
+          <article class="ed-project-card">
+            <div class="ed-project-card__media">
+              {project.safeImage ? (
+                <img
+                  src={project.safeImage}
+                  alt={project.title}
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="ed-project__img"
+                />
+              ) : (
+                <div class="ed-project__cover ed-project__cover--compact" aria-hidden="true">
+                  <div class="ed-project__cover-top">
+                    <span class="ed-project__cover-bar" />
+                    {project.period && (
+                      <span class="ed-mono ed-project__cover-period">{project.period}</span>
+                    )}
+                  </div>
+                  <span class="ed-project__cover-title">{project.title}</span>
+                  {project.tags.length > 0 && (
+                    <span class="ed-mono ed-project__cover-tags">
+                      {project.tags.slice(0, 3).join(' · ')}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div class="ed-project-card__body">
+              {(project.period || project.role) && (
+                <div class="ed-project__meta-row">
+                  {project.period && <span class="ed-mono ed-project__period">{project.period}</span>}
+                  {project.period && project.role && (
+                    <span class="ed-project__sep ed-mono" aria-hidden="true">/</span>
+                  )}
+                  {project.role && <span class="ed-mono ed-project__role">{project.role}</span>}
+                </div>
+              )}
+
+              <h3 class="ed-project-card__title">{project.title}</h3>
+
+              {project.summary && <p class="ed-project__summary">{project.summary}</p>}
+
+              {project.tags.length > 0 && (
+                <ul class="ed-project__tags" aria-label="Tecnologías">
+                  {project.tags.map((tag) => (
+                    <li class="ed-mono ed-project__tag">{tag}</li>
+                  ))}
+                </ul>
+              )}
+
+              {(project.safeDemo || project.safeRepo) && (
+                <div class="ed-project__links">
+                  {project.safeDemo && (
+                    <a
+                      class="ed-link ed-project__link ed-project__link--primary"
+                      href={project.safeDemo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Ver proyecto</span>
+                      <span class="ed-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                  {project.safeRepo && (
+                    <a
+                      class="ed-link ed-project__link"
+                      href={project.safeRepo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Repositorio</span>
+                      <span class="ed-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .ed-projects__header-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .ed-projects__featured-list {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3rem, 5.5vw, 4.5rem);
+  }
+
+  .ed-project-featured {
+    display: grid;
+    gap: clamp(1.5rem, 3.5vw, 2.75rem);
+    padding-bottom: clamp(2.75rem, 5vw, 3.75rem);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .ed-project-featured:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .ed-project-featured__media,
+  .ed-project-card__media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 3px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface);
+  }
+
+  .ed-project__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-slow) var(--ease-editorial);
+  }
+
+  .ed-project-featured:hover .ed-project__img,
+  .ed-project-card:hover .ed-project__img {
+    transform: scale(1.02);
+  }
+
+  /* Minimalist Architectural Typographic Cover (when imageUrl is empty) */
+  .ed-project__cover {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: clamp(1.35rem, 3vw, 2.15rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  .ed-project__cover::before {
+    content: '';
+    position: absolute;
+    inset: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    pointer-events: none;
+  }
+
+  .ed-project__cover-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ed-project__cover-bar {
+    width: 2.25rem;
+    height: 2px;
+    background-color: var(--accent);
+  }
+
+  .ed-project__cover-period {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .ed-project__cover-title {
+    position: relative;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.65rem, 3vw, 2.4rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    max-width: 18ch;
+  }
+
+  .ed-project__cover--compact .ed-project__cover-title {
+    font-size: clamp(1.35rem, 2.3vw, 1.8rem);
+  }
+
+  .ed-project__cover-tags {
+    position: relative;
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .ed-project-featured__body,
+  .ed-project-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .ed-project__meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .ed-project__period {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .ed-project__sep {
+    color: var(--border-strong);
+  }
+
+  .ed-project-featured__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-optical-sizing: auto;
+    font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+
+  .ed-project-card__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-optical-sizing: auto;
+    font-size: clamp(1.45rem, 2.3vw, 1.8rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .ed-project__summary {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 0.95rem;
+    line-height: 1.68;
+    color: var(--ink-secondary);
+  }
+
+  .ed-project__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.85rem;
+    list-style: none;
+    margin: 0.2rem 0 0;
+    padding: 0;
+  }
+
+  .ed-project__tag {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    letter-spacing: 0.015em;
+  }
+
+  .ed-project__tag:not(:last-child)::after {
+    content: '·';
+    margin-left: 0.85rem;
+    color: var(--border-strong);
+  }
+
+  .ed-project__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.65rem;
+    margin-top: auto;
+    padding-top: 0.85rem;
+  }
+
+  .ed-project__link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-secondary);
+  }
+
+  .ed-project__link--primary {
+    color: var(--ink);
+  }
+
+  /* Regular Projects 2-col Editorial Grid */
+  .ed-projects__regular-grid {
+    display: grid;
+    gap: clamp(2.25rem, 4vw, 3rem);
+  }
+
+  .ed-projects__regular-grid--after-featured {
+    margin-top: clamp(3rem, 5.5vw, 4.25rem);
+    padding-top: clamp(3rem, 5.5vw, 4.25rem);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .ed-project-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-bottom: 1.85rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .ed-project-card:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  @media (min-width: 56rem) {
+    .ed-projects__header-row {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 2.5rem;
+      align-items: end;
+    }
+
+    .ed-projects__header-row .ed-section-title {
+      grid-column: 1 / span 6;
+    }
+
+    .ed-projects__header-row .ed-section-subtitle {
+      grid-column: 7 / span 6;
+    }
+
+    .ed-project-featured {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 2.75rem;
+      align-items: center;
+    }
+
+    .ed-project-featured__media {
+      grid-column: 1 / span 7;
+    }
+
+    .ed-project-featured__body {
+      grid-column: 8 / span 5;
+    }
+
+    .ed-projects__regular-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.75rem;
+    }
+
+    .ed-project-card {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+  }
+</style>

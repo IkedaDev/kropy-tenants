@@ -1,28 +1,46 @@
 ---
 import Layout from "../layouts/HomeLayout.astro";
 import AgendaCalendar from "../features/agenda/components/AgendaCalendar";
-import { getPublishedSections } from "../lib/ikeda";
+import {
+  getActiveOffers,
+  getActiveServices,
+  getPublishedSections,
+} from "../lib/ikeda";
 
-const sections = await getPublishedSections();
+const [sections, services, offers] = await Promise.all([
+  getPublishedSections(),
+  getActiveServices(),
+  getActiveOffers(),
+]);
+
 const whatsappPhone = sections.contact.phone;
 ---
 
 <Layout
   title="Agenda de Disponibilidad | Anami Masoterapia Temuco"
-  description="Revisa los horarios disponibles en tiempo real de Anami Masoterapia en Temuco y Padre las Casas, y solicita tu hora directamente por WhatsApp."
+  description="Elige tu servicio, revisa horarios disponibles en tiempo real en Anami Masoterapia (Temuco y Padre las Casas) y reserva por WhatsApp."
+  contactPhone={whatsappPhone}
+  hideFloatingWhatsapp={true}
 >
   <div class="an-agenda-page">
     <div class="an-agenda-page__container">
       <header class="an-agenda-page__header">
-        <span class="an-text--subtitle">Agenda en línea</span>
-        <h1 class="an-text--h1">Horarios de Atención</h1>
+        <h1 class="an-agenda-page__title">
+          <span class="an-agenda-page__accent">Reserva tu sesión</span>
+          Horarios de Atención
+        </h1>
         <p class="an-agenda-page__lead">
-          Revisa nuestra agenda en tiempo real y coordina tu próxima sesión de
-          masoterapia directamente por WhatsApp.
+          Elige tu servicio, selecciona el día y horario que mejor se adapte a tu
+          rutina y confirma tu hora directamente por WhatsApp.
         </p>
       </header>
 
-      <AgendaCalendar client:load whatsappPhone={whatsappPhone} />
+      <AgendaCalendar
+        client:load
+        whatsappPhone={whatsappPhone}
+        services={services}
+        offers={offers}
+      />
     </div>
   </div>
 </Layout>
@@ -34,38 +52,70 @@ const whatsappPhone = sections.contact.phone;
   .an-agenda-page {
     background-color: clr("bg", "body");
     min-height: 85vh;
-    padding: 4.8rem 0 6.4rem;
+    padding: 5.2rem 0 7.2rem;
 
     @media (max-width: 768px) {
-      padding: 3.2rem 0 4.8rem;
+      padding: 3.6rem 0 5.6rem;
     }
 
     &__container {
-      max-width: 1300px;
+      max-width: 120rem;
       margin: 0 auto;
       padding: 0 2.4rem;
 
       @media (max-width: 768px) {
-        padding: 0 1.4rem;
+        padding: 0 1.6rem;
       }
     }
 
     &__header {
       text-align: center;
-      max-width: 68rem;
-      margin: 0 auto 3.6rem;
+      max-width: 64rem;
+      margin: 0 auto 4.4rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 1rem;
+      gap: 1.4rem;
+
+      @media (max-width: 768px) {
+        margin-bottom: 3.2rem;
+      }
+    }
+
+    &__title {
+      margin: 0;
+      font-size: 4.8rem;
+      font-weight: $font-weight-light;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: clr("text", "main");
+
+      @media (max-width: 768px) {
+        font-size: 3.4rem;
+      }
+    }
+
+    &__accent {
+      display: block;
+      font-family: $font-accent;
+      font-style: italic;
+      font-weight: $font-weight-regular;
+      font-size: 0.54em;
+      color: clr("brand", "primary-dark");
+      margin-bottom: 0.25em;
     }
 
     &__lead {
       margin: 0;
-      font-size: 1.55rem;
+      font-size: 1.68rem;
       font-weight: $font-weight-light;
-      line-height: 1.65;
+      line-height: 1.68;
       color: clr("text", "light");
+      max-width: 56ch;
+
+      @media (max-width: 768px) {
+        font-size: 1.56rem;
+      }
     }
   }
 </style>

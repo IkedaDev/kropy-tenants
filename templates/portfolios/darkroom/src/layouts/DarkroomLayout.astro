@@ -1,0 +1,102 @@
+---
+import type { SeoMeta, SiteStatus, SiteTheme } from '@kropy/astro-kit';
+import { SeoHead, ServiceUnavailable } from '@kropy/ui-blocks';
+import { ClientRouter } from 'astro:transitions';
+import { withBase } from '../lib/base';
+import '../styles/darkroom.css';
+
+export interface Props {
+  seo: SeoMeta;
+  siteStatus: SiteStatus;
+  theme?: SiteTheme;
+  faviconHref?: string;
+  customCss?: string | null;
+  showThemeToggle?: boolean;
+  enableFanTilt?: boolean;
+}
+
+const {
+  seo,
+  siteStatus,
+  theme = 'darkroom-dark',
+  faviconHref = withBase('/favicon.svg'),
+  customCss = null,
+  showThemeToggle = true,
+  enableFanTilt = true,
+} = Astro.props;
+
+const isSuspended = siteStatus.suspended === true;
+const defaultColorMode = theme === 'darkroom-light' ? 'light' : 'dark';
+const suspendedTitle =
+  siteStatus.reason === 'MAINTENANCE'
+    ? 'Sitio en mantenimiento'
+    : 'Sitio web fuera de servicio';
+const safeCustomCss = !isSuspended && customCss ? customCss : null;
+---
+
+<!doctype html>
+<html
+  lang="es"
+  data-theme={theme}
+  data-color-mode={defaultColorMode}
+  data-fan-tilt={enableFanTilt ? 'on' : 'off'}
+>
+  <head>
+    {
+      isSuspended ? (
+        <>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+          <title>{suspendedTitle}</title>
+        </>
+      ) : (
+        <>
+          <SeoHead seo={seo} faviconHref={faviconHref} />
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Outfit:wght@300;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+          />
+          <ClientRouter />
+          {safeCustomCss && <style is:inline set:html={safeCustomCss} />}
+          {showThemeToggle && (
+            <script is:inline>
+              (function () {
+                function applySavedMode() {
+                  try {
+                    var saved = localStorage.getItem('kropy-darkroom-color-mode');
+                    if (saved === 'light' || saved === 'dark') {
+                      document.documentElement.setAttribute('data-color-mode', saved);
+                    }
+                  } catch (_err) {}
+                }
+                applySavedMode();
+                document.addEventListener('astro:after-swap', applySavedMode);
+              })();
+            </script>
+          )}
+        </>
+      )
+    }
+  </head>
+  <body>
+    {
+      isSuspended ? (
+        <ServiceUnavailable reason={siteStatus.reason} />
+      ) : (
+        <div class="dr-page">
+          <a class="dr-skip-link" href="#contenido-principal">
+            Saltar al contenido
+          </a>
+          <slot name="header" />
+          <main id="contenido-principal" class="dr-main">
+            <slot />
+          </main>
+          <slot name="footer" />
+        </div>
+      )
+    }
+  </body>
+</html>

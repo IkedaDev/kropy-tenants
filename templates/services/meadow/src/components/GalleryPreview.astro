@@ -1,0 +1,62 @@
+---
+import type { GallerySummary } from '@kropy/astro-kit';
+import { withBase } from '../lib/base';
+
+export interface Props {
+  galleries: GallerySummary[];
+}
+
+const { galleries } = Astro.props;
+const featured = galleries.slice(0, 3);
+---
+
+{featured.length > 0 && (
+  <section id="galeria" class="mw-section mw-section--tinted">
+    <div class="mw-container">
+      <div class="mw-section-head mw-section-head--center">
+        <span class="mw-eyebrow">Galería</span>
+        <h2 class="mw-section-title">Conoce nuestros espacios y comunidad</h2>
+      </div>
+
+      <div class="mw-media-grid">
+        {featured.map((album) => {
+          const isRemote = Boolean(
+            album.cover_image_url && /^https?:\/\//i.test(album.cover_image_url),
+          );
+          const photoCount = album.images.length || album.items_count || 0;
+          return (
+            <a class="mw-editorial-card" href={withBase(`/galeria/${album.slug}/`)}>
+              <div class="mw-editorial-card__media">
+                {album.cover_image_url ? (
+                  <img
+                    src={album.cover_image_url}
+                    alt={album.title}
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                  />
+                ) : (
+                  <div class="mw-media-fallback">{album.title}</div>
+                )}
+              </div>
+              <div class="mw-editorial-card__body">
+                <div class="mw-editorial-card__meta">
+                  {album.category && <span>{album.category}</span>}
+                  {photoCount > 0 && <span>{photoCount} fotos</span>}
+                </div>
+                <h3 class="mw-editorial-card__title">{album.title}</h3>
+                {album.description && (
+                  <p class="mw-editorial-card__excerpt">{album.description}</p>
+                )}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="mw-catalog__footer">
+        <a class="mw-btn mw-btn--ghost" href={withBase('/galeria/')}>Ver galería completa</a>
+      </div>
+    </div>
+  </section>
+)}

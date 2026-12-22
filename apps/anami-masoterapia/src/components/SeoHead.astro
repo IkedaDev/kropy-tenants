@@ -11,6 +11,8 @@ export interface ArticleSeoMeta {
 interface Props {
   title: string;
   description: string;
+  siteName?: string;
+  faviconHref?: string;
   image?: string;
   imageAlt?: string;
   canonicalURL?: string;
@@ -27,6 +29,8 @@ const defaultImageAlt = 'Anette Lagos, masoterapeuta certificada en Anami Masote
 const { 
   title, 
   description, 
+  siteName = "Anami Masoterapia",
+  faviconHref = "/favicon.svg",
   image = defaultImagePath,
   imageAlt = defaultImageAlt,
   canonicalURL = Astro.url.href,
@@ -35,7 +39,6 @@ const {
   article,
 } = Astro.props;
 
-const siteName = "Anami Masoterapia";
 const resolvedImageUrl = new URL(image, siteUrl).href;
 const isDefaultImage = resolvedImageUrl === defaultImageUrl;
 const articleImageUrl = article?.image
@@ -141,7 +144,7 @@ const jsonLd = {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" href={faviconHref} />
 <meta name="generator" content={Astro.generator} />
 
 <!-- Canonical URL -->

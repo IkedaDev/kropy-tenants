@@ -6,6 +6,7 @@ import {
   DEFAULT_SLOT_INTERVAL_MINUTES,
   mergeRanges,
 } from "./scheduleEngine.ts";
+import { buildZonedSlotTimestamp } from "./timezone.ts";
 import type { PublicScheduleData } from "../types.ts";
 
 describe("scheduleEngine", () => {
@@ -185,5 +186,17 @@ describe("scheduleEngine", () => {
     const range = computeVisibleHourRange([[], []], [[], []]);
     assert.equal(range.rangeStartMin, 9 * 60);
     assert.equal(range.rangeEndMin, 18 * 60);
+  });
+
+  it("calcula el offset DST real de America/Santiago en invierno (-04:00) y verano (-03:00)", () => {
+    const winter = buildZonedSlotTimestamp("2026-07-15", 9 * 60, "America/Santiago");
+    assert.equal(winter.offsetLabel, "-04:00");
+    assert.equal(winter.iso, "2026-07-15T09:00:00-04:00");
+    assert.equal(winter.date.toISOString(), "2026-07-15T13:00:00.000Z");
+
+    const summer = buildZonedSlotTimestamp("2026-12-22", 9 * 60, "America/Santiago");
+    assert.equal(summer.offsetLabel, "-03:00");
+    assert.equal(summer.iso, "2026-12-22T09:00:00-03:00");
+    assert.equal(summer.date.toISOString(), "2026-12-22T12:00:00.000Z");
   });
 });

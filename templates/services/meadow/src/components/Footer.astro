@@ -1,0 +1,121 @@
+---
+import type { MeadowContact, MeadowServiceItem } from '../lib/content';
+import type { MeadowNavItem } from '../lib/ikeda';
+import { withBase } from '../lib/base';
+import MeadowIcon from './MeadowIcon.astro';
+
+export interface Props {
+  brandName: string;
+  brandTagline?: string;
+  contact: MeadowContact | null;
+  navItems: MeadowNavItem[];
+  serviceItems: MeadowServiceItem[];
+}
+
+const { brandName, brandTagline = '', contact, navItems, serviceItems } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer id="contacto" class="mw-footer">
+  <div class="mw-container">
+    <div class="mw-footer__grid">
+      <div>
+        <a class="mw-brand" href={withBase('/')}>
+          <span class="mw-brand__mark" aria-hidden="true">
+            <MeadowIcon name="heart" size={20} />
+          </span>
+          <span class="mw-brand__text">
+            <span class="mw-brand__name" style="color: var(--footer-ink);">{brandName}</span>
+            {brandTagline && (
+              <span class="mw-brand__tagline" style="color: var(--footer-muted);">
+                {brandTagline}
+              </span>
+            )}
+          </span>
+        </a>
+        {contact?.description && <p class="mw-footer__desc">{contact.description}</p>}
+
+        {contact && contact.socialLinks.length > 0 && (
+          <div class="mw-footer__socials">
+            {contact.socialLinks.map((social) => (
+              <a
+                class="mw-footer__social"
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {social.label}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h2 class="mw-footer__title">Contacto</h2>
+        <ul class="mw-footer__list">
+          {contact?.address && <li>{contact.address}</li>}
+          {contact?.phone && (
+            <li>
+              <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}>{contact.phone}</a>
+            </li>
+          )}
+          {contact?.email && (
+            <li>
+              <a href={`mailto:${contact.email}`}>{contact.email}</a>
+            </li>
+          )}
+          {contact?.whatsappNumber && (
+            <li>
+              <a
+                href={`https://wa.me/${contact.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Escribir por WhatsApp →
+              </a>
+            </li>
+          )}
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="mw-footer__title">Navegación</h2>
+        <ul class="mw-footer__list">
+          <li><a href={withBase('/')}>Inicio</a></li>
+          {navItems.map((item) => (
+            <li><a href={item.href}>{item.label}</a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="mw-footer__title">
+          {contact && contact.hours.length > 0 ? 'Horarios de atención' : 'Servicios'}
+        </h2>
+        {contact && contact.hours.length > 0 ? (
+          <ul class="mw-footer__list">
+            {contact.hours.map((row) => (
+              <li class="mw-footer__hours-row">
+                <span>{row.days}</span>
+                <span>{row.schedule}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul class="mw-footer__list">
+            {serviceItems.slice(0, 5).map((service) => (
+              <li>{service.title}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <div class="mw-footer__bottom">
+    <div class="mw-container">
+      © {year} {brandName}. Todos los derechos reservados.
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,186 @@
+---
+import { resolveSiteSeo, type GallerySummary } from '@kropy/astro-kit';
+import ServicesLayout from '../../layouts/ServicesLayout.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import { loadMeadowBundle, loadMeadowGalleryDetail } from '../../lib/ikeda';
+import { withBase } from '../../lib/base';
+
+export async function getStaticPaths() {
+  const bundle = await loadMeadowBundle({ isHome: false });
+  if (
+    bundle.siteStatus.suspended ||
+    bundle.galleryStatus !== 'ENABLED' ||
+    bundle.galleries.length === 0
+  ) {
+    return [];
+  }
+
+  return [
+    { params: { slug: undefined }, props: { gallery: null } },
+    ...bundle.galleries.map((gallery) => ({
+      params: { slug: gallery.slug },
+      props: { gallery },
+    })),
+  ];
+}
+
+interface PageProps {
+  gallery: GallerySummary | null;
+}
+
+const { gallery: initialGallery } = Astro.props as PageProps;
+const slug = Astro.params.slug;
+const bundle = await loadMeadowBundle({ isHome: false });
+
+const detail =
+  slug && !bundle.siteStatus.suspended
+    ? (await loadMeadowGalleryDetail(bundle.context, bundle.siteStatus, slug)) ?? initialGallery
+    : null;
+
+const isDetail = Boolean(slug && detail);
+
+const seo =
+  isDetail && detail
+    ? resolveSiteSeo({
+        siteStatus: bundle.siteStatus,
+        globalSeo: bundle.globalSeo,
+        siteUrl: bundle.context.siteUrl,
+        route: {
+          title: detail.seo?.meta_title || detail.title,
+          description: detail.seo?.meta_description || detail.description || undefined,
+          canonicalUrl: detail.seo?.canonical_url,
+          canonicalPath: `/galeria/${encodeURIComponent(detail.slug)}/`,
+          ogImage: detail.seo?.og_image_url || detail.cover_image_url || undefined,
+          noindex: Boolean(detail.seo?.noindex),
+        },
+        allowHttpUrls: bundle.context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus: bundle.siteStatus,
+        globalSeo: bundle.globalSeo,
+        siteUrl: bundle.context.siteUrl,
+        route: {
+          title: 'Galería',
+          description: `Explora nuestras instalaciones y comunidad en ${bundle.globalSeo.siteName || bundle.siteName}.`,
+          canonicalPath: '/galeria/',
+          noindex: bundle.galleries.length === 0,
+        },
+        fallbackOgImage: bundle.galleries[0]?.cover_image_url ?? null,
+        allowHttpUrls: bundle.context.allowHttpUrls,
+      });
+---
+
+<ServicesLayout
+  seo={seo}
+  siteName={bundle.siteName}
+  siteStatus={bundle.siteStatus}
+  design={bundle.design}
+  hero={bundle.content.hero}
+  contact={bundle.content.contact}
+  navItems={bundle.navItems}
+  serviceItems={bundle.serviceItems}
+  bookingEnabled={bundle.booking.enabled}
+>
+  <section class="mw-section">
+    <div class="mw-container">
+      <nav class="mw-breadcrumb" aria-label="Ruta de navegación">
+        <a href={withBase('/')}>Inicio</a>
+        <span aria-hidden="true">/</span>
+        {isDetail && detail ? (
+          <>
+            <a href={withBase('/galeria/')}>Galería</a>
+            <span aria-hidden="true">/</span>
+            <span>{detail.title}</span>
+          </>
+        ) : (
+          <span>Galería</span>
+        )}
+      </nav>
+
+      {isDetail && detail ? (
+        <>
+          <div class="mw-section-head">
+            {detail.category && <span class="mw-eyebrow">{detail.category}</span>}
+            <h1 class="mw-section-title">{detail.title}</h1>
+            {detail.description && <p class="mw-section-subtitle">{detail.description}</p>}
+          </div>
+
+          <div class="mw-gallery-photos">
+            {detail.images.map((img) => {
+              const isRemote = /^https?:\/\//i.test(img.url);
+              return (
+                <button
+                  type="button"
+                  class="mw-gallery-thumb"
+                  data-mw-photo-trigger
+                  data-photo-src={img.url}
+                  data-photo-alt={img.alt}
+                  data-photo-title={img.title ?? img.alt}
+                  data-photo-caption={img.caption ?? ''}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt}
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                  />
+                  {(img.title || img.caption) && (
+                    <span class="mw-gallery-thumb__cap">
+                      {img.title && <span class="mw-gallery-thumb__title">{img.title}</span>}
+                      {img.caption && <span class="mw-gallery-thumb__desc">{img.caption}</span>}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <Lightbox />
+        </>
+      ) : (
+        <>
+          <div class="mw-section-head">
+            <span class="mw-eyebrow">Galería</span>
+            <h1 class="mw-section-title">Nuestros espacios y comunidad</h1>
+          </div>
+
+          <div class="mw-media-grid">
+            {bundle.galleries.map((album) => {
+              const isRemote = Boolean(
+                album.cover_image_url && /^https?:\/\//i.test(album.cover_image_url),
+              );
+              const photoCount = album.images.length || album.items_count || 0;
+              return (
+                <a class="mw-editorial-card" href={withBase(`/galeria/${album.slug}/`)}>
+                  <div class="mw-editorial-card__media">
+                    {album.cover_image_url ? (
+                      <img
+                        src={album.cover_image_url}
+                        alt={album.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                      />
+                    ) : (
+                      <div class="mw-media-fallback">{album.title}</div>
+                    )}
+                  </div>
+                  <div class="mw-editorial-card__body">
+                    <div class="mw-editorial-card__meta">
+                      {album.category && <span>{album.category}</span>}
+                      {photoCount > 0 && <span>{photoCount} fotos</span>}
+                    </div>
+                    <h2 class="mw-editorial-card__title">{album.title}</h2>
+                    {album.description && (
+                      <p class="mw-editorial-card__excerpt">{album.description}</p>
+                    )}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  </section>
+</ServicesLayout>

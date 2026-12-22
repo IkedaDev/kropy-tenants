@@ -11,6 +11,7 @@ export {
   fetchCatalogModule,
   fetchBlogModule,
   fetchGalleriesModule,
+  fetchPublicCalendarsModule,
   isModuleDisabledError,
   getPublishedSections,
   getActiveCatalogItems,
@@ -35,9 +36,50 @@ export {
   type PortfolioContact,
   type PortfolioContent,
 } from './portfolio.js';
+export {
+  DEFAULT_CSS_VARS_SELECTOR,
+  sanitizeHexColor,
+  sanitizeSiteSettingValue,
+  fetchSiteSettings,
+  resolveSiteSettings,
+  buildSafeCssVarsRule,
+  type ResolveSiteSettingsOptions,
+  type SiteSettingFieldDefinition,
+  type SiteSettingFieldType,
+  type SiteSettingOption,
+  type SiteSettings,
+  type SiteSettingsBlueprint,
+} from './site-settings.js';
+export {
+  NEUTRAL_COUPON_REJECTED_MESSAGE,
+  QUOTE_FALLBACK_MESSAGE,
+  QUOTE_SECURITY_HEADERS,
+  handlePublicOfferQuote,
+  type OfferQuoteClient,
+  type PublicAppliedOfferItem,
+  type PublicOfferQuoteData,
+  type PublicOfferQuoteOptions,
+  type PublicOfferQuoteRequest,
+  type PublicOfferQuoteResponse,
+} from './offers-quote.js';
 export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
 export { formatMoney } from './utils/money.js';
-export { buildSeoMeta, type SeoMeta, type SeoMetaInput } from './utils/seo.js';
+export {
+  SEO_SETTINGS_GROUP,
+  SEO_SETTING_KEYS,
+  buildSeoMeta,
+  createSeoSettingsSchema,
+  createSeoSettingsValues,
+  extractGlobalSeoSettings,
+  resolveSiteSeo,
+  type GlobalSeoDefaults,
+  type ResolvedGlobalSeo,
+  type ResolveSiteSeoInput,
+  type RouteSeoOverride,
+  type SeoMeta,
+  type SeoMetaInput,
+  type SeoSettingKey,
+} from './utils/seo.js';
 export type {
   TenantClientConfig,
   TenantClient,
@@ -53,6 +95,8 @@ export type {
   BlogArticleSummary,
   BlogArticleDetail,
   GalleryImageItem,
+  GallerySeoMeta,
   GallerySummary,
   GalleryDetail,
+  PublicCalendarSummary,
 } from './types.js';

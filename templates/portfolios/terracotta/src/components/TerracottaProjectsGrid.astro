@@ -1,0 +1,103 @@
+---
+import type { GallerySummary } from '@kropy/astro-kit';
+import { withBase } from '../lib/base';
+
+interface Props {
+  galleries: GallerySummary[];
+  eyebrow?: string;
+  title?: string;
+  viewAllLabel?: string;
+  maxItems?: number;
+}
+
+const {
+  galleries,
+  eyebrow = 'Trabajo destacado',
+  title = 'Proyectos seleccionados',
+  viewAllLabel = 'Ver todos los proyectos',
+  maxItems = 5,
+} = Astro.props;
+
+const visible = galleries.slice(0, maxItems);
+const archiveHref = withBase('/galeria/');
+---
+
+{
+  visible.length > 0 && (
+    <section id="proyectos" class="tc-section" aria-labelledby="projects-heading">
+      <div class="tc-container">
+        <div class="tc-section-head--split">
+          <div>
+            <p class="tc-eyebrow">{eyebrow}</p>
+            <h2 id="projects-heading" class="tc-section-title">
+              {title}
+            </h2>
+            <svg
+              class="tc-title-underline tc-decor"
+              viewBox="0 0 140 12"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 8 C46 2, 94 2, 134 8"
+                stroke="currentColor"
+                stroke-width="3.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+
+          <a class="tc-inline-cta" href={archiveHref}>
+            <span>{viewAllLabel}</span>
+            <span class="tc-inline-cta__dot" aria-hidden="true">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </span>
+          </a>
+        </div>
+
+        <div class="tc-projects-grid">
+          {visible.map((gallery) => {
+            const href = withBase(`/galeria/${gallery.slug}/`);
+            const cover = gallery.cover_image_url;
+            const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+            return (
+              <a class="tc-project-card" href={href}>
+                <div class="tc-project-card__media">
+                  {cover ? (
+                    <img
+                      class="tc-project-card__img"
+                      src={cover}
+                      alt={gallery.title}
+                      width="600"
+                      height="600"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                  ) : (
+                    <div class="tc-project-card__fallback" aria-hidden="true">
+                      {gallery.title.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <h3 class="tc-project-card__title">{gallery.title}</h3>
+                {gallery.category && <p class="tc-project-card__cat">{gallery.category}</p>}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,61 @@
+---
+import type { BlogArticleSummary } from '@kropy/astro-kit';
+import { withBase } from '../lib/base';
+
+export interface Props {
+  articles: BlogArticleSummary[];
+}
+
+const { articles } = Astro.props;
+const recent = articles.slice(0, 3);
+---
+
+{recent.length > 0 && (
+  <section id="recursos" class="mw-section">
+    <div class="mw-container">
+      <div class="mw-section-head mw-section-head--center">
+        <span class="mw-eyebrow">Recursos y cuidados</span>
+        <h2 class="mw-section-title">Guías prácticas para su bienestar diario</h2>
+      </div>
+
+      <div class="mw-media-grid">
+        {recent.map((article) => {
+          const isRemote = Boolean(
+            article.cover_image_url && /^https?:\/\//i.test(article.cover_image_url),
+          );
+          return (
+            <a class="mw-editorial-card" href={withBase(`/blog/${article.slug}/`)}>
+              <div class="mw-editorial-card__media">
+                {article.cover_image_url ? (
+                  <img
+                    src={article.cover_image_url}
+                    alt={article.title}
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                  />
+                ) : (
+                  <div class="mw-media-fallback">{article.title}</div>
+                )}
+              </div>
+              <div class="mw-editorial-card__body">
+                <div class="mw-editorial-card__meta">
+                  {article.category_name && <span>{article.category_name}</span>}
+                  <span>{article.reading_time_minutes} min de lectura</span>
+                </div>
+                <h3 class="mw-editorial-card__title">{article.title}</h3>
+                {article.excerpt && (
+                  <p class="mw-editorial-card__excerpt">{article.excerpt}</p>
+                )}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="mw-catalog__footer">
+        <a class="mw-btn mw-btn--ghost" href={withBase('/blog/')}>Ver todos los artículos</a>
+      </div>
+    </div>
+  </section>
+)}

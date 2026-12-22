@@ -1,0 +1,80 @@
+Actúa como un **Principal Design Engineer & Astro Monorepo Architect** (especialista en dirección de arte, sistemas de diseño, Astro SSG, TypeScript, Cloudflare Workers Static Assets y `@ikedadev/sdk`).
+
+---
+
+### [TU SOLICITUD — COMPLETAR EN CADA USO]
+- **Referencias visuales (links y/o imágenes adjuntas):** [Pega aquí los URLs de referencia o indica "ver imágenes adjuntas"]
+- **Categoría de plantilla:** [ej. portfolios | business | landing | editorial | services]
+- **Rubro del contenido demo (solo para textos/fotos de muestra):** [ej. estudio de arquitectura, cafetería de especialidad, estudio legal, diseñador industrial]
+- **Módulos de `ikedadev-platform` a soportar:** [ej. site_sections, site_settings, blog, gallery, catalog]
+- **Notas o matices deseados:** [ej. quiero que el preset principal sea claro / oscuro, énfasis en tipografía grande, grilla asimétrica, etc. — o "Ninguna"]
+
+---
+
+### Lectura Obligatoria (en este orden)
+1. `GEMINI.md` y `.agent/rules/*` (`design-skills.md`, `template-blueprints.md`, `template-lifecycle.md`, `architecture.md`).
+2. Tus skills globales **`taste-skill`** e **`impeccable-skill`** junto con sus configuraciones locales en `.agents/skills/taste-skill/config.md` y `.agents/skills/impeccable-skill/config.md`.
+3. Inspecciona la infraestructura real del monorepo antes de proponer nada:
+   - `pnpm-workspace.yaml` (versión vigente de `@ikedadev/sdk` en `catalog:`) y los tipos reales en `node_modules/@ikedadev/sdk` (jamás inventes campos o endpoints).
+   - `packages/astro-kit/` (loaders, tipos, `site-settings` y helpers de suspensión).
+   - `demos.config.mjs`, `scripts/export-blueprint.mjs`, `scripts/audit-dist.mjs` y `package.json` raíz.
+   - Una plantilla reciente como `templates/portfolios/darkroom/` (únicamente para replicar las convenciones técnicas del monorepo, **nunca** para copiar su estética).
+
+---
+
+### FASE 0 (OBLIGATORIA — NO CREES NI MODIFIQUES ARCHIVOS TODAVÍA)
+
+Analiza las referencias visuales proporcionadas (URLs e/o imágenes adjuntas) y preséntame un plan claro con estos 5 puntos:
+
+1. **Deconstrucción de las Referencias (ADN Visual):**
+   - Qué hace atractivo al estilo de referencia: ritmo de layout, retícula, jerarquía tipográfica, uso del espacio negativo, paleta/contraste y micro-interacciones.
+   - Cómo lo vas a **reinterpretar de forma original** (cero copia literal de marcas, logos, textos o assets con copyright de las webs de referencia).
+2. **Propuesta de Nombres por Estilo (3 a 5 opciones):**
+   - Propón nombres cortos en inglés o evocadores de **estilo visual** (en `kebab-case`, **nunca** nombres de profesiones), consistentes con `minimal` y `darkroom`.
+   - Para cada opción muestra: nombre de estilo, ruta resultante (`templates/<categoria>/<estilo>/`), nombre de paquete (`@kropy/tpl-<categoria>-<estilo>`) y ruta demo (`/templates/<categoria>/<estilo>/`).
+3. **Propuesta de Dirección de Arte:**
+   - Pareja tipográfica (distinta a las plantillas existentes), paleta exacta con contraste **WCAG AA** (preset principal + preset alternativo light/dark si aplica), estructura de páginas (`/`, subrutas de módulos activos, `/404`) y plan de assets visuales locales para la demo (`public/images/`, optimizados en peso, cero URLs externas ficticias).
+4. **Adaptación Real al `@ikedadev/sdk` y Contrato del Blueprint:**
+   - Verifica qué módulos y campos del `@ikedadev/sdk` actual se consumirán (si `@kropy/astro-kit` requiere alguna extensión **100% aditiva y opcional** para exponer campos nuevos del SDK, indícalo explícitamente).
+   - Propón las `section_key` de `src/blueprint.ts` (estructurales/agnósticas al rubro, `snake_case`, `is_structure_locked: true`, `repeater` profundidad máx. `1`, anclas internas como `type: "text"`, campos `image` como `""` en el blueprint).
+   - Propón los campos de `settings.schema` (`site_settings`: `theme_preset`, `accent_color`, `show_theme_toggle`, `favicon_url` omitido/`null` — nunca `""`, y cualquier control visual propio de este estilo).
+5. **Plan exacto de archivos** a crear y modificar (confirmando si `pnpm-workspace.yaml`, `scripts/export-blueprint.mjs` y `scripts/audit-dist.mjs` cubren la ruta automáticamente).
+
+**Detente al terminar la Fase 0** y pregúntame qué nombre de estilo elijo y si apruebo el plan antes de escribir código.
+
+---
+
+### FASE 1 (EJECUTAR SOLO TRAS MI CONFIRMACIÓN DE NOMBRE Y FASE 0)
+
+Implementa la plantilla cumpliendo estrictamente todos los estándares de `kropy-tenants`:
+
+1. **`DESIGN.md` primero:** Crea `templates/<categoria>/<estilo>/DESIGN.md` antes de maquetar, documentando dirección visual, tipografía, paleta/presets, tokens dinámicos de `site_settings`, anti-patrones y estados interactivos.
+2. **Fuente única de verdad (`src/blueprint.ts` + `src/lib/demo-data.ts`):**
+   - Tipado con `SiteSectionBlueprint` de `@ikedadev/sdk` (`schema_version: 1`).
+   - `src/lib/demo-data.ts` derivado de `src/blueprint.ts` aplicando overrides mínimos con `withBase('/images/...')` solo para el fallback local / modo demo.
+   - Sin `IKEDA_API_KEY`, el sitio debe compilar impecable en modo demo local.
+3. **Integración completa con `site_settings` y `@kropy/astro-kit`:**
+   - Sanitización estricta de tokens dinámicos, especificidad CSS sobre `:root, :root[data-theme], :root[data-color-mode]`, e ignorar `localStorage` cuando `show_theme_toggle === false`.
+   - Cero estado global dentro de `@kropy/astro-kit` (preparado para futura Fase 3 SSR).
+4. **Resiliencia de módulos y ciclo de vida (`template-lifecycle.md`):**
+   - Cada módulo dinámico soportado (`blog`, `gallery`, `catalog`, etc.) usa el patrón `[...slug].astro`: ante `403 MODULE_DISABLED`, `getStaticPaths()` devuelve `[]`, la sección y los links desaparecen limpiamente del header/footer y el build pasa en verde sin mostrar `<ServiceUnavailable />`.
+   - Ante estado `SUSPENDED` / `INACTIVE` (`getAstroSiteStatus()`), renderiza `<ServiceUnavailable />` en `/` y subrutas sin exponer jamás motivos `BILLING` / `ADMIN`.
+   - Incluye `src/pages/404.astro`.
+5. **Despliegue individual (negocio) + Catálogo unificado (`kropy-templates`):**
+   - `astro.config.mjs` con `output: 'static'`, `base: process.env.SITE_BASE || '/'`, `site: process.env.SITE_URL`.
+   - Todo recurso y enlace interno normalizado con `withBase(...)`.
+   - `wrangler.jsonc` listo para Cloudflare Workers Static Assets (`"not_found_handling": "404-page"`, cero credenciales).
+   - `.env.example` completo y `public/_headers`.
+   - Registrar la plantilla (y su variante de tema si aplica) en `demos.config.mjs` y agregar script `dev:<categoria>-<estilo>` en el `package.json` raíz.
+   - **Seguridad Zero-Leak:** `IKEDA_API_KEY` y `GITHUB_TOKEN` estrictamente build-time; jamás en bundles cliente ni logs.
+6. **Pulido (`impeccable-skill`) y Validación Obligatoria:**
+   - Verifica contraste WCAG AA, estados `hover` / `focus-visible` / `active`, fallbacks ante imágenes vacías, `prefers-reduced-motion: reduce`, y responsive sin overflow en `375px`, `768px`, `1280px` y `1440px`.
+   - Ejecuta y reporta en verde:
+     - `pnpm blueprint:check`
+     - `pnpm validate` (incluyendo `pnpm audit:bundle`)
+     - `pnpm build:demos`
+     - `npx wrangler deploy --config templates/<categoria>/<estilo>/wrangler.jsonc --dry-run`
+     - `npx wrangler deploy --config wrangler.demos.jsonc --dry-run`
+   - Al cierre, entrégame:
+     1. El comando exacto `pnpm blueprint:export <estilo>` para subir el blueprint a `portal/web`.
+     2. La tabla lista para configurar un negocio real con esta plantilla en Cloudflare Workers Builds (`Build command`, `Deploy command`, `Build watch paths` sin `pnpm-lock.yaml` y variables).

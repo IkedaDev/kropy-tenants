@@ -1,0 +1,94 @@
+---
+import type { PortfolioSkills } from '@kropy/astro-kit';
+
+export interface Props {
+  id?: string;
+  sectionIndex: string;
+  skills: PortfolioSkills;
+}
+
+const { id = 'habilidades', sectionIndex, skills } = Astro.props;
+---
+
+<section id={id} class="ed-section" aria-labelledby={`${id}-heading`}>
+  <div class="ed-container">
+    <header class="ed-section-header">
+      <p class="ed-index-label">
+        <span class="ed-index-num">{sectionIndex}</span>
+        <span class="ed-index-dash" aria-hidden="true" />
+        <span>Capacidades</span>
+      </p>
+      <h2 id={`${id}-heading`} class="ed-section-title">{skills.title}</h2>
+    </header>
+
+    <div class="ed-skills__grid">
+      {skills.groups.map((group) => (
+        <div class="ed-skills__group">
+          <h3 class="ed-mono ed-skills__category">{group.category}</h3>
+          <ul class="ed-skills__list">
+            {group.items.map((skill) => (
+              <li class="ed-skills__item">{skill}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .ed-skills__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2rem, 4vw, 2.75rem);
+  }
+
+  .ed-skills__group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .ed-skills__category {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .ed-skills__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ed-skills__item {
+    padding-block: 0.55rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.9375rem;
+    color: var(--ink-secondary);
+  }
+
+  .ed-skills__item:last-child {
+    border-bottom: none;
+  }
+
+  @media (min-width: 40rem) {
+    .ed-skills__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .ed-skills__grid {
+      grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+      gap: 2.5rem;
+    }
+  }
+</style>

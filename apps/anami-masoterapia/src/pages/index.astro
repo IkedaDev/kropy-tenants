@@ -6,17 +6,24 @@ import HotelSection from '../components/home/HotelSection.astro';
 import ServiceGrid from '../components/home/ServiceGrid.astro';
 import CtaCard from '../components/home/CtaCard.astro';
 import ContactSection from '../components/home/ContactSection.astro';
-import { getActiveServices, getPublishedSections } from '../lib/ikeda';
+import {
+  getActiveOffers,
+  getActiveServices,
+  getPublishedSections,
+  getSiteSettingsBundle,
+} from '../lib/ikeda';
 
-const [services, sections] = await Promise.all([
+const [services, offers, sections, { globalSeo }] = await Promise.all([
   getActiveServices(),
+  getActiveOffers(),
   getPublishedSections(),
+  getSiteSettingsBundle(),
 ]);
 ---
 <Layout 
-    title="Masoterapia y Masajes Descontracturantes en Temuco | Anami" 
-    description="Masoterapia profesional y masajes descontracturantes en Temuco y Padre las Casas. Un espacio diseñado por Anette L. para reconectar con tu cuerpo y bienestar."
-    image="/images/p2-s2-1.jpeg"
+    title={globalSeo.defaultTitle} 
+    description={globalSeo.defaultDescription}
+    image={globalSeo.ogImageUrl ?? "/images/p2-s2-1.jpeg"}
     imageAlt="Anette Lagos, masoterapeuta certificada en Anami Masoterapia, Temuco y Padre las Casas"
     contactPhone={sections.contact.phone}
 >
@@ -51,6 +58,7 @@ const [services, sections] = await Promise.all([
     <section id="servicios">
         <ServiceGrid
             services={services}
+            offers={offers}
             subtitle={sections.services.subtitle}
             title={sections.services.title}
             phone={sections.cta.phone}

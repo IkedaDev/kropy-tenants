@@ -915,3 +915,599 @@
     background-position: -200% 0;
   }
 }
+
+
+// =============================================================================
+// Flujo guiado Servicio -> Horario -> Cupón opcional -> WhatsApp
+// =============================================================================
+.an-booking-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 3.6rem;
+}
+
+.an-booking-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.4rem;
+  }
+
+  &__num {
+    flex-shrink: 0;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    background-color: clr("brand", "blob");
+    border: 1px solid rgba(clr("brand", "primary-dark"), 0.28);
+    color: clr("brand", "primary-dark");
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    font-weight: $font-weight-medium;
+    margin-top: 0.1rem;
+  }
+
+  &__title {
+    margin: 0 0 0.3rem;
+    font-family: $font-main;
+    font-size: 2.2rem;
+    font-weight: $font-weight-medium;
+    color: clr("text", "main");
+    line-height: 1.25;
+
+    @media (max-width: 768px) {
+      font-size: 1.9rem;
+    }
+  }
+
+  &__desc {
+    margin: 0;
+    font-size: 1.48rem;
+    font-weight: $font-weight-light;
+    color: clr("text", "light");
+    line-height: 1.5;
+  }
+}
+
+.an-service-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
+  gap: 1.6rem;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.an-service-option {
+  text-align: left;
+  background-color: clr("bg", "surface");
+  border: 1.5px solid rgba(clr("brand", "primary"), 0.24);
+  border-radius: $radius-md;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  cursor: pointer;
+  font-family: $font-main;
+  color: clr("text", "main");
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: clr("brand", "primary-dark");
+    box-shadow: $shadow-soft;
+  }
+
+  &:focus-visible {
+    outline: 2px solid clr("brand", "primary-dark");
+    outline-offset: 2px;
+  }
+
+  &.is-selected {
+    border-color: clr("brand", "primary-dark");
+    background-color: clr("brand", "blob");
+    box-shadow: 0 0.8rem 2.4rem -0.8rem rgba(156, 86, 66, 0.22);
+  }
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  &__name {
+    font-size: 1.68rem;
+    font-weight: $font-weight-medium;
+    color: clr("text", "main");
+    line-height: 1.3;
+  }
+
+  &__duration {
+    flex-shrink: 0;
+    font-size: 1.24rem;
+    font-weight: $font-weight-medium;
+    color: clr("text", "main");
+    background-color: rgba(clr("brand", "secondary"), 0.65);
+    padding: 0.35rem 1rem;
+    border-radius: $radius-pill;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    font-size: 1.22rem;
+    font-weight: $font-weight-medium;
+    padding: 0.35rem 1rem;
+    border-radius: $radius-pill;
+    line-height: 1.3;
+
+    &--automatic {
+      background-color: clr("feedback", "offer-bg");
+      color: clr("feedback", "offer-text");
+    }
+
+    &--happy_hour {
+      background-color: clr("feedback", "happy-bg");
+      color: clr("feedback", "happy-text");
+    }
+  }
+
+  &__pricing {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__price-old {
+    font-size: 1.42rem;
+    color: clr("text", "light");
+    text-decoration: line-through;
+  }
+
+  &__price-final {
+    font-size: 2rem;
+    font-weight: $font-weight-medium;
+    color: clr("text", "main");
+  }
+}
+
+// Leyenda Happy Hour + Bloques seleccionables en Desktop y Móvil
+.an-agenda {
+  &__legend-swatch--happy {
+    background-color: clr("feedback", "happy-bg");
+    border: 1px solid rgba(clr("feedback", "happy-text"), 0.45);
+  }
+
+  &__segment--available {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.15rem;
+    width: calc(100% - 0.6rem);
+    left: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid rgba(clr("brand", "primary"), 0.24);
+    border-radius: 6px;
+    background-color: rgba(clr("bg", "surface"), 0.92);
+    color: clr("text", "main");
+    font-family: $font-main;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover {
+      background-color: clr("brand", "blob");
+      border-color: clr("brand", "primary-dark");
+      z-index: 4;
+    }
+
+    &:focus-visible {
+      outline: 2px solid clr("brand", "primary-dark");
+      outline-offset: 1px;
+      z-index: 5;
+    }
+
+    &.is-happy-hour {
+      background-color: clr("feedback", "happy-bg");
+      border-color: rgba(clr("feedback", "happy-text"), 0.38);
+      color: clr("feedback", "happy-text");
+
+      &:hover {
+        border-color: clr("feedback", "happy-text");
+      }
+    }
+
+    &.is-selected {
+      background-color: clr("brand", "primary-dark");
+      border-color: clr("brand", "primary-dark");
+      color: #ffffff;
+      box-shadow: 0 0.4rem 1.2rem rgba(156, 86, 66, 0.28);
+      z-index: 6;
+
+      .an-agenda__slot-tag {
+        color: #ffffff;
+        opacity: 0.92;
+      }
+    }
+  }
+
+  &__slot-time {
+    font-size: 1.18rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__slot-tag {
+    font-size: 1.02rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.1;
+    color: clr("feedback", "happy-text");
+  }
+
+  &__mobile-count {
+    font-size: 1.28rem;
+    font-weight: $font-weight-medium;
+    color: clr("text", "light");
+  }
+
+  &__mobile-slots-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  &__mobile-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  &__mobile-slot-btn {
+    min-height: 5rem;
+    padding: 1rem 1.2rem;
+    border-radius: $radius-md;
+    border: 1.5px solid rgba(clr("brand", "primary"), 0.28);
+    background-color: clr("bg", "surface");
+    color: clr("text", "main");
+    font-family: $font-main;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+
+    &:hover {
+      border-color: clr("brand", "primary-dark");
+      background-color: clr("brand", "blob");
+    }
+
+    &:focus-visible {
+      outline: 2px solid clr("brand", "primary-dark");
+      outline-offset: 2px;
+    }
+
+    &.is-happy-hour {
+      background-color: clr("feedback", "happy-bg");
+      border-color: rgba(clr("feedback", "happy-text"), 0.42);
+      color: clr("feedback", "happy-text");
+    }
+
+    &.is-selected {
+      background-color: clr("brand", "primary-dark");
+      border-color: clr("brand", "primary-dark");
+      color: #ffffff;
+
+      .an-agenda__mobile-slot-btn-tag {
+        color: #ffffff;
+      }
+    }
+  }
+
+  &__mobile-slot-btn-time {
+    font-size: 1.6rem;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__mobile-slot-btn-tag {
+    font-size: 1.14rem;
+    font-weight: $font-weight-medium;
+    color: clr("feedback", "happy-text");
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  &__mobile-busy-note {
+    margin: 0;
+    font-size: 1.28rem;
+    color: clr("text", "light");
+    text-align: center;
+  }
+}
+
+// Paso 3: Resumen, Cupón y CTA WhatsApp
+.an-summary-card {
+  background-color: clr("bg", "surface");
+  border: 1px solid rgba(clr("brand", "primary"), 0.22);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-soft;
+  padding: 2.8rem 3.2rem;
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr;
+  gap: 3.2rem;
+  align-items: center;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    gap: 2.4rem;
+    padding: 2.2rem 1.8rem;
+    border-radius: $radius-md;
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  &__action {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding-left: 3.2rem;
+    border-left: 1px solid rgba(clr("brand", "secondary"), 0.9);
+
+    @media (max-width: 900px) {
+      padding-left: 0;
+      padding-top: 2rem;
+      border-left: none;
+      border-top: 1px solid rgba(clr("brand", "secondary"), 0.9);
+    }
+  }
+
+  &__footnote {
+    margin: 0;
+    font-size: 1.32rem;
+    line-height: 1.5;
+    color: clr("text", "light");
+    text-align: center;
+  }
+}
+
+.an-summary-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+
+  &__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.6rem;
+    font-size: 1.54rem;
+
+    dt {
+      color: clr("text", "light");
+      font-weight: $font-weight-regular;
+    }
+
+    dd {
+      margin: 0;
+      color: clr("text", "main");
+      text-align: right;
+    }
+
+    &--discount {
+      dt,
+      dd {
+        color: clr("feedback", "happy-text");
+        font-weight: $font-weight-medium;
+      }
+    }
+
+    &--total {
+      padding-top: 1.2rem;
+      margin-top: 0.4rem;
+      border-top: 1px dashed clr("brand", "secondary");
+      font-size: 1.85rem;
+
+      dt,
+      dd {
+        color: clr("text", "main");
+        font-weight: $font-weight-medium;
+      }
+    }
+  }
+
+  &__meta,
+  &__muted {
+    color: clr("text", "light");
+    font-weight: $font-weight-light;
+  }
+}
+
+.an-coupon-box {
+  padding-top: 1.6rem;
+  border-top: 1px solid rgba(clr("brand", "secondary"), 0.7);
+
+  &__toggle {
+    background: none;
+    border: none;
+    padding: 0.4rem 0;
+    color: clr("brand", "primary-dark");
+    font-family: $font-main;
+    font-size: 1.44rem;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    text-underline-offset: 0.35rem;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  &__label {
+    font-size: 1.34rem;
+    font-weight: $font-weight-medium;
+    color: clr("text", "main");
+  }
+
+  &__row {
+    display: flex;
+    gap: 0.8rem;
+
+    @media (max-width: 480px) {
+      flex-direction: column;
+    }
+  }
+
+  &__input {
+    flex: 1;
+    min-height: 4.4rem;
+    padding: 0.9rem 1.4rem;
+    border: 1px solid rgba(clr("brand", "primary"), 0.4);
+    border-radius: $radius-sm;
+    background-color: clr("bg", "body");
+    color: clr("text", "main");
+    font-family: $font-main;
+    font-size: 1.48rem;
+    text-transform: uppercase;
+
+    &::placeholder {
+      text-transform: none;
+      color: clr("text", "light");
+    }
+  }
+
+  &__apply {
+    min-height: 4.4rem;
+    padding: 0.9rem 2rem;
+    border-radius: $radius-sm;
+    border: 1.5px solid clr("brand", "primary-dark");
+    background-color: clr("bg", "surface");
+    color: clr("brand", "primary-dark");
+    font-family: $font-main;
+    font-size: 1.44rem;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background-color: clr("brand", "primary-dark");
+      color: #ffffff;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__feedback {
+    margin: 0;
+    padding: 1rem 1.2rem;
+    border-radius: $radius-sm;
+    font-size: 1.34rem;
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    &--ok {
+      background-color: clr("feedback", "happy-bg");
+      color: clr("feedback", "happy-text");
+    }
+
+    &--error {
+      background-color: #fdecea;
+      color: clr("feedback", "danger");
+    }
+
+    &--info {
+      background-color: clr("brand", "blob");
+      color: clr("text", "main");
+    }
+  }
+
+  &__remove {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 0.3rem 0.6rem;
+    color: inherit;
+    font-family: $font-main;
+    font-size: 1.28rem;
+    font-weight: $font-weight-medium;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  &__notice {
+    margin: 0.8rem 0 0;
+    font-size: 1.28rem;
+    color: clr("text", "light");
+  }
+}
+
+.an-wa-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 5.2rem;
+  width: 100%;
+  padding: 1.4rem 2.4rem;
+  border-radius: $radius-pill;
+  background-color: clr("feedback", "success");
+  color: #ffffff;
+  font-family: $font-main;
+  font-size: 1.6rem;
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+  box-shadow: 0 0.8rem 2.2rem -0.6rem rgba(31, 122, 92, 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    background-color: #186149;
+    transform: translateY(-2px);
+    box-shadow: 0 1.2rem 2.8rem -0.6rem rgba(31, 122, 92, 0.42);
+  }
+
+  &:focus-visible {
+    outline: 2px solid clr("text", "main");
+    outline-offset: 3px;
+  }
+
+  &.is-pending {
+    background-color: clr("brand", "primary-dark");
+    box-shadow: 0 0.8rem 2.2rem -0.6rem rgba(156, 86, 66, 0.3);
+
+    &:hover {
+      background-color: #824534;
+    }
+  }
+}

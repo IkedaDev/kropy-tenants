@@ -5,11 +5,21 @@ import {
   IkedaApiError,
   type Article,
   type IkedaClient,
+  type PublicActiveOffer,
   type ServiceCatalogItem,
   type SiteSection,
+  type SiteSettings,
   type SiteStatusResult,
 } from "@ikedadev/sdk";
 import { getAstroSiteStatus } from "@ikedadev/sdk/astro";
+import {
+  buildSafeCssVarsRule,
+  extractGlobalSeoSettings,
+  resolveSiteSettings,
+  sanitizeHexColor,
+  type ResolvedGlobalSeo,
+} from "@kropy/astro-kit";
+import { ANAMI_SEO_DEFAULTS, blueprint } from "../blueprint";
 import {
   defaultLandingSections,
   toWhatsappPhone,
@@ -18,10 +28,15 @@ import {
 import type { FeatureHotel } from "../domain/models/FeatureHotel";
 
 export interface ServiceCardItem {
+  id: string;
   name: string;
   duration: string;
+  durationMinutes: number;
   description: string;
   price: string;
+  basePrice: number;
+  currency: string;
+  categoryId?: string | null;
   imageUrl?: string;
 }
 
@@ -49,9 +64,24 @@ export interface MergedBlogPost {
   };
 }
 
+export interface ResolvedAnamiDesign {
+  primaryColor: string | null;
+  primaryDarkColor: string | null;
+  backgroundColor: string | null;
+  faviconHref: string;
+  showFloatingWhatsapp: boolean;
+  customCss: string | null;
+}
+
+export interface SiteSettingsBundle {
+  design: ResolvedAnamiDesign;
+  globalSeo: ResolvedGlobalSeo;
+}
+
 let clientInstance: IkedaClient | null = null;
 let hasLoggedMissingCreds = false;
 let mergedBlogCache: Promise<MergedBlogPost[]> | null = null;
+let siteSettingsCache: Promise<SiteSettings | null> | null = null;
 
 function getIkedaEnv(): { baseUrl?: string; apiKey?: string } {
   const baseUrl = (
@@ -256,17 +286,138 @@ export async function getSiteStatus(): Promise<SiteStatusResult> {
   };
 }
 
+async function fetchCachedSiteSettings(
+  siteStatus: SiteStatusResult
+): Promise<SiteSettings | null> {
+  if (siteStatus.suspended) return null;
+
+  const client = getIkedaClient();
+  if (!client) return null;
+
+  const load = async (): Promise<SiteSettings | null> => {
+    try {
+      const result = await client.content.getSiteSettings();
+      if (result.notModified || !result.data) return null;
+      return result.data;
+    } catch {
+      return null;
+    }
+  };
+
+  if (!import.meta.env.PROD) {
+    return load();
+  }
+
+  if (!siteSettingsCache) {
+    siteSettingsCache = load();
+  }
+
+  return siteSettingsCache;
+}
+
+/**
+ * Resuelve la configuración de diseño (`colors`, `favicon`, `WhatsApp`) y SEO global
+ * desde `site_settings` con fallback estricto al Blueprint local (`src/blueprint.ts`).
+ *
+ * - Cero llamadas HTTP sin credenciales o cuando el sitio está suspendido.
+ * - Sanitización estricta de colores hex y CSS Custom Properties anti-CSS injection.
+ */
+export async function getSiteSettingsBundle(): Promise<SiteSettingsBundle> {
+  const siteStatus = await getSiteStatus();
+  const defaultFavicon = "/favicon.svg";
+
+  if (!blueprint.settings || siteStatus.suspended) {
+    return {
+      design: {
+        primaryColor: null,
+        primaryDarkColor: null,
+        backgroundColor: null,
+        faviconHref: defaultFavicon,
+        showFloatingWhatsapp: true,
+        customCss: null,
+      },
+      globalSeo: extractGlobalSeoSettings(null, ANAMI_SEO_DEFAULTS, {
+        allowHttpUrls: false,
+        allowRelativeUrls: false,
+      }),
+    };
+  }
+
+  const remoteSettings = await fetchCachedSiteSettings(siteStatus);
+  const resolved = resolveSiteSettings(blueprint.settings, remoteSettings, {
+    allowHttpUrls: false,
+    allowRelativeUrls: true,
+  });
+
+  const remotePrimary = sanitizeHexColor(remoteSettings?.values?.primary_color);
+  const remotePrimaryDark = sanitizeHexColor(
+    remoteSettings?.values?.primary_dark_color
+  );
+  const remoteBackground = sanitizeHexColor(
+    remoteSettings?.values?.background_color
+  );
+  const faviconHref =
+    typeof resolved.favicon_url === "string"
+      ? resolved.favicon_url
+      : defaultFavicon;
+  const showFloatingWhatsapp =
+    typeof resolved.show_floating_whatsapp === "boolean"
+      ? resolved.show_floating_whatsapp
+      : true;
+
+  const cssVars: Record<string, string> = {};
+  if (remotePrimary) {
+    cssVars["--anami-brand-primary"] = remotePrimary;
+    cssVars["--anami-brand-primary-hover"] = `color-mix(in srgb, ${remotePrimary} 86%, #000000)`;
+  }
+  if (remotePrimaryDark) {
+    cssVars["--anami-brand-primary-dark"] = remotePrimaryDark;
+    cssVars["--anami-brand-primary-dark-hover"] = `color-mix(in srgb, ${remotePrimaryDark} 86%, #000000)`;
+  }
+  if (remoteBackground) {
+    cssVars["--anami-bg-body"] = remoteBackground;
+  }
+
+  const customCss =
+    Object.keys(cssVars).length > 0 ? buildSafeCssVarsRule(cssVars) : null;
+
+  const globalSeo = extractGlobalSeoSettings(resolved, ANAMI_SEO_DEFAULTS, {
+    allowHttpUrls: false,
+    allowRelativeUrls: false,
+  });
+
+  return {
+    design: {
+      primaryColor: remotePrimary,
+      primaryDarkColor: remotePrimaryDark,
+      backgroundColor: remoteBackground,
+      faviconHref,
+      showFloatingWhatsapp,
+      customCss,
+    },
+    globalSeo,
+  };
+}
+
 function formatClpPrice(amount: number, currency = "CLP"): string {
   return `$${amount.toLocaleString("es-CL")} ${currency || "CLP"}`;
 }
 
-const EXCLUDED_CATEGORY_IDS = new Set<string>([
-  "d7516a00-f2ea-4eb6-813a-157411dd2ad3", // Hotel
-]);
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function getHotelCategoryId(): string | null {
+  const raw = (
+    import.meta.env.IKEDA_HOTEL_CATEGORY_ID ??
+    (typeof process !== "undefined" ? process.env.IKEDA_HOTEL_CATEGORY_ID : undefined)
+  )?.trim();
+  if (!raw || !UUID_REGEX.test(raw)) return null;
+  return raw;
+}
 
 /**
  * Obtiene los servicios activos desde `ikeda-monolith` (`catalog-api`) en build-time,
- * excluyendo categorías internas/no públicas (ej. Hotel).
+ * excluyendo categorías internas/no públicas parametrizadas vía `IKEDA_HOTEL_CATEGORY_ID`.
  */
 export async function getActiveServices(): Promise<ServiceCardItem[]> {
   const siteStatus = await getSiteStatus();
@@ -274,6 +425,8 @@ export async function getActiveServices(): Promise<ServiceCardItem[]> {
 
   const client = getIkedaClient();
   if (!client) return [];
+
+  const excludedHotelCategoryId = getHotelCategoryId();
 
   try {
     const result = await client.catalog.searchItems(
@@ -288,18 +441,69 @@ export async function getActiveServices(): Promise<ServiceCardItem[]> {
       (item): item is ServiceCatalogItem =>
         item.item_type === "SERVICE" &&
         item.is_active &&
-        !(item.category_id && EXCLUDED_CATEGORY_IDS.has(item.category_id))
+        !(
+          excludedHotelCategoryId &&
+          item.category_id &&
+          item.category_id.toLowerCase() === excludedHotelCategoryId.toLowerCase()
+        )
     );
 
     return services.map((service) => ({
+      id: service.id,
       name: service.name,
       duration: `${service.duration_minutes} min`,
+      durationMinutes: service.duration_minutes,
       description: service.description ?? "",
       price: formatClpPrice(service.base_price, service.currency),
+      basePrice: service.base_price,
+      currency: service.currency || "CLP",
+      categoryId: service.category_id ?? null,
       ...(service.image_url ? { imageUrl: service.image_url } : {}),
     }));
   } catch (error) {
+    if (error instanceof IkedaApiError && (error.status === 401 || error.status === 403)) {
+      console.warn(
+        `[ikeda] Omitiendo servicios públicos (${error.status} ${error.code}): ${error.message}`
+      );
+      return [];
+    }
     handleBuildApiError("getActiveServices", error);
+    return [];
+  }
+}
+
+/**
+ * Obtiene las promociones públicas activas (`offers-api`) en build-time para
+ * evaluación local en tarjetas de servicio y agenda (cero llamadas HTTP en cliente).
+ * Degrada limpiamente a `[]` cuando el módulo `offers` está desactivado (`403 MODULE_DISABLED`)
+ * o no hay credenciales locales.
+ */
+export async function getActiveOffers(): Promise<PublicActiveOffer[]> {
+  const siteStatus = await getSiteStatus();
+  if (siteStatus.suspended) return [];
+
+  const client = getIkedaClient();
+  if (!client) return [];
+
+  try {
+    const result = await client.offers.getActiveOffers({
+      onModuleDisabled: "return-empty",
+    });
+    if (result.notModified || result.moduleDisabled || !Array.isArray(result.data)) {
+      return [];
+    }
+    return result.data;
+  } catch (error) {
+    if (
+      error instanceof IkedaApiError &&
+      (error.status === 401 || error.status === 403 || error.status === 404)
+    ) {
+      console.warn(
+        `[ikeda] Omitiendo ofertas públicas (${error.status} ${error.code}): ${error.message}`
+      );
+      return [];
+    }
+    handleBuildApiError("getActiveOffers", error);
     return [];
   }
 }

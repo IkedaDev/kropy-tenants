@@ -8,6 +8,7 @@ import type {
   GalleryImageItem,
   GallerySummary,
   LoaderOptions,
+  PublicCalendarSummary,
   SdkCatalogItem,
   SdkSiteSection,
   SiteSection,
@@ -133,6 +134,36 @@ function mapArticleDetail(article: Article, allowHttp: boolean): BlogArticleDeta
   };
 }
 
+interface RawGalleryItemMetadata {
+  credit?: unknown;
+  location?: unknown;
+  [key: string]: unknown;
+}
+
+interface RawGalleryItemPayload {
+  id?: string;
+  url?: string;
+  image_url?: string;
+  alt?: string | null;
+  alt_text?: string | null;
+  title?: string | null;
+  caption?: string | null;
+  credit?: string | null;
+  location?: string | null;
+  metadata?: RawGalleryItemMetadata | null;
+  display_order?: number;
+  width?: number;
+  height?: number;
+}
+
+interface RawGallerySeoPayload {
+  meta_title?: string;
+  meta_description?: string;
+  canonical_url?: string | null;
+  og_image_url?: string | null;
+  noindex?: boolean;
+}
+
 interface RawGalleryPayload {
   id?: string;
   slug?: string;
@@ -140,29 +171,54 @@ interface RawGalleryPayload {
   description?: string | null;
   cover_image_url?: string | null;
   published_at?: string | null;
-  images?: Array<{
-    id?: string;
-    url?: string;
-    image_url?: string;
-    alt?: string;
-    caption?: string | null;
-    width?: number;
-    height?: number;
-  }>;
+  category?: string | null;
+  tags?: unknown;
+  location?: string | null;
+  credit?: string | null;
+  event_date?: string | null;
+  is_featured?: boolean;
+  display_order?: number;
+  items_count?: number;
+  seo?: RawGallerySeoPayload | null;
+  items?: RawGalleryItemPayload[];
+  images?: RawGalleryItemPayload[];
+}
+
+function readOptionalTrimmedString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function mapGallery(raw: RawGalleryPayload, allowHttp: boolean): GallerySummary | null {
   if (!raw || typeof raw.slug !== 'string' || !raw.slug.trim()) return null;
 
+  const sourceItems = Array.isArray(raw.items) && raw.items.length > 0
+    ? [...raw.items].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+    : Array.isArray(raw.images)
+      ? raw.images
+      : [];
+
   const images: GalleryImageItem[] = [];
-  for (const img of raw.images ?? []) {
-    const safeUrl = sanitizeSafeUrl(img.url ?? img.image_url, { allowHttp });
+  for (const img of sourceItems) {
+    const safeUrl = sanitizeSafeUrl(img.image_url ?? img.url, { allowHttp });
     if (!safeUrl) continue;
+    const altCandidate = img.alt_text ?? img.alt ?? img.title ?? raw.title ?? 'Imagen de galería';
+    const title = readOptionalTrimmedString(img.title);
+    const caption = readOptionalTrimmedString(img.caption) ?? (title ? null : null);
+    const credit =
+      readOptionalTrimmedString(img.credit) ?? readOptionalTrimmedString(img.metadata?.credit);
+    const location =
+      readOptionalTrimmedString(img.location) ?? readOptionalTrimmedString(img.metadata?.location);
+
     images.push({
       id: img.id,
       url: safeUrl,
-      alt: (img.alt ?? raw.title ?? 'Imagen de galería').trim(),
-      caption: img.caption ?? null,
+      alt: altCandidate.trim(),
+      ...(title !== null ? { title } : {}),
+      caption: caption ?? img.caption ?? img.title ?? null,
+      ...(credit !== null ? { credit } : {}),
+      ...(location !== null ? { location } : {}),
       width: img.width,
       height: img.height,
     });
@@ -170,6 +226,29 @@ function mapGallery(raw: RawGalleryPayload, allowHttp: boolean): GallerySummary 
 
   const cover_image_url =
     sanitizeSafeUrl(raw.cover_image_url, { allowHttp }) ?? images[0]?.url ?? null;
+
+  const category = readOptionalTrimmedString(raw.category);
+  const location = readOptionalTrimmedString(raw.location);
+  const credit = readOptionalTrimmedString(raw.credit);
+  const event_date = readOptionalTrimmedString(raw.event_date);
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags
+        .map((tag) => readOptionalTrimmedString(tag))
+        .filter((tag): tag is string => tag !== null)
+    : undefined;
+
+  const seo = raw.seo
+    ? {
+        meta_title: raw.seo.meta_title,
+        meta_description: raw.seo.meta_description,
+        canonical_url: sanitizeSafeUrl(raw.seo.canonical_url, {
+          allowHttp,
+          allowRelative: false,
+        }),
+        og_image_url: sanitizeSafeUrl(raw.seo.og_image_url, { allowHttp }),
+        noindex: Boolean(raw.seo.noindex),
+      }
+    : undefined;
 
   return {
     id: raw.id ?? raw.slug,
@@ -179,6 +258,15 @@ function mapGallery(raw: RawGalleryPayload, allowHttp: boolean): GallerySummary 
     cover_image_url,
     images,
     published_at: raw.published_at ?? null,
+    ...(category !== null ? { category } : {}),
+    ...(tags && tags.length > 0 ? { tags } : {}),
+    ...(location !== null ? { location } : {}),
+    ...(credit !== null ? { credit } : {}),
+    ...(event_date !== null ? { event_date } : {}),
+    ...(typeof raw.is_featured === 'boolean' ? { is_featured: raw.is_featured } : {}),
+    ...(typeof raw.display_order === 'number' ? { display_order: raw.display_order } : {}),
+    ...(typeof raw.items_count === 'number' ? { items_count: raw.items_count } : {}),
+    ...(seo ? { seo } : {}),
   };
 }
 
@@ -319,19 +407,21 @@ export async function fetchGalleries(
   }
 
   const allowHttp = options.allowHttpUrls === true;
-  const limit = options.limit ?? 50;
+  const limit = options.limit;
 
   try {
-    const res = await client.sdk.http.requestPaginated<RawGalleryPayload>({
-      service: 'content',
-      method: 'GET',
-      path: '/v1/galleries',
-      query: { status: 'PUBLISHED', limit },
-    });
+    const res = await client.sdk.content.getGalleries(
+      { status: 'PUBLISHED', includeItems: true },
+      { onModuleDisabled: 'empty' },
+    );
+    if (res.notModified || !Array.isArray(res.data)) {
+      return [];
+    }
 
-    return (res.data ?? [])
+    const mapped = res.data
       .map((item) => mapGallery(item, allowHttp))
       .filter((item): item is GallerySummary => item !== null);
+    return typeof limit === 'number' ? mapped.slice(0, limit) : mapped;
   } catch (err) {
     if (isGracefulEmptyError(err)) {
       return [];
@@ -359,11 +449,12 @@ export async function fetchGalleryBySlug(
   const allowHttp = options.allowHttpUrls === true;
 
   try {
-    const res = await client.sdk.http.requestData<RawGalleryPayload>({
-      service: 'content',
-      method: 'GET',
-      path: `/v1/galleries/by-slug/${encodeURIComponent(cleanSlug)}`,
+    const res = await client.sdk.content.getGalleryBySlug(cleanSlug, {
+      onModuleDisabled: 'empty',
     });
+    if (res.notModified || !res.data) {
+      return null;
+    }
 
     return mapGallery(res.data, allowHttp);
   } catch (err) {
@@ -447,19 +538,46 @@ export async function fetchGalleriesModule(
   options: LoaderOptions = {},
 ): Promise<ModuleCollectionResult<GallerySummary>> {
   const allowHttp = options.allowHttpUrls === true;
-  const limit = options.limit ?? 50;
+  const limit = options.limit;
 
   return fetchModuleCollection(client, options, async (activeClient) => {
-    const res = await activeClient.sdk.http.requestPaginated<RawGalleryPayload>({
-      service: 'content',
-      method: 'GET',
-      path: '/v1/galleries',
-      query: { status: 'PUBLISHED', limit },
-    });
+    const res = await activeClient.sdk.content.getGalleries(
+      { status: 'PUBLISHED', includeItems: true },
+      { onModuleDisabled: 'throw' },
+    );
+    if (res.notModified || !Array.isArray(res.data)) {
+      return [];
+    }
 
-    return (res.data ?? [])
+    const mapped = res.data
       .map((item) => mapGallery(item, allowHttp))
       .filter((item): item is GallerySummary => item !== null);
+    return typeof limit === 'number' ? mapped.slice(0, limit) : mapped;
+  });
+}
+
+/**
+ * Fetches opt-in public calendars (`is_public === true`) from the `events` module.
+ * Tolerates `401` (suspended) and `403 MODULE_DISABLED` without throwing.
+ */
+export async function fetchPublicCalendarsModule(
+  client: TenantClient | null,
+  options: LoaderOptions = {},
+): Promise<ModuleCollectionResult<PublicCalendarSummary>> {
+  return fetchModuleCollection(client, options, async (activeClient) => {
+    const calendars = await activeClient.sdk.events.listCalendars();
+    return (calendars ?? [])
+      .filter((cal) => cal.is_public === true)
+      .map((cal) => ({
+        id: cal.id,
+        name: cal.name,
+        timezone: cal.timezone || 'America/Santiago',
+        is_public: cal.is_public,
+        working_hours:
+          cal.working_hours && typeof cal.working_hours === 'object'
+            ? (cal.working_hours as Record<string, unknown>)
+            : null,
+      }));
   });
 }
 

@@ -20,158 +20,297 @@ const safeCtaHref = sanitizeSafeUrl(hero.primaryCtaHref, {
   allowHttp: allowHttpUrls,
   allowRelative: true,
 });
+
+const initials = hero.name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => part[0]?.toUpperCase() ?? '')
+  .join('');
+
+const primaryHeading = hero.headline || hero.name;
+const hasAvailability = Boolean(hero.availableForWork && hero.availabilityLabel);
 ---
 
-<section class="p-hero" aria-labelledby="portfolio-hero-name">
-  <div class:list={['kropy-container', 'p-hero__inner', { 'p-hero__inner--with-avatar': Boolean(safeAvatar) }]}>
-    <div class="p-hero__content">
-      {hero.availableForWork && hero.availabilityLabel && (
-        <div class="p-hero__badge">
-          <span class="p-hero__dot" aria-hidden="true" />
-          <span>{hero.availabilityLabel}</span>
-        </div>
-      )}
+<section class="ed-hero" aria-labelledby="portfolio-hero-heading">
+  <div class="ed-container">
+    <div class="ed-hero__grid">
+      <div class="ed-hero__content ed-enter">
+        {(hasAvailability || hero.location) && (
+          <div class="ed-hero__meta-bar">
+            {hasAvailability && (
+              <p class="ed-hero__status">
+                <span class="ed-hero__dot" aria-hidden="true" />
+                <span class="ed-mono">{hero.availabilityLabel}</span>
+              </p>
+            )}
+            {hasAvailability && hero.location && (
+              <span class="ed-hero__sep ed-mono" aria-hidden="true">/</span>
+            )}
+            {hero.location && (
+              <p class="ed-hero__location ed-mono">{hero.location}</p>
+            )}
+          </div>
+        )}
 
-      <h1 id="portfolio-hero-name" class="p-hero__name">{hero.name}</h1>
-      {hero.role && <p class="p-hero__role">{hero.role}</p>}
-      {hero.headline && <p class="p-hero__headline">{hero.headline}</p>}
-      {hero.summary && <p class="p-hero__summary">{hero.summary}</p>}
-      {hero.location && <p class="p-hero__location">{hero.location}</p>}
+        <h1 id="portfolio-hero-heading" class="ed-hero__headline">
+          {primaryHeading}
+        </h1>
 
-      {((hero.primaryCtaLabel && safeCtaHref) || safeCvUrl) && (
-        <div class="p-hero__actions">
-          {hero.primaryCtaLabel && safeCtaHref && (
-            <a
-              class="kropy-btn kropy-btn--primary"
-              href={safeCtaHref}
-              target={safeCtaHref.startsWith('http') ? '_blank' : undefined}
-              rel={safeCtaHref.startsWith('http') ? 'noopener noreferrer' : undefined}
-            >
-              {hero.primaryCtaLabel}
-            </a>
-          )}
-          {safeCvUrl && (
-            <a
-              class="kropy-btn kropy-btn--secondary"
-              href={safeCvUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Descargar CV
-            </a>
-          )}
-        </div>
-      )}
-    </div>
+        {hero.role && <p class="ed-hero__role">{hero.role}</p>}
 
-    {safeAvatar && (
-      <div class="p-hero__avatar-wrap">
-        <img
-          src={safeAvatar}
-          alt={hero.name}
-          loading="lazy"
-          decoding="async"
-          referrerpolicy="no-referrer"
-          class="p-hero__avatar"
-        />
+        {hero.summary && <p class="ed-hero__summary">{hero.summary}</p>}
+
+        {((hero.primaryCtaLabel && safeCtaHref) || safeCvUrl) && (
+          <div class="ed-hero__actions">
+            {hero.primaryCtaLabel && safeCtaHref && (
+              <a
+                class="ed-btn ed-btn--primary"
+                href={safeCtaHref}
+                target={safeCtaHref.startsWith('http') ? '_blank' : undefined}
+                rel={safeCtaHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+              >
+                <span>{hero.primaryCtaLabel}</span>
+                {safeCtaHref.startsWith('http') && (
+                  <span class="ed-arrow" aria-hidden="true">↗</span>
+                )}
+              </a>
+            )}
+            {safeCvUrl && (
+              <a
+                class="ed-btn ed-btn--secondary"
+                href={safeCvUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Descargar CV</span>
+                <span class="ed-arrow" aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
+        )}
       </div>
-    )}
+
+      <div class="ed-hero__portrait-col ed-enter">
+        <figure class="ed-hero__figure">
+          <div class="ed-hero__frame">
+            {safeAvatar ? (
+              <img
+                src={safeAvatar}
+                alt={hero.name}
+                loading="eager"
+                decoding="async"
+                referrerpolicy="no-referrer"
+                class="ed-hero__avatar"
+              />
+            ) : (
+              <div class="ed-hero__monogram" role="img" aria-label={hero.name}>
+                <span class="ed-hero__monogram-frame" aria-hidden="true" />
+                <span class="ed-hero__monogram-letters">{initials || 'P'}</span>
+                <span class="ed-hero__monogram-rule" aria-hidden="true" />
+                <span class="ed-hero__monogram-caption ed-mono">{hero.name}</span>
+              </div>
+            )}
+          </div>
+          {safeAvatar && hero.name && (
+            <figcaption class="ed-hero__caption ed-mono">
+              <span>{hero.name}</span>
+            </figcaption>
+          )}
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
-  .p-hero {
-    padding-block: clamp(3.25rem, 8vw, 6rem);
-    border-bottom: 1px solid var(--kropy-color-border);
+  .ed-hero {
+    padding-block: clamp(3.25rem, 7.5vw, 6.25rem) clamp(4rem, 8.5vw, 6.75rem);
   }
 
-  .p-hero__inner {
+  .ed-hero__grid {
     display: grid;
-    gap: clamp(1.75rem, 5vw, 3rem);
+    gap: clamp(2.5rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  .ed-hero__meta-bar {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 0.45rem 0.85rem;
+    margin-bottom: clamp(1.5rem, 3.2vw, 2.25rem);
   }
 
-  @media (min-width: 48rem) {
-    .p-hero__inner--with-avatar {
-      grid-template-columns: 1fr auto;
-    }
-  }
-
-  .p-hero__content {
-    max-width: 44rem;
-  }
-
-  .p-hero__badge {
+  .ed-hero__status {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.3rem 0.8rem;
-    border-radius: var(--kropy-radius-pill);
-    border: 1px solid var(--kropy-color-border);
-    background-color: var(--kropy-color-surface);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--kropy-color-text);
-    margin-bottom: 1.25rem;
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--accent);
   }
 
-  .p-hero__dot {
-    width: 0.5rem;
-    height: 0.5rem;
+  .ed-hero__dot {
+    width: 0.4rem;
+    height: 0.4rem;
     border-radius: 50%;
-    background-color: var(--kropy-color-accent);
+    background-color: var(--accent);
+    flex-shrink: 0;
   }
 
-  .p-hero__name {
-    font-size: clamp(2.15rem, 5.5vw, 3.35rem);
-    letter-spacing: -0.025em;
-    margin: 0 0 0.4rem;
+  .ed-hero__sep {
+    font-size: 0.75rem;
+    color: var(--border-strong);
   }
 
-  .p-hero__role {
-    margin: 0 0 1.15rem;
-    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
-    font-weight: 600;
-    color: var(--kropy-color-primary);
+  .ed-hero__location {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
   }
 
-  .p-hero__headline {
-    margin: 0 0 0.85rem;
-    font-size: clamp(1.1rem, 2.2vw, 1.3rem);
-    color: var(--kropy-color-text);
+  .ed-hero__headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-optical-sizing: auto;
+    font-size: clamp(2.75rem, 6vw, 4.75rem);
+    line-height: 1.03;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    max-width: 16ch;
+  }
+
+  .ed-hero__role {
+    margin: clamp(1.25rem, 2.5vw, 1.75rem) 0 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border-subtle);
+    max-width: 48ch;
+    font-size: 0.95rem;
     font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink);
   }
 
-  .p-hero__summary {
-    margin: 0 0 0.85rem;
-    font-size: 1rem;
-    color: var(--kropy-color-text-muted);
+  .ed-hero__summary {
+    margin: 0.85rem 0 0;
+    max-width: 54ch;
+    font-size: clamp(1rem, 1.45vw, 1.08rem);
+    line-height: 1.7;
+    color: var(--ink-secondary);
   }
 
-  .p-hero__location {
-    margin: 0 0 1.75rem;
-    font-size: 0.9rem;
-    color: var(--kropy-color-text-muted);
-  }
-
-  .p-hero__actions {
+  .ed-hero__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0.85rem;
+    margin-top: clamp(2rem, 3.8vw, 2.65rem);
   }
 
-  .p-hero__avatar-wrap {
-    width: clamp(8rem, 20vw, 12.5rem);
-    aspect-ratio: 1 / 1;
-    border-radius: var(--kropy-radius-lg);
+  .ed-hero__portrait-col {
+    width: 100%;
+    max-width: 19rem;
+  }
+
+  .ed-hero__figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .ed-hero__frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
-    border: 1px solid var(--kropy-color-border);
-    box-shadow: var(--kropy-shadow-sm);
+    border-radius: 3px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface);
   }
 
-  .p-hero__avatar {
+  .ed-hero__avatar {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center 20%;
+    filter: contrast(1.02);
+  }
+
+  .ed-hero__caption {
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Clean architectural monogram fallback when avatarUrl is empty */
+  .ed-hero__monogram {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  .ed-hero__monogram-frame {
+    position: absolute;
+    inset: 0.85rem;
+    border: 1px solid var(--border-subtle);
+    pointer-events: none;
+  }
+
+  .ed-hero__monogram-letters {
+    position: relative;
+    font-family: var(--font-display);
+    font-size: clamp(4.25rem, 7.5vw, 5.5rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+  }
+
+  .ed-hero__monogram-rule {
+    position: relative;
+    width: 2rem;
+    height: 1px;
+    background-color: var(--accent);
+    margin-block: 1.15rem 0.9rem;
+  }
+
+  .ed-hero__monogram-caption {
+    position: relative;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+
+  @media (min-width: 56rem) {
+    .ed-hero__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .ed-hero__content {
+      grid-column: 1 / span 7;
+    }
+
+    .ed-hero__portrait-col {
+      grid-column: 9 / span 4;
+      max-width: none;
+      padding-top: 0.35rem;
+    }
   }
 </style>

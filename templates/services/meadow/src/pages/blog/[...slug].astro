@@ -1,0 +1,167 @@
+---
+import { resolveSiteSeo } from '@kropy/astro-kit';
+import ServicesLayout from '../../layouts/ServicesLayout.astro';
+import { loadMeadowArticleDetail, loadMeadowBundle } from '../../lib/ikeda';
+import { withBase } from '../../lib/base';
+
+export async function getStaticPaths() {
+  const bundle = await loadMeadowBundle({ isHome: false });
+  if (
+    bundle.siteStatus.suspended ||
+    bundle.blogStatus !== 'ENABLED' ||
+    bundle.articles.length === 0
+  ) {
+    return [];
+  }
+
+  return [
+    { params: { slug: undefined } },
+    ...bundle.articles.map((article) => ({
+      params: { slug: article.slug },
+    })),
+  ];
+}
+
+const slug = Astro.params.slug;
+const bundle = await loadMeadowBundle({ isHome: false });
+const article =
+  slug && !bundle.siteStatus.suspended
+    ? await loadMeadowArticleDetail(bundle.context, bundle.siteStatus, slug)
+    : null;
+
+const isDetail = Boolean(slug && article);
+const isRemoteCover = Boolean(
+  article?.cover_image_url && /^https?:\/\//i.test(article.cover_image_url),
+);
+
+const seo =
+  isDetail && article
+    ? resolveSiteSeo({
+        siteStatus: bundle.siteStatus,
+        globalSeo: bundle.globalSeo,
+        siteUrl: bundle.context.siteUrl,
+        route: {
+          title: article.seo.meta_title || article.title,
+          description: article.seo.meta_description || article.excerpt || undefined,
+          canonicalUrl: article.seo.canonical_url,
+          canonicalPath: `/blog/${encodeURIComponent(article.slug)}/`,
+          ogImage: article.seo.og_image_url || article.cover_image_url || undefined,
+          ogType: 'article',
+          noindex: article.seo.noindex,
+        },
+        allowHttpUrls: bundle.context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus: bundle.siteStatus,
+        globalSeo: bundle.globalSeo,
+        siteUrl: bundle.context.siteUrl,
+        route: {
+          title: 'Recursos y Blog',
+          description: `Artículos y guías prácticas de ${bundle.globalSeo.siteName || bundle.siteName}.`,
+          canonicalPath: '/blog/',
+          noindex: bundle.articles.length === 0,
+        },
+        fallbackOgImage: bundle.articles[0]?.cover_image_url ?? null,
+        allowHttpUrls: bundle.context.allowHttpUrls,
+      });
+---
+
+<ServicesLayout
+  seo={seo}
+  siteName={bundle.siteName}
+  siteStatus={bundle.siteStatus}
+  design={bundle.design}
+  hero={bundle.content.hero}
+  contact={bundle.content.contact}
+  navItems={bundle.navItems}
+  serviceItems={bundle.serviceItems}
+  bookingEnabled={bundle.booking.enabled}
+>
+  <section class="mw-section">
+    <div class="mw-container">
+      <nav class="mw-breadcrumb" aria-label="Ruta de navegación">
+        <a href={withBase('/')}>Inicio</a>
+        <span aria-hidden="true">/</span>
+        {isDetail && article ? (
+          <>
+            <a href={withBase('/blog/')}>Recursos</a>
+            <span aria-hidden="true">/</span>
+            <span>{article.title}</span>
+          </>
+        ) : (
+          <span>Recursos</span>
+        )}
+      </nav>
+
+      {isDetail && article ? (
+        <article>
+          <div class="mw-section-head">
+            <div class="mw-editorial-card__meta">
+              {article.category_name && <span>{article.category_name}</span>}
+              {article.author_name && <span>Por {article.author_name}</span>}
+              <span>{article.reading_time_minutes} min de lectura</span>
+            </div>
+            <h1 class="mw-section-title">{article.title}</h1>
+            {article.excerpt && <p class="mw-section-subtitle">{article.excerpt}</p>}
+          </div>
+
+          {article.cover_image_url && (
+            <div class="mw-article-cover">
+              <img
+                src={article.cover_image_url}
+                alt={article.title}
+                loading="eager"
+                decoding="async"
+                referrerpolicy={isRemoteCover ? 'no-referrer' : undefined}
+              />
+            </div>
+          )}
+
+          <div class="mw-prose" set:html={article.content_html} />
+        </article>
+      ) : (
+        <>
+          <div class="mw-section-head">
+            <span class="mw-eyebrow">Recursos y cuidados</span>
+            <h1 class="mw-section-title">Guías y artículos recientes</h1>
+          </div>
+
+          <div class="mw-media-grid">
+            {bundle.articles.map((item) => {
+              const isRemote = Boolean(
+                item.cover_image_url && /^https?:\/\//i.test(item.cover_image_url),
+              );
+              return (
+                <a class="mw-editorial-card" href={withBase(`/blog/${item.slug}/`)}>
+                  <div class="mw-editorial-card__media">
+                    {item.cover_image_url ? (
+                      <img
+                        src={item.cover_image_url}
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                      />
+                    ) : (
+                      <div class="mw-media-fallback">{item.title}</div>
+                    )}
+                  </div>
+                  <div class="mw-editorial-card__body">
+                    <div class="mw-editorial-card__meta">
+                      {item.category_name && <span>{item.category_name}</span>}
+                      <span>{item.reading_time_minutes} min de lectura</span>
+                    </div>
+                    <h2 class="mw-editorial-card__title">{item.title}</h2>
+                    {item.excerpt && (
+                      <p class="mw-editorial-card__excerpt">{item.excerpt}</p>
+                    )}
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  </section>
+</ServicesLayout>

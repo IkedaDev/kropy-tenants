@@ -1,0 +1,211 @@
+---
+import { resolveSiteSeo, type BlogArticleDetail } from '@kropy/astro-kit';
+import DarkroomFooter from '../../components/DarkroomFooter.astro';
+import DarkroomHeader from '../../components/DarkroomHeader.astro';
+import DarkroomLayout from '../../layouts/DarkroomLayout.astro';
+import { withBase } from '../../lib/base';
+import { loadDarkroomArticleDetail, loadDarkroomBundle } from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const data = await loadDarkroomBundle({ isHome: false });
+  if (data.siteStatus.suspended || data.blogStatus !== 'ENABLED' || data.articles.length === 0) {
+    return [];
+  }
+
+  const paths: Array<{
+    params: { slug: string | undefined };
+    props: { mode: 'index' | 'detail'; slug?: string };
+  }> = [
+    {
+      params: { slug: undefined },
+      props: { mode: 'index' },
+    },
+  ];
+
+  for (const article of data.articles) {
+    paths.push({
+      params: { slug: article.slug },
+      props: { mode: 'detail', slug: article.slug },
+    });
+  }
+
+  return paths;
+}
+
+interface Props {
+  mode: 'index' | 'detail';
+  slug?: string;
+}
+
+const { mode, slug } = Astro.props;
+const { context, siteStatus, siteName, design, globalSeo, content, articles, navItems } =
+  await loadDarkroomBundle({ isHome: false });
+
+const article: BlogArticleDetail | null =
+  mode === 'detail' && slug ? await loadDarkroomArticleDetail(context, siteStatus, slug) : null;
+
+const seo =
+  mode === 'detail' && article
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: article.seo.meta_title || article.title,
+          description: article.seo.meta_description || article.excerpt || undefined,
+          canonicalUrl: article.seo.canonical_url,
+          canonicalPath: `/blog/${encodeURIComponent(article.slug)}/`,
+          ogImage: article.seo.og_image_url || article.cover_image_url || undefined,
+          ogType: 'article',
+          noindex: article.seo.noindex,
+        },
+        allowHttpUrls: context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: 'Diario editorial',
+          description: 'Artículos sobre iluminación, composición, edición y narrativa fotográfica.',
+          canonicalPath: '/blog/',
+          noindex: articles.length === 0,
+        },
+        fallbackOgImage: articles[0]?.cover_image_url ?? null,
+        allowHttpUrls: context.allowHttpUrls,
+      });
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(parsed);
+}
+---
+
+<DarkroomLayout
+  seo={seo}
+  siteStatus={siteStatus}
+  theme={design.theme}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
+  enableFanTilt={design.enableFanTilt}
+>
+  <DarkroomHeader
+    slot="header"
+    brandPrimary={content.hero.brandPrimary}
+    brandSecondary={content.hero.brandSecondary}
+    navItems={navItems}
+    ctaLabel={content.hero.headerCtaLabel}
+    ctaHref={content.hero.headerCtaHref}
+    showThemeToggle={design.showThemeToggle}
+    currentPath={withBase('/blog/')}
+  />
+
+  {
+    mode === 'index' ? (
+      <>
+        <section class="dr-subpage-hero">
+          <div class="dr-container">
+            <a class="dr-breadcrumb" href={withBase('/')}>
+              ← Volver al inicio
+            </a>
+            <p class="dr-eyebrow">Diario editorial</p>
+            <h1 class="dr-section-title">Notas de cuarto oscuro</h1>
+          </div>
+        </section>
+
+        <section class="dr-section">
+          <div class="dr-container">
+            <div class="dr-blog-grid">
+              {articles.map((item) => {
+                const href = withBase(`/blog/${item.slug}/`);
+                const cover = item.cover_image_url;
+                const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+                const dateLabel = formatDate(item.published_at);
+                return (
+                  <a class="dr-blog-card" href={href}>
+                    {cover && (
+                      <div class="dr-blog-card__media">
+                        <img
+                          class="dr-blog-card__img"
+                          src={cover}
+                          alt={item.title}
+                          width="800"
+                          height="500"
+                          loading="lazy"
+                          decoding="async"
+                          transition:name={`dr-blog-${item.slug}`}
+                          referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                        />
+                      </div>
+                    )}
+                    <div class="dr-blog-card__body">
+                      <div class="dr-blog-card__meta">
+                        {item.category_name && <span>{item.category_name}</span>}
+                        {dateLabel && <span>· {dateLabel}</span>}
+                        <span>· {item.reading_time_minutes} min</span>
+                      </div>
+                      <h2 class="dr-blog-card__title">{item.title}</h2>
+                      {item.excerpt && <p class="dr-blog-card__excerpt">{item.excerpt}</p>}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </>
+    ) : article ? (
+      <>
+        <section class="dr-subpage-hero">
+          <div class="dr-container">
+            <a class="dr-breadcrumb" href={withBase('/blog/')}>
+              ← Volver al diario
+            </a>
+            {article.category_name && <p class="dr-eyebrow">{article.category_name}</p>}
+            <h1 class="dr-section-title">{article.title}</h1>
+            <div class="dr-blog-card__meta" style="margin-top: 0.85rem;">
+              {article.author_name && <span>Por {article.author_name}</span>}
+              {formatDate(article.published_at) && (
+                <span>· {formatDate(article.published_at)}</span>
+              )}
+              <span>· {article.reading_time_minutes} min de lectura</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="dr-section">
+          <div class="dr-container">
+            {article.cover_image_url && (
+              <figure class="dr-article-cover">
+                <img
+                  class="dr-article-cover__img"
+                  src={article.cover_image_url}
+                  alt={article.title}
+                  width="800"
+                  height="450"
+                  loading="eager"
+                  decoding="async"
+                  transition:name={`dr-blog-${article.slug}`}
+                  referrerpolicy={
+                    /^https?:\/\//i.test(article.cover_image_url) ? 'no-referrer' : undefined
+                  }
+                />
+              </figure>
+            )}
+
+            <article class="dr-prose" set:html={article.content_html} />
+          </div>
+        </section>
+      </>
+    ) : null
+  }
+
+  <DarkroomFooter slot="footer" siteName={siteName} navItems={navItems} anchorId="contacto" />
+</DarkroomLayout>

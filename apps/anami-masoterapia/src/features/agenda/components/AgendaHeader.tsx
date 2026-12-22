@@ -6,6 +6,7 @@ interface AgendaHeaderProps {
   canGoPrev: boolean;
   isCurrentWeek: boolean;
   loading: boolean;
+  hasHappyHourLegend?: boolean;
   whatsappPhone?: string;
   onPrevWeek: () => void;
   onToday: () => void;
@@ -17,6 +18,7 @@ export const AgendaHeader: React.FC<AgendaHeaderProps> = ({
   canGoPrev,
   isCurrentWeek,
   loading,
+  hasHappyHourLegend = false,
   whatsappPhone,
   onPrevWeek,
   onToday,
@@ -26,9 +28,9 @@ export const AgendaHeader: React.FC<AgendaHeaderProps> = ({
     <div className="an-agenda__header">
       <div className="an-agenda__header-top">
         <div className="an-agenda__range-group">
-          <h2 className="an-agenda__range-title">{rangeLabel}</h2>
+          <h3 className="an-agenda__range-title">{rangeLabel}</h3>
           <span className="an-agenda__hint">
-            Los espacios libres están disponibles para agendar por WhatsApp
+            Toca un bloque disponible para seleccionarlo en tu resumen
           </span>
         </div>
 
@@ -78,6 +80,12 @@ export const AgendaHeader: React.FC<AgendaHeaderProps> = ({
             <span className="an-agenda__legend-swatch an-agenda__legend-swatch--available" />
             <span>Disponible</span>
           </li>
+          {hasHappyHourLegend && (
+            <li className="an-agenda__legend-item">
+              <span className="an-agenda__legend-swatch an-agenda__legend-swatch--happy" />
+              <span>Happy Hour</span>
+            </li>
+          )}
           <li className="an-agenda__legend-item">
             <span className="an-agenda__legend-swatch an-agenda__legend-swatch--busy" />
             <span>Reservado</span>
@@ -94,7 +102,7 @@ export const AgendaHeader: React.FC<AgendaHeaderProps> = ({
           rel="noopener noreferrer"
           className="an-agenda__wa-link"
         >
-          Consultar por WhatsApp
+          ¿Dudas? Escríbenos
         </a>
       </div>
     </div>

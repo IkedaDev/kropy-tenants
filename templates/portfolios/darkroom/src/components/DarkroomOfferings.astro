@@ -1,0 +1,75 @@
+---
+import { withBase } from '../lib/base';
+import type { DarkroomOfferingItem, DarkroomOfferings } from '../lib/content';
+
+interface Props {
+  offerings?: DarkroomOfferings | null;
+  items: DarkroomOfferingItem[];
+}
+
+const { offerings = null, items } = Astro.props;
+const title = offerings?.title ?? 'Nuestros programas';
+const sideImageUrl = offerings?.sideImageUrl ?? null;
+const sideImageAlt = offerings?.sideImageAlt ?? title;
+const isRemoteImg = Boolean(sideImageUrl && /^https?:\/\//i.test(sideImageUrl));
+---
+
+{
+  items.length > 0 && (
+    <section id="programas" class="dr-section" aria-labelledby="offerings-heading">
+      <div class="dr-container dr-offerings__grid">
+        {sideImageUrl && (
+          <div class="dr-offerings__media">
+            <img
+              class="dr-offerings__img"
+              src={sideImageUrl}
+              alt={sideImageAlt}
+              width="600"
+              height="800"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy={isRemoteImg ? 'no-referrer' : undefined}
+            />
+          </div>
+        )}
+
+        <div style={sideImageUrl ? undefined : 'grid-column: 1 / -1; max-width: 52rem;'}>
+          <h2 id="offerings-heading" class="dr-section-title">
+            {title}
+          </h2>
+
+          <ol class="dr-offerings__list">
+            {items.map((item, idx) => {
+              const indexLabel = `${String(idx + 1).padStart(2, '0')} /`;
+              const href = item.ctaHref ? withBase(item.ctaHref) : '#contacto';
+              return (
+                <li class="dr-offering-row">
+                  <span class="dr-offering-row__idx" aria-hidden="true">
+                    {indexLabel}
+                  </span>
+                  <div>
+                    <h3 class="dr-offering-row__title">{item.title}</h3>
+                    {item.description && <p class="dr-offering-row__desc">{item.description}</p>}
+                  </div>
+                  <div class="dr-offering-row__meta">
+                    {item.priceLabel && (
+                      <span class="dr-offering-row__price">{item.priceLabel}</span>
+                    )}
+                    <a class="dr-offering-row__cta" href={href}>
+                      <span>{item.ctaLabel ?? 'Ver detalle'}</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          {offerings?.manifestoQuote && (
+            <p class="dr-manifesto">{offerings.manifestoQuote}</p>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

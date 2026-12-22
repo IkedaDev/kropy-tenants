@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./seo-schema": {
+      "types": "./src/seo-schema.ts",
+      "default": "./src/seo-schema.ts"
     }
   },
   "scripts": {

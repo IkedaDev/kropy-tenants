@@ -71,6 +71,31 @@ export interface DaySchedule {
   availableSlots: AvailableSlot[];
 }
 
+export interface AgendaServiceItem {
+  id: string;
+  name: string;
+  duration: string;
+  durationMinutes: number;
+  description: string;
+  price: string;
+  basePrice: number;
+  currency: string;
+  categoryId?: string | null;
+  imageUrl?: string;
+}
+
+export interface SelectedSlotInfo {
+  id: string;
+  dateKey: string;
+  fullDateLabel: string;
+  startMin: number;
+  endMin: number;
+  startLabel: string;
+  endLabel: string;
+  scheduleAtIso: string;
+  scheduleAtDate: Date;
+}
+
 export interface WeekScheduleModel {
   timezone: string;
   slotIntervalMinutes: number;

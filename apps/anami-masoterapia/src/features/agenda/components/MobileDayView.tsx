@@ -1,46 +1,43 @@
 import React from "react";
-import type { DaySchedule, VisualSegment, WeekScheduleModel } from "../types";
-import { buildGeneralWhatsappUrl } from "../utils/whatsapp";
+import type { PublicActiveOffer } from "@ikedadev/sdk";
+import type {
+  AgendaServiceItem,
+  DaySchedule,
+  SelectedSlotInfo,
+  WeekScheduleModel,
+} from "../types";
+import { buildZonedSlotTimestamp } from "../utils/timezone";
+import { evaluateServiceOffersAt } from "../utils/offers";
 
 interface MobileDayViewProps {
   model: WeekScheduleModel;
   selectedDateKey: string;
-  whatsappPhone?: string;
+  selectedService: AgendaServiceItem | null;
+  offers: readonly PublicActiveOffer[];
+  now: Date;
+  selectedSlotId: string | null;
   onSelectDate: (dateKey: string) => void;
-}
-
-function getMobileSegmentKindLabel(segment: VisualSegment): string {
-  switch (segment.kind) {
-    case "busy":
-      return "Reservado";
-    case "break":
-      return "Pausa / No disponible";
-    case "past":
-      return "Horario pasado";
-    case "closed":
-      return "Cerrado";
-    case "available":
-      return "Disponible";
-  }
+  onSelectSlot: (slot: SelectedSlotInfo) => void;
 }
 
 export const MobileDayView: React.FC<MobileDayViewProps> = ({
   model,
   selectedDateKey,
-  whatsappPhone,
+  selectedService,
+  offers,
+  now,
+  selectedSlotId,
   onSelectDate,
+  onSelectSlot,
 }) => {
   const activeDay: DaySchedule =
     model.days.find((d) => d.dateKey === selectedDateKey) ?? model.days[0];
 
-  // En vista móvil mostramos solo bloques reservados y pausas (sin recuadros "Disponible")
-  const visibleSegments = activeDay.segments.filter(
-    (s) => s.kind === "busy" || s.kind === "break"
-  );
+  const availableSlots = activeDay.availableSlots;
+  const busyCount = activeDay.segments.filter((s) => s.kind === "busy").length;
 
   return (
     <div className="an-agenda__mobile">
-      {/* Selector horizontal de días */}
       <div
         className="an-agenda__day-strip"
         role="tablist"
@@ -67,79 +64,106 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
             >
               <span className="an-agenda__day-tab-name">{day.shortName}</span>
               <span className="an-agenda__day-tab-num">{day.dayNumber}</span>
-              <span
-                className="an-agenda__day-tab-dot"
-                aria-hidden="true"
-              />
+              <span className="an-agenda__day-tab-dot" aria-hidden="true" />
             </button>
           );
         })}
       </div>
 
-      {/* Cabecera del día activo */}
       <div className="an-agenda__mobile-day-head">
-        <h3 className="an-agenda__mobile-day-title">
+        <h4 className="an-agenda__mobile-day-title">
           {activeDay.fullDateLabel}
-        </h3>
-        {activeDay.isClosedDay && (
+        </h4>
+        {activeDay.isClosedDay ? (
           <span className="an-agenda__day-pill an-agenda__day-pill--closed">
             Cerrado
+          </span>
+        ) : (
+          <span className="an-agenda__mobile-count">
+            {availableSlots.length > 0
+              ? `${availableSlots.length} bloques disponibles`
+              : "Sin cupos libres"}
           </span>
         )}
       </div>
 
-      {/* Contenido diario vertical */}
       {activeDay.isClosedDay ? (
         <div className="an-agenda__mobile-empty">
-          <p className="an-agenda__mobile-empty-title">
-            Día cerrado
-          </p>
+          <p className="an-agenda__mobile-empty-title">Día cerrado</p>
           <p className="an-agenda__mobile-empty-text">
-            No hay atención programada para este día. Selecciona otro día en la barra superior o escríbenos por WhatsApp.
+            No hay atención programada para este día. Elige otro día en la barra superior.
           </p>
         </div>
-      ) : visibleSegments.length === 0 ? (
+      ) : availableSlots.length === 0 ? (
         <div className="an-agenda__mobile-empty">
           <p className="an-agenda__mobile-empty-title">
             {activeDay.isPastDay
-              ? "Sin reservas registradas"
-              : "Sin horas reservadas aún"}
+              ? "Jornada finalizada"
+              : "Sin bloques disponibles"}
           </p>
           <p className="an-agenda__mobile-empty-text">
             {activeDay.isPastDay
-              ? "Esta jornada ya finalizó."
-              : "El resto del horario de atención se encuentra libre. Escríbenos por WhatsApp para coordinar tu hora."}
+              ? "Selecciona un día futuro para ver horarios disponibles."
+              : "Todos los cupos de este día ya están tomados. Prueba otro día o la semana siguiente."}
           </p>
-          {!activeDay.isPastDay && (
-            <a
-              href={buildGeneralWhatsappUrl(whatsappPhone)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="an-agenda__state-btn"
-            >
-              Consultar por WhatsApp
-            </a>
-          )}
         </div>
       ) : (
-        <div className="an-agenda__mobile-list" role="tabpanel">
-          {visibleSegments.map((segment) => (
-            <div
-              key={segment.id}
-              className={`an-agenda__mobile-slot an-agenda__mobile-slot--${segment.kind} ${
-                segment.isPast ? "is-past" : ""
-              }`}
-            >
-              <div className="an-agenda__mobile-slot-info">
-                <span className="an-agenda__mobile-slot-time">
-                  {segment.startLabel} – {segment.endLabel}
-                </span>
-                <span className="an-agenda__mobile-slot-label">
-                  {getMobileSegmentKindLabel(segment)}
-                </span>
-              </div>
-            </div>
-          ))}
+        <div className="an-agenda__mobile-slots-wrap" role="tabpanel">
+          <div className="an-agenda__mobile-slot-grid">
+            {availableSlots.map((slot) => {
+              const isSelected = selectedSlotId === slot.id;
+              const stamped = buildZonedSlotTimestamp(
+                slot.dateKey,
+                slot.startMin,
+                model.timezone
+              );
+              const offerEval = selectedService
+                ? evaluateServiceOffersAt(selectedService, offers, {
+                    now,
+                    scheduleAt: stamped.date,
+                  })
+                : null;
+              const isHappyHour = Boolean(offerEval?.isHappyHour);
+
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`an-agenda__mobile-slot-btn ${
+                    isHappyHour ? "is-happy-hour" : ""
+                  } ${isSelected ? "is-selected" : ""}`}
+                  onClick={() =>
+                    onSelectSlot({
+                      id: slot.id,
+                      dateKey: slot.dateKey,
+                      fullDateLabel: activeDay.fullDateLabel,
+                      startMin: slot.startMin,
+                      endMin: slot.endMin,
+                      startLabel: slot.startLabel,
+                      endLabel: slot.endLabel,
+                      scheduleAtIso: stamped.iso,
+                      scheduleAtDate: stamped.date,
+                    })
+                  }
+                >
+                  <span className="an-agenda__mobile-slot-btn-time">
+                    {slot.startLabel}
+                  </span>
+                  {isHappyHour && offerEval?.discountLabel && (
+                    <span className="an-agenda__mobile-slot-btn-tag">
+                      Happy Hour · {offerEval.discountLabel}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {busyCount > 0 && (
+            <p className="an-agenda__mobile-busy-note">
+              Los horarios ya reservados no se muestran para facilitar tu elección.
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -1,0 +1,74 @@
+---
+import type { MeadowHero } from '../lib/content';
+import { withBase } from '../lib/base';
+import MeadowIcon from './MeadowIcon.astro';
+
+export interface Props {
+  hero: MeadowHero;
+  bookingEnabled: boolean;
+}
+
+const { hero, bookingEnabled } = Astro.props;
+
+const resolveCtaHref = (raw: string, fallback: string) => {
+  if (!raw) return withBase(fallback);
+  if (raw === '/agendar/' && !bookingEnabled) return '#contacto';
+  return withBase(raw);
+};
+
+const primaryHref = resolveCtaHref(hero.primaryCtaHref, bookingEnabled ? '/agendar/' : '#contacto');
+const secondaryHref = resolveCtaHref(hero.secondaryCtaHref, '#servicios');
+const isRemoteImage = Boolean(hero.heroImage && /^https?:\/\//i.test(hero.heroImage));
+---
+
+<section class="mw-hero">
+  <div class="mw-container">
+    <div class="mw-hero__grid">
+      <div class="mw-hero__copy">
+        {hero.kicker && <span class="mw-hero__kicker">{hero.kicker}</span>}
+        <h1 class="mw-hero__title">
+          {hero.headlinePrefix}
+          {hero.headlineAccent && (
+            <>
+              {' '}
+              <span class="mw-accent-word">{hero.headlineAccent}</span>
+            </>
+          )}
+        </h1>
+        {hero.subtitle && <p class="mw-hero__subtitle">{hero.subtitle}</p>}
+
+        <div class="mw-hero__actions">
+          {hero.primaryCtaLabel && (
+            <a class="mw-btn mw-btn--accent" href={primaryHref}>
+              <MeadowIcon name="calendar" size={18} />
+              <span>{hero.primaryCtaLabel}</span>
+            </a>
+          )}
+          {hero.secondaryCtaLabel && (
+            <a class="mw-btn mw-btn--ghost" href={secondaryHref}>
+              <span>{hero.secondaryCtaLabel}</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div class="mw-hero__visual">
+        <div class="mw-hero__blob" aria-hidden="true"></div>
+        <div class="mw-hero__media">
+          {hero.heroImage ? (
+            <img
+              src={hero.heroImage}
+              alt={hero.heroImageAlt}
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+              referrerpolicy={isRemoteImage ? 'no-referrer' : undefined}
+            />
+          ) : (
+            <div class="mw-media-fallback">{hero.brandName}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

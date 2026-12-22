@@ -1,0 +1,10 @@
+Vamos a trabajar en `kropy-tenants`. Para cargar el contexto con mínimo consumo de tokens:
+
+1. Lee únicamente `GEMINI.md` y `.agent/rules/*` (y `.agent/workflows/*` si existe).
+2. **NO escanees el resto del repositorio** (`packages/`, `templates/`, `apps/`, `docs/`) todavía; solo lee archivos específicos cuando te indique la tarea.
+3. **Protocolo de trabajo:**
+   - Antes de editar código, preséntame siempre un plan breve con los archivos a tocar y espera mi confirmación.
+   - Respeta siempre Zero-Leak (`IKEDA_API_KEY` / `GITHUB_TOKEN` nunca en cliente), `SITE_BASE`/`withBase()` en `templates/*` y la separación entre `templates/*` y `apps/*`.
+   - Al terminar cambios, valida con `pnpm validate` (y `pnpm build:demos` si se afectó una plantilla o paquete compartido).
+
+Confírmame en máximo 3 líneas que cargaste las reglas y estás listo para recibir la primera tarea.

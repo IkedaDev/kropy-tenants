@@ -1,7 +1,10 @@
 ---
-import { buildSeoMeta, type GalleryDetail } from '@kropy/astro-kit';
-import { BaseLayout, GalleryGrid, NotFoundView, PortfolioHeader } from '@kropy/ui-blocks';
+import { resolveSiteSeo, type GalleryDetail } from '@kropy/astro-kit';
+import { NotFoundView } from '@kropy/ui-blocks';
 import PortfolioFooter from '../../components/PortfolioFooter.astro';
+import PortfolioGallery from '../../components/PortfolioGallery.astro';
+import PortfolioHeader from '../../components/PortfolioHeader.astro';
+import PortfolioLayout from '../../layouts/PortfolioLayout.astro';
 import { withBase } from '../../lib/base';
 import { loadPortfolioBundle, loadPortfolioGalleryBySlug } from '../../lib/ikeda';
 
@@ -31,38 +34,48 @@ const [bundle, gallery] = await Promise.all([
   isIndexRoute ? Promise.resolve(null) : loadPortfolioGalleryBySlug(slugParam),
 ]);
 
-const { context, siteStatus, siteName, portfolio, galleries, navItems } = bundle;
+const { context, siteStatus, siteName, design, globalSeo, portfolio, galleries, navItems } = bundle;
 const resolvedGallery: GalleryDetail | null = siteStatus.suspended ? null : gallery;
 
 const seo = isIndexRoute
-  ? buildSeoMeta({
-      title: 'Galería',
-      siteName,
-      description: `Galería visual de ${siteName}.`,
-      canonicalUrl: context.siteUrl ? `${context.siteUrl.replace(/\/$/, '')}/galeria/` : undefined,
-      noindex: siteStatus.suspended || galleries.length === 0,
+  ? resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: 'Galería',
+        description: `Galería visual de ${globalSeo.siteName || siteName}.`,
+        canonicalPath: '/galeria/',
+        noindex: galleries.length === 0,
+      },
       allowHttpUrls: context.allowHttpUrls,
     })
-  : buildSeoMeta({
-      title: resolvedGallery?.title || 'Galería no encontrada',
-      siteName,
-      description: resolvedGallery?.description || `Galería de ${siteName}.`,
-      canonicalUrl:
-        context.siteUrl && resolvedGallery
-          ? `${context.siteUrl.replace(/\/$/, '')}/galeria/${encodeURIComponent(resolvedGallery.slug)}/`
+  : resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: resolvedGallery?.seo?.meta_title || resolvedGallery?.title || 'Galería no encontrada',
+        description: resolvedGallery?.seo?.meta_description || resolvedGallery?.description || undefined,
+        canonicalUrl: resolvedGallery?.seo?.canonical_url,
+        canonicalPath: resolvedGallery
+          ? `/galeria/${encodeURIComponent(resolvedGallery.slug)}/`
           : undefined,
-      ogImage: resolvedGallery?.cover_image_url || undefined,
-      noindex: siteStatus.suspended || !resolvedGallery,
+        ogImage: resolvedGallery?.seo?.og_image_url || resolvedGallery?.cover_image_url || undefined,
+        noindex: !resolvedGallery || Boolean(resolvedGallery.seo?.noindex),
+      },
       allowHttpUrls: context.allowHttpUrls,
     });
 ---
 
-<BaseLayout
+<PortfolioLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
 >
   <PortfolioHeader
     slot="header"
@@ -71,24 +84,29 @@ const seo = isIndexRoute
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
+    showThemeToggle={design.showThemeToggle}
   />
 
   {
     isIndexRoute ? (
-      <GalleryGrid
+      <PortfolioGallery
         eyebrow="Muestra Visual"
         title="Galería"
+        subtitle={`Selección fotográfica y archivo visual de ${siteName}.`}
         galleries={galleries}
+        basePath={withBase('/galeria')}
+        isStandalonePage={true}
         allowHttpUrls={context.allowHttpUrls}
       />
     ) : resolvedGallery ? (
-      <GalleryGrid
-        eyebrow="Galería"
+      <PortfolioGallery
+        eyebrow="Álbum"
         title={resolvedGallery.title}
         subtitle={resolvedGallery.description}
         galleries={[resolvedGallery]}
-        viewAllHref={withBase('/galeria')}
-        viewAllLabel="← Ver toda la galería"
+        backHref={withBase('/galeria')}
+        backLabel="Ver toda la galería"
+        isStandalonePage={true}
         allowHttpUrls={context.allowHttpUrls}
       />
     ) : (
@@ -102,4 +120,4 @@ const seo = isIndexRoute
   }
 
   <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
-</BaseLayout>
+</PortfolioLayout>

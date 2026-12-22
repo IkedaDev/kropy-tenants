@@ -4,177 +4,51 @@ import type {
   GallerySummary,
   SiteSectionsMap,
 } from '@kropy/astro-kit';
+import { blueprint } from '../blueprint';
 import { withBase } from './base';
 
-/**
- * Realistic graduate/professional demo dataset used ONLY when no build credentials
- * are configured (local dev & CI preview).
- */
-export const DEMO_PORTFOLIO_SECTIONS: SiteSectionsMap = {
-  hero: {
-    id: 'demo-p-hero',
-    section_key: 'hero',
-    title: 'Camila Rojas',
-    description: 'Ingeniera de Software recién egresada enfocada en web y sistemas cloud.',
-    display_order: 1,
-    published_at: '2026-01-10T00:00:00Z',
-    content: {
-      name: 'Camila Rojas',
-      role: 'Ingeniera de Software Jr. · Full-Stack & Cloud',
-      headline: 'Diseño y construyo productos web claros, rápidos y mantenibles.',
-      summary:
-        'Recién egresada de Ingeniería Civil en Informática con experiencia en prácticas profesionales, arquitectura TypeScript y despliegue en Cloudflare Workers.',
-      avatarUrl: withBase('/images/avatar-camila.jpg'),
-      location: 'Santiago, Chile · Remoto / Híbrido',
-      availableForWork: true,
-      availabilityLabel: 'Disponible para trabajar',
-      cvUrl: 'https://example.com/cv-camila-rojas.pdf',
-      primaryCtaLabel: 'Conversemos',
-      primaryCtaHref: '#contacto',
-    },
-  },
-  about: {
-    id: 'demo-p-about',
-    section_key: 'about',
-    title: 'Sobre mí',
-    description: null,
-    display_order: 2,
-    published_at: '2026-01-10T00:00:00Z',
-    content: {
-      title: 'Sobre mí',
-      bodyHtml:
-        '<p>Me especializo en convertir requerimientos complejos en interfaces accesibles y APIs confiables. Durante mi formación lideré proyectos universitarios y completé mi práctica profesional construyendo herramientas internas con foco en rendimiento y calidad de código.</p>',
-      highlights: [
-        'Titulada con Distinción Máxima en Ingeniería Civil en Informática (2025)',
-        'Ayudante de cátedra de Estructuras de Datos y Desarrollo Web',
-        'Foco en accesibilidad, testing automatizado y buenas prácticas de seguridad',
-      ],
-      socialLinks: [
-        { platform: 'linkedin', label: 'LinkedIn', url: 'https://linkedin.com/in/camila-rojas-dev' },
-        { platform: 'github', label: 'GitHub', url: 'https://github.com/camila-rojas-dev' },
-      ],
-    },
-  },
-  projects: {
-    id: 'demo-p-projects',
-    section_key: 'projects',
-    title: 'Proyectos Destacados',
-    description: 'Selección de proyectos académicos, personales y de práctica profesional.',
-    display_order: 3,
-    published_at: '2026-01-10T00:00:00Z',
-    content: {
-      title: 'Proyectos Destacados',
-      subtitle: 'Trabajo reciente enfocado en arquitectura limpia, rendimiento y experiencia de usuario.',
-      items: [
-        {
-          title: 'Monitor de Tránsito Urbano',
-          summary:
-            'Aplicación web de visualización de tiempos de espera en transporte público con actualizaciones incrementales y diseño mobile-first.',
-          role: 'Full-Stack Developer',
-          period: '2025',
-          imageUrl: withBase('/images/project-transito.jpg'),
-          tags: ['TypeScript', 'Astro', 'Cloudflare Workers', 'SQL'],
-          demoUrl: 'https://example.com/demo-transito',
-          repoUrl: 'https://github.com/camila-rojas-dev/monitor-transito',
-          featured: true,
-        },
-        {
-          title: 'Gestor de Prácticas Universitarias',
-          summary:
-            'Portal multi-rol para coordinar postulaciones, evaluaciones y seguimiento de estudiantes en práctica profesional.',
-          role: 'Frontend & Testing',
-          period: '2025',
-          imageUrl: withBase('/images/project-practicas.jpg'),
-          tags: ['TypeScript', 'Vitest', 'REST API', 'Accesibilidad'],
-          repoUrl: 'https://github.com/camila-rojas-dev/gestor-practicas',
-          featured: false,
-        },
-        {
-          title: 'CLI de Auditoría de Accesibilidad',
-          summary:
-            'Herramienta de línea de comandos para detectar problemas de contraste, encabezados y atributos ARIA en pipelines CI.',
-          role: 'Autora',
-          period: '2024',
-          tags: ['Node.js', 'CLI', 'GitHub Actions'],
-          repoUrl: 'https://github.com/camila-rojas-dev/a11y-cli',
-          featured: false,
-        },
-      ],
-    },
-  },
-  experience: {
-    id: 'demo-p-experience',
-    section_key: 'experience',
-    title: 'Experiencia y Formación',
-    description: null,
-    display_order: 4,
-    published_at: '2026-01-10T00:00:00Z',
-    content: {
-      title: 'Experiencia y Formación',
-      items: [
-        {
-          role: 'Desarrolladora Software (Práctica Profesional)',
-          organization: 'NorteDigital SpA',
-          period: 'Ago 2025 – Dic 2025',
-          location: 'Santiago · Híbrido',
-          summary:
-            'Implementación de componentes reutilizables en TypeScript, mejora de tiempos de carga en un 35% y cobertura de pruebas unitarias con Vitest.',
-          type: 'work',
-        },
-        {
-          role: 'Ingeniería Civil en Informática',
-          organization: 'Universidad Tecnológica de Chile',
-          period: '2021 – 2025',
-          location: 'Santiago, Chile',
-          summary: 'Memoria de título enfocada en arquitecturas web estáticas multi-tenant en el edge.',
-          type: 'education',
-        },
-        {
-          role: 'Cloudflare Workers & Web Performance Fundamentals',
-          organization: 'Certificación Online',
-          period: '2025',
-          summary: 'Despliegue edge, caching HTTP, seguridad web y Core Web Vitals.',
-          type: 'certification',
-        },
-      ],
-    },
-  },
-  skills: {
-    id: 'demo-p-skills',
-    section_key: 'skills',
-    title: 'Habilidades',
-    description: null,
-    display_order: 5,
-    published_at: '2026-01-10T00:00:00Z',
-    content: {
-      title: 'Habilidades',
-      groups: [
-        { category: 'Lenguajes', items: ['TypeScript', 'JavaScript', 'SQL', 'HTML5', 'CSS3'] },
-        { category: 'Frontend & Web', items: ['Astro', 'React', 'Accesibilidad (WCAG)', 'SEO Técnico'] },
-        { category: 'Backend & Cloud', items: ['Node.js', 'REST APIs', 'Cloudflare Workers', 'PostgreSQL'] },
-        { category: 'Calidad & Flujo', items: ['Vitest', 'Git', 'GitHub Actions', 'pnpm'] },
-      ],
-    },
-  },
-  contact: {
-    id: 'demo-p-contact',
-    section_key: 'contact',
-    title: 'Contacto',
-    description: null,
-    display_order: 6,
-    published_at: '2026-01-10T00:00:00Z',
-    content: {
-      title: 'Hablemos',
-      subtitle:
-        'Abierta a oportunidades laborales junior, prácticas extendidas y colaboraciones en proyectos web.',
-      email: 'camila.rojas@example.com',
-      phone: '+56 9 0000 0000',
-      linkedinUrl: 'https://linkedin.com/in/camila-rojas-dev',
-      githubUrl: 'https://github.com/camila-rojas-dev',
-      location: 'Santiago, Chile',
-    },
-  },
+const DEMO_PROJECT_IMAGES: Record<number, string> = {
+  0: withBase('/images/project-transito.jpg'),
+  1: withBase('/images/project-practicas.jpg'),
 };
+
+function buildDemoPortfolioSectionsFromBlueprint(): SiteSectionsMap {
+  const sections: SiteSectionsMap = {};
+
+  for (const item of blueprint.sections) {
+    const content: Record<string, unknown> = item.content ? { ...item.content } : {};
+
+    if (item.section_key === 'hero') {
+      content.avatar_url = withBase('/images/avatar-camila.jpg');
+    }
+
+    if (item.section_key === 'projects' && Array.isArray(content.items)) {
+      content.items = content.items.map((entry, idx) => {
+        if (typeof entry !== 'object' || entry === null) return entry;
+        const localImg = DEMO_PROJECT_IMAGES[idx];
+        return localImg ? { ...(entry as Record<string, unknown>), image_url: localImg } : entry;
+      });
+    }
+
+    sections[item.section_key] = {
+      id: `demo-p-${item.section_key}`,
+      section_key: item.section_key,
+      title: item.title,
+      description: item.description ?? null,
+      display_order: item.display_order ?? 0,
+      published_at: '2026-01-10T00:00:00Z',
+      content,
+    };
+  }
+
+  return sections;
+}
+
+/**
+ * Realistic graduate/professional demo dataset derived from `src/blueprint.ts`
+ * and used ONLY when no build credentials are configured (local dev & CI preview).
+ */
+export const DEMO_PORTFOLIO_SECTIONS: SiteSectionsMap = buildDemoPortfolioSectionsFromBlueprint();
 
 export const DEMO_PORTFOLIO_ARTICLES: BlogArticleDetail[] = [
   {
@@ -202,4 +76,34 @@ export const DEMO_PORTFOLIO_ARTICLES: BlogArticleDetail[] = [
 export const DEMO_PORTFOLIO_ARTICLE_SUMMARIES: BlogArticleSummary[] =
   DEMO_PORTFOLIO_ARTICLES.map(({ content_html: _html, seo: _seo, ...summary }) => summary);
 
-export const DEMO_PORTFOLIO_GALLERIES: GallerySummary[] = [];
+export const DEMO_PORTFOLIO_GALLERIES: GallerySummary[] = [
+  {
+    id: 'demo-p-gallery-1',
+    slug: 'proceso-y-estudio',
+    title: 'Proceso y Estudio',
+    description:
+      'Registro visual de sistemas tipográficos, retículas de trabajo y referencias arquitectónicas que guían cada proyecto.',
+    cover_image_url: withBase('/images/gallery-estudio.jpg'),
+    published_at: '2026-01-18T12:00:00Z',
+    images: [
+      {
+        id: 'demo-p-img-1',
+        url: withBase('/images/gallery-estudio.jpg'),
+        alt: 'Escritorio minimalista de trabajo con cuadernos de papel marfil y laptop mostrando una retícula editorial',
+        caption: 'Estudio de trabajo y prototipado de retículas digitales.',
+      },
+      {
+        id: 'demo-p-img-2',
+        url: withBase('/images/gallery-sistema.jpg'),
+        alt: 'Pliegos impresos de grilla tipográfica suiza, regla metálica y muestras de tinta verde bosque',
+        caption: 'Definición de escala tipográfica y pruebas de acento cromático.',
+      },
+      {
+        id: 'demo-p-img-3',
+        url: withBase('/images/gallery-arquitectura.jpg'),
+        alt: 'Detalle arquitectónico minimalista en hormigón visto, piedra travertino y luz natural diagonal',
+        caption: 'Estudio de proporción, luz y materiales como referencia visual.',
+      },
+    ],
+  },
+];

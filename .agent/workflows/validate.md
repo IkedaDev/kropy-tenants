@@ -6,19 +6,23 @@ description: Ejecuta la validación completa del monorepo kropy-tenants (check, 
 
 Ejecuta en orden estricto todos los checks obligatorios del monorepo desde la raíz:
 
-1. Verificación de tipos TypeScript y Astro (`pnpm check`):
+1. Validación de blueprints de plantillas (`pnpm blueprint:check`):
+   ```bash
+   pnpm blueprint:check
+   ```
+2. Verificación de tipos TypeScript y Astro (`pnpm check`):
    ```bash
    pnpm check
    ```
-2. Tests unitarios de `@kropy/astro-kit` con Vitest (`pnpm test`):
+3. Tests unitarios de `@kropy/astro-kit` y apps con Vitest / Node (`pnpm test`):
    ```bash
    pnpm test
    ```
-3. Build estático de todos los sitios (`pnpm build`):
+4. Build estático de todos los sitios (`pnpm build`):
    ```bash
    pnpm build
    ```
-4. Auditoría de seguridad Zero-Leak en `dist/_astro/` y HTML compilado (`pnpm audit:bundle`):
+5. Auditoría de seguridad Zero-Leak en `dist/_astro/` y HTML compilado (`pnpm audit:bundle`):
    ```bash
    pnpm audit:bundle
    ```

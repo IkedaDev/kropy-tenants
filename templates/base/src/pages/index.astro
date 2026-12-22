@@ -1,5 +1,5 @@
 ---
-import { buildSeoMeta } from '@kropy/astro-kit';
+import { resolveSiteSeo } from '@kropy/astro-kit';
 import {
   AboutSection,
   BaseLayout,
@@ -15,7 +15,7 @@ import { withBase } from '../lib/base';
 import { loadSiteBundle } from '../lib/ikeda';
 
 const bundle = await loadSiteBundle();
-const { context, siteStatus, siteName, sections, catalog, articles, galleries, navItems } = bundle;
+const { context, siteStatus, siteName, design, globalSeo, sections, catalog, articles, galleries, navItems } = bundle;
 
 const hero = sections.hero;
 const about = sections.about;
@@ -26,19 +26,37 @@ function asString(value: unknown): string | null {
 }
 
 function asStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  if (Array.isArray(value)) {
+    const out: string[] = [];
+    for (const item of value) {
+      if (typeof item === 'string' && item.trim()) {
+        out.push(item.trim());
+      } else if (typeof item === 'object' && item !== null) {
+        const candidate = (item as Record<string, unknown>).text;
+        if (typeof candidate === 'string' && candidate.trim()) {
+          out.push(candidate.trim());
+        }
+      }
+    }
+    return out;
+  }
+  if (typeof value === 'string') {
+    return value
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }
+  return [];
 }
 
 const heroHeadline = asString(hero?.content.headline) ?? hero?.title ?? siteName;
 const heroSubtitle = asString(hero?.content.subtitle) ?? hero?.description ?? null;
 
-const seo = buildSeoMeta({
-  title: siteName,
-  description: heroSubtitle ?? 'Sitio web oficial.',
-  canonicalUrl: context.siteUrl,
-  ogImage: asString(hero?.content.image_url),
-  noindex: siteStatus.suspended,
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  fallbackOgImage: asString(hero?.content.image_url),
   allowHttpUrls: context.allowHttpUrls,
 });
 
@@ -49,9 +67,10 @@ const previewGalleries = galleries.slice(0, 2);
 <BaseLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
 >
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
 

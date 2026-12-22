@@ -1,0 +1,61 @@
+---
+import { resolveSiteSeo } from '@kropy/astro-kit';
+import { NotFoundView } from '@kropy/ui-blocks';
+import TerracottaFooter from '../components/TerracottaFooter.astro';
+import TerracottaHeader from '../components/TerracottaHeader.astro';
+import TerracottaLayout from '../layouts/TerracottaLayout.astro';
+import { withBase } from '../lib/base';
+import { loadTerracottaPageData } from '../lib/ikeda';
+
+const { ctx, siteStatus, content, design, globalSeo, navItems } = await loadTerracottaPageData({
+  isHome: false,
+});
+
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: ctx.siteUrl,
+  route: {
+    title: 'Página no encontrada',
+    description: 'La ruta solicitada no existe o ya no está disponible.',
+    noindex: true,
+  },
+  allowHttpUrls: ctx.allowHttpUrls,
+});
+---
+
+<TerracottaLayout
+  seo={seo}
+  siteStatus={siteStatus}
+  theme={design.theme}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
+  showDecorativeAccents={design.showDecorativeAccents}
+>
+  <TerracottaHeader
+    slot="header"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    ctaLabel={content.hero.headerCtaLabel}
+    ctaHref={content.hero.headerCtaHref}
+    showThemeToggle={design.showThemeToggle}
+  />
+
+  <NotFoundView
+    title="Página no encontrada"
+    description="La página o proyecto que buscas no existe o fue movido."
+    homeHref={withBase('/')}
+    homeLabel="Volver al inicio"
+  />
+
+  <TerracottaFooter
+    slot="footer"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    contact={content.contact}
+    anchorId="contacto"
+  />
+</TerracottaLayout>

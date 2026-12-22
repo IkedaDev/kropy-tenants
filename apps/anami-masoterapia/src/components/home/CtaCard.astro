@@ -15,17 +15,24 @@ const {
   title = "Reserva tu momento",
   text = "Regálate un respiro y desconecta del estrés diario. Un espacio diseñado para tu bienestar total.",
   buttonText = "Agendar ahora",
-  imageUrl = "https://i.imgur.com/G48cSaP.jpeg",
+  imageUrl = "/images/p2-s2-1.jpeg",
   imageAlt = "Relajación Anami",
-  phone = "56963564897",
 } = Astro.props;
+
+const isRemote = /^https?:\/\//i.test(imageUrl);
 ---
 
 <section class="an-cta-premium">
-  <div class="an-cta-premium__wrapper" data-cta-title={title} data-phone={phone}>
+  <div class="an-cta-premium__wrapper">
     <div class="an-cta-premium__bg">
-      <img src={imageUrl} alt={imageAlt} loading="lazy" />
-      <div class="an-cta-premium__overlay"></div>
+      <img
+        src={imageUrl}
+        alt={imageAlt}
+        loading="lazy"
+        decoding="async"
+        referrerpolicy={isRemote ? "no-referrer" : undefined}
+      />
+      <div class="an-cta-premium__overlay" aria-hidden="true"></div>
     </div>
 
     <div class="an-cta-premium__panel">
@@ -33,45 +40,48 @@ const {
         {tag && <span class="an-cta-premium__tag">{tag}</span>}
         <h2 class="an-cta-premium__title">{title}</h2>
         <p class="an-cta-premium__text">{text}</p>
-        
-        <button class="an-button-cta">
+
+        <a href="/agenda" class="an-button an-button--lg">
           <span>{buttonText}</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
           </svg>
-        </button>
+        </a>
       </div>
     </div>
   </div>
 </section>
 
 <style lang="scss">
-  @use "sass:color";
   @use "../../styles/abstracts/colors" as *;
   @use "../../styles/abstracts/variables" as *;
 
   .an-cta-premium {
-    padding: 9.6rem 3.2rem;
-    
+    padding: 8rem 3.2rem;
+
+    @media (max-width: 768px) {
+      padding: 5.6rem 1.8rem;
+    }
+
     &__wrapper {
-      max-width: 1200px;
+      max-width: 120rem;
       margin: 0 auto;
       position: relative;
       border-radius: $radius-lg;
       overflow: hidden;
-      min-height: 50rem;
+      min-height: 46rem;
       display: flex;
       align-items: center;
-      cursor: pointer;
       box-shadow: $shadow-soft;
-
-      // QUITAMOS el transform scale del wrapper para que la card interna no se mueva
-      &:hover {
-        .an-cta-premium__bg img { 
-          transform: scale(1.08); // El fondo se sigue moviendo
-        }
-      }
     }
 
     &__bg {
@@ -79,127 +89,71 @@ const {
       inset: 0;
       z-index: 1;
       overflow: hidden;
-      
+
       img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform 1.2s cubic-bezier(0.165, 0.84, 0.44, 1); // Transición más suave
       }
     }
 
     &__overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.1) 100%);
+      background: linear-gradient(90deg, rgba(74, 64, 58, 0.42) 0%, rgba(74, 64, 58, 0.14) 100%);
     }
 
     &__panel {
       position: relative;
       z-index: 2;
       width: 100%;
-      padding: 0 8rem;
+      padding: 4.8rem 6.4rem;
 
       @media (max-width: 768px) {
-        padding: 0 3.2rem;
+        padding: 3.2rem 2rem;
       }
     }
 
     &__content {
-      background: rgba(clr('bg', 'surface'), 0.85);
-      backdrop-filter: blur(12px);
-      padding: 6.4rem;
-      max-width: 55rem;
+      background: clr('bg', 'surface');
+      padding: 4.8rem 5.2rem;
+      max-width: 54rem;
       border-radius: $radius-lg;
-      border: 1px solid rgba(clr('brand', 'secondary'), 0.3);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-      // Aseguramos que la card no herede ninguna transformación
-      transform: translateZ(0); 
+      border: 1px solid rgba(clr('brand', 'secondary'), 0.85);
+      box-shadow: 0 2rem 4rem -1rem rgba(74, 64, 58, 0.18);
 
       @media (max-width: 768px) {
         max-width: 100%;
-        padding: 4.8rem 3.2rem;
-        background: clr('bg', 'surface');
+        padding: 3.2rem 2.4rem;
         text-align: center;
       }
     }
 
     &__tag {
       display: block;
-      font-size: 1.28rem;
+      font-size: 1.24rem;
       text-transform: uppercase;
-      letter-spacing: 3px;
-      color: clr('brand', 'primary');
+      letter-spacing: 0.2em;
+      color: clr('brand', 'primary-dark');
       font-weight: $font-weight-medium;
-      margin-bottom: 1.6rem;
+      margin-bottom: 1.2rem;
     }
 
     &__title {
-      font-size: 4.8rem;
+      font-size: clamp(3rem, 3.8vw, 4.4rem);
       color: clr('text', 'main');
-      line-height: 1.1;
-      margin-bottom: 2.4rem;
+      line-height: 1.12;
+      margin: 0 0 1.8rem 0;
       font-weight: $font-weight-medium;
       letter-spacing: -0.02em;
-
-      @media (max-width: 768px) { font-size: 3.2rem; }
     }
 
     &__text {
-      font-size: 1.76rem;
+      font-size: 1.68rem;
       color: clr('text', 'light');
       line-height: 1.7;
-      margin-bottom: 4rem;
+      margin: 0 0 3.2rem 0;
       font-weight: $font-weight-light;
     }
   }
-
-  .an-button-cta {
-    background-color: clr('brand', 'primary');
-    color: white;
-    border: none;
-    padding: 1.6rem 3.2rem;
-    font-size: 1.6rem;
-    font-weight: $font-weight-medium;
-    border-radius: $radius-pill;
-    display: inline-flex;
-    align-items: center;
-    gap: 1.2rem;
-    transition: all 0.3s ease;
-    cursor: pointer;
-
-    svg { 
-      transition: transform 0.3s ease; 
-    }
-
-    // ANIMACIÓN SOLO CUANDO EL MOUSE ESTÁ ENCIMA DEL BOTÓN
-    &:hover {
-      background-color: color.adjust(#c47f6b, $lightness: -5%);
-      transform: translateY(-2px); // Pequeño levante del botón
-      box-shadow: 0 8px 15px rgba(196, 127, 107, 0.3);
-
-      svg { 
-        transform: translateX(6px); 
-      }
-    }
-  }
 </style>
-
-<script>
-  // Lógica de agendamiento vía WhatsApp
-  const ctaWrappers = document.querySelectorAll('.an-cta-premium__wrapper');
-  
-  ctaWrappers.forEach(wrapper => {
-    wrapper.addEventListener('click', () => {
-      // @ts-ignore
-      const title = wrapper.dataset.ctaTitle;
-      // @ts-ignore
-      const phone = wrapper.dataset.phone;
-      
-      const message = encodeURIComponent(`¡Hola Anami! Me gustaría agendar mi momento de bienestar: ${title}.`);
-      const whatsappUrl = `https://wa.me/${phone}?text=${message}`;
-      
-      window.open(whatsappUrl, '_blank');
-    });
-  });
-</script>

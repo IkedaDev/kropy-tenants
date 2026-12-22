@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#F2B86B"/>
+  <!-- Illustrated poster frame -->
+  <rect x="34" y="34" width="532" height="532" rx="18" fill="#F8D89E" stroke="#22160F" stroke-width="4"/>
+  <!-- Botanical corners -->
+  <circle cx="116" cy="112" r="32" fill="#E47429"/>
+  <circle cx="496" cy="128" r="22" fill="#C45314"/>
+  <path d="M84 352 C110 296 154 294 166 340 C138 356 106 364 84 352 Z" fill="#4C6444"/>
+  <path d="M518 352 C492 296 448 294 436 340 C464 356 496 364 518 352 Z" fill="#4C6444"/>
+  <!-- Bold poster typography -->
+  <text x="300" y="194" text-anchor="middle" font-family="Georgia, serif" font-size="78" font-weight="700" fill="#22160F">CREAR</text>
+  <text x="300" y="276" text-anchor="middle" font-family="Georgia, serif" font-size="70" font-style="italic" font-weight="700" fill="#C45314">sin prisa</text>
+  <!-- Whimsical character peeking from bottom -->
+  <g transform="translate(184 348)">
+    <ellipse cx="116" cy="136" rx="104" ry="96" fill="#22160F"/>
+    <ellipse cx="116" cy="148" rx="76" ry="70" fill="#FAF3E8"/>
+    <circle cx="88" cy="140" r="10" fill="#22160F"/>
+    <circle cx="144" cy="140" r="10" fill="#22160F"/>
+    <circle cx="91" cy="137" r="3" fill="#FFFDF9"/>
+    <circle cx="147" cy="137" r="3" fill="#FFFDF9"/>
+    <ellipse cx="64" cy="164" rx="14" ry="8" fill="#E47429" opacity="0.5"/>
+    <ellipse cx="168" cy="164" rx="14" ry="8" fill="#E47429" opacity="0.5"/>
+    <path d="M100 170 Q116 184 132 170" stroke="#22160F" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

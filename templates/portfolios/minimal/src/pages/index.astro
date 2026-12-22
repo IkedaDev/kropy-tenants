@@ -1,18 +1,16 @@
 ---
-import { buildSeoMeta } from '@kropy/astro-kit';
-import {
-  AboutSection,
-  BaseLayout,
-  BlogList,
-  ContactSection,
-  ExperienceTimeline,
-  GalleryGrid,
-  PortfolioHeader,
-  ProjectsGrid,
-  SkillsSection,
-} from '@kropy/ui-blocks';
+import { resolveSiteSeo } from '@kropy/astro-kit';
+import { BlogList } from '@kropy/ui-blocks';
+import PortfolioAbout from '../components/PortfolioAbout.astro';
+import PortfolioContact from '../components/PortfolioContact.astro';
+import PortfolioExperience from '../components/PortfolioExperience.astro';
 import PortfolioFooter from '../components/PortfolioFooter.astro';
+import PortfolioGallery from '../components/PortfolioGallery.astro';
+import PortfolioHeader from '../components/PortfolioHeader.astro';
 import PortfolioHero from '../components/PortfolioHero.astro';
+import PortfolioProjects from '../components/PortfolioProjects.astro';
+import PortfolioSkills from '../components/PortfolioSkills.astro';
+import PortfolioLayout from '../layouts/PortfolioLayout.astro';
 import { withBase } from '../lib/base';
 import { loadPortfolioBundle } from '../lib/ikeda';
 
@@ -20,6 +18,8 @@ const {
   context,
   siteStatus,
   siteName,
+  design,
+  globalSeo,
   portfolio,
   articles,
   blogStatus,
@@ -28,13 +28,11 @@ const {
   navItems,
 } = await loadPortfolioBundle();
 
-const seo = buildSeoMeta({
-  title: portfolio.hero?.role ? `${siteName} — ${portfolio.hero.role}` : siteName,
-  description:
-    portfolio.hero?.summary || portfolio.hero?.headline || `Portafolio profesional de ${siteName}.`,
-  canonicalUrl: context.siteUrl,
-  ogImage: portfolio.hero?.avatarUrl,
-  noindex: siteStatus.suspended,
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  fallbackOgImage: portfolio.hero?.avatarUrl,
   allowHttpUrls: context.allowHttpUrls,
 });
 
@@ -53,14 +51,27 @@ const contactSocialLinks = [
 
 const previewGalleries = galleryStatus === 'ENABLED' ? galleries.slice(0, 2) : [];
 const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
+
+// Dynamic sequential editorial numbering across active sections & modules
+let sectionCounter = 0;
+const nextIndex = () => String(++sectionCounter).padStart(2, '0');
+const aboutIndex = portfolio.about ? nextIndex() : '';
+const projectsIndex = portfolio.projects ? nextIndex() : '';
+const experienceIndex = portfolio.experience ? nextIndex() : '';
+const skillsIndex = portfolio.skills ? nextIndex() : '';
+const galleryIndex = previewGalleries.length > 0 ? nextIndex() : '';
+const blogIndex = latestArticles.length > 0 ? nextIndex() : '';
+const contactIndex = portfolio.contact ? nextIndex() : '';
 ---
 
-<BaseLayout
+<PortfolioLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
 >
   <PortfolioHeader
     slot="header"
@@ -69,6 +80,7 @@ const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
+    showThemeToggle={design.showThemeToggle}
   />
 
   {portfolio.hero && (
@@ -76,47 +88,48 @@ const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
   )}
 
   {portfolio.about && (
-    <AboutSection
+    <PortfolioAbout
       id="sobre-mi"
-      title={portfolio.about.title}
-      bodyHtml={portfolio.about.bodyHtml}
-      highlights={portfolio.about.highlights}
+      sectionIndex={aboutIndex}
+      about={portfolio.about}
       allowHttpUrls={context.allowHttpUrls}
     />
   )}
 
   {portfolio.projects && (
-    <ProjectsGrid
+    <PortfolioProjects
       id="proyectos"
-      title={portfolio.projects.title}
-      subtitle={portfolio.projects.subtitle}
-      items={portfolio.projects.items}
+      sectionIndex={projectsIndex}
+      projects={portfolio.projects}
       allowHttpUrls={context.allowHttpUrls}
     />
   )}
 
   {portfolio.experience && (
-    <ExperienceTimeline
+    <PortfolioExperience
       id="experiencia"
-      title={portfolio.experience.title}
-      items={portfolio.experience.items}
+      sectionIndex={experienceIndex}
+      experience={portfolio.experience}
     />
   )}
 
   {portfolio.skills && (
-    <SkillsSection
+    <PortfolioSkills
       id="habilidades"
-      title={portfolio.skills.title}
-      groups={portfolio.skills.groups}
+      sectionIndex={skillsIndex}
+      skills={portfolio.skills}
     />
   )}
 
   {previewGalleries.length > 0 && (
-    <GalleryGrid
+    <PortfolioGallery
       id="galeria"
+      sectionIndex={galleryIndex}
       eyebrow="Galería"
       title="Muestra Visual"
       galleries={previewGalleries}
+      basePath={withBase('/galeria')}
+      maxPhotosPerAlbum={6}
       viewAllHref={withBase('/galeria')}
       allowHttpUrls={context.allowHttpUrls}
     />
@@ -125,8 +138,8 @@ const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
   {latestArticles.length > 0 && (
     <BlogList
       id="blog"
-      eyebrow="Artículos"
-      title="Blog"
+      eyebrow={`${blogIndex} — Artículos`}
+      title="Notas y Artículos"
       articles={latestArticles}
       basePath={withBase('/blog')}
       viewAllHref={articles.length > 3 ? withBase('/blog') : undefined}
@@ -135,19 +148,14 @@ const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
   )}
 
   {portfolio.contact && (
-    <ContactSection
+    <PortfolioContact
       id="contacto"
-      title={portfolio.contact.title}
-      subtitle={portfolio.contact.subtitle}
-      email={portfolio.contact.email}
-      phone={portfolio.contact.phone}
-      address={portfolio.contact.location}
-      ctaLabel={portfolio.contact.email ? 'Enviar correo' : portfolio.contact.whatsappUrl ? 'Escribir por WhatsApp' : null}
-      ctaHref={portfolio.contact.email ? `mailto:${portfolio.contact.email}` : portfolio.contact.whatsappUrl}
+      sectionIndex={contactIndex}
+      contact={portfolio.contact}
       socialLinks={contactSocialLinks}
       allowHttpUrls={context.allowHttpUrls}
     />
   )}
 
   <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
-</BaseLayout>
+</PortfolioLayout>

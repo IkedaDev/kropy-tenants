@@ -1,0 +1,36 @@
+---
+import { resolveSiteSeo } from '@kropy/astro-kit';
+import { NotFoundView } from '@kropy/ui-blocks';
+import ServicesLayout from '../layouts/ServicesLayout.astro';
+import { loadMeadowBundle } from '../lib/ikeda';
+import { withBase } from '../lib/base';
+
+const bundle = await loadMeadowBundle({ isHome: false });
+
+const seo = resolveSiteSeo({
+  siteStatus: bundle.siteStatus,
+  globalSeo: bundle.globalSeo,
+  siteUrl: bundle.context.siteUrl,
+  route: {
+    title: 'Página no encontrada',
+    description: 'La ruta que buscas no existe o fue movida.',
+    canonicalPath: '/404',
+    noindex: true,
+  },
+  allowHttpUrls: bundle.context.allowHttpUrls,
+});
+---
+
+<ServicesLayout
+  seo={seo}
+  siteName={bundle.siteName}
+  siteStatus={bundle.siteStatus}
+  design={bundle.design}
+  hero={bundle.content.hero}
+  contact={bundle.content.contact}
+  navItems={bundle.navItems}
+  serviceItems={bundle.serviceItems}
+  bookingEnabled={bundle.booking.enabled}
+>
+  <NotFoundView homeHref={withBase('/')} />
+</ServicesLayout>

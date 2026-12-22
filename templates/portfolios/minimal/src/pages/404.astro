@@ -1,27 +1,36 @@
 ---
-import { buildSeoMeta } from '@kropy/astro-kit';
-import { BaseLayout, NotFoundView, PortfolioHeader } from '@kropy/ui-blocks';
+import { resolveSiteSeo } from '@kropy/astro-kit';
+import { NotFoundView } from '@kropy/ui-blocks';
 import PortfolioFooter from '../components/PortfolioFooter.astro';
+import PortfolioHeader from '../components/PortfolioHeader.astro';
+import PortfolioLayout from '../layouts/PortfolioLayout.astro';
 import { withBase } from '../lib/base';
 import { loadPortfolioBundle } from '../lib/ikeda';
 
-const { context, siteStatus, siteName, portfolio, navItems } = await loadPortfolioBundle();
+const { context, siteStatus, siteName, design, globalSeo, portfolio, navItems } =
+  await loadPortfolioBundle();
 
-const seo = buildSeoMeta({
-  title: 'Página no encontrada',
-  siteName,
-  description: 'La ruta solicitada no existe.',
-  noindex: true,
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  route: {
+    title: 'Página no encontrada',
+    description: 'La ruta solicitada no existe.',
+    noindex: true,
+  },
   allowHttpUrls: context.allowHttpUrls,
 });
 ---
 
-<BaseLayout
+<PortfolioLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
 >
   <PortfolioHeader
     slot="header"
@@ -30,7 +39,8 @@ const seo = buildSeoMeta({
     navItems={navItems}
     cvUrl={portfolio.hero?.cvUrl}
     allowHttpUrls={context.allowHttpUrls}
+    showThemeToggle={design.showThemeToggle}
   />
   <NotFoundView homeHref={withBase('/')} />
   <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
-</BaseLayout>
+</PortfolioLayout>

@@ -1,0 +1,267 @@
+---
+import { resolveSiteSeo, type GalleryDetail } from '@kropy/astro-kit';
+import DarkroomFooter from '../../components/DarkroomFooter.astro';
+import DarkroomHeader from '../../components/DarkroomHeader.astro';
+import DarkroomLightbox from '../../components/DarkroomLightbox.astro';
+import DarkroomLayout from '../../layouts/DarkroomLayout.astro';
+import { withBase } from '../../lib/base';
+import { loadDarkroomBundle, loadDarkroomGalleryDetail } from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const data = await loadDarkroomBundle({ isHome: false });
+  if (data.siteStatus.suspended || data.galleryStatus !== 'ENABLED' || data.galleries.length === 0) {
+    return [];
+  }
+
+  const paths: Array<{
+    params: { slug: string | undefined };
+    props: { mode: 'index' | 'detail'; slug?: string };
+  }> = [
+    {
+      params: { slug: undefined },
+      props: { mode: 'index' },
+    },
+  ];
+
+  for (const gallery of data.galleries) {
+    paths.push({
+      params: { slug: gallery.slug },
+      props: { mode: 'detail', slug: gallery.slug },
+    });
+  }
+
+  return paths;
+}
+
+interface Props {
+  mode: 'index' | 'detail';
+  slug?: string;
+}
+
+const { mode, slug } = Astro.props;
+const { context, siteStatus, siteName, design, globalSeo, content, galleries, navItems } =
+  await loadDarkroomBundle({ isHome: false });
+
+const detail: GalleryDetail | null =
+  mode === 'detail' && slug ? await loadDarkroomGalleryDetail(context, siteStatus, slug) : null;
+
+const categories = Array.from(
+  new Set(galleries.map((g) => g.category).filter((c): c is string => Boolean(c))),
+);
+
+const seo =
+  mode === 'detail' && detail
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: detail.seo?.meta_title || detail.title,
+          description: detail.seo?.meta_description || detail.description || undefined,
+          canonicalUrl: detail.seo?.canonical_url,
+          canonicalPath: `/galeria/${encodeURIComponent(detail.slug)}/`,
+          ogImage: detail.seo?.og_image_url || detail.cover_image_url || undefined,
+          noindex: Boolean(detail.seo?.noindex),
+        },
+        allowHttpUrls: context.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: context.siteUrl,
+        route: {
+          title: 'Portafolio',
+          description: 'Archivo completo de series fotográficas y proyectos visuales.',
+          canonicalPath: '/galeria/',
+          noindex: galleries.length === 0,
+        },
+        fallbackOgImage: galleries[0]?.cover_image_url ?? null,
+        allowHttpUrls: context.allowHttpUrls,
+      });
+---
+
+<DarkroomLayout
+  seo={seo}
+  siteStatus={siteStatus}
+  theme={design.theme}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
+  enableFanTilt={design.enableFanTilt}
+>
+  <DarkroomHeader
+    slot="header"
+    brandPrimary={content.hero.brandPrimary}
+    brandSecondary={content.hero.brandSecondary}
+    navItems={navItems}
+    ctaLabel={content.hero.headerCtaLabel}
+    ctaHref={content.hero.headerCtaHref}
+    showThemeToggle={design.showThemeToggle}
+    currentPath={withBase('/galeria/')}
+  />
+
+  {
+    mode === 'index' ? (
+      <>
+        <section class="dr-subpage-hero">
+          <div class="dr-container">
+            <a class="dr-breadcrumb" href={withBase('/')}>
+              ← Volver al inicio
+            </a>
+            <p class="dr-eyebrow">Archivo de series</p>
+            <h1 class="dr-section-title">Portafolio completo</h1>
+          </div>
+        </section>
+
+        <section class="dr-section">
+          <div class="dr-container">
+            {categories.length > 1 && (
+              <div class="dr-filter-bar" role="group" aria-label="Filtrar por categoría">
+                <button
+                  type="button"
+                  class="dr-filter-btn"
+                  data-dr-filter="all"
+                  aria-pressed="true"
+                >
+                  Todas ({galleries.length})
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    type="button"
+                    class="dr-filter-btn"
+                    data-dr-filter={cat}
+                    aria-pressed="false"
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div class="dr-gallery-archive" data-dr-gallery-list>
+              {galleries.map((gallery) => {
+                const href = withBase(`/galeria/${gallery.slug}/`);
+                const cover = gallery.cover_image_url;
+                const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+                return (
+                  <a
+                    class="dr-fan-card"
+                    href={href}
+                    data-dr-category={gallery.category ?? ''}
+                    style="transform: none;"
+                  >
+                    {cover && (
+                      <img
+                        class="dr-fan-card__img"
+                        src={cover}
+                        alt={gallery.title}
+                        width="600"
+                        height="800"
+                        loading="lazy"
+                        decoding="async"
+                        transition:name={`dr-gallery-${gallery.slug}`}
+                        referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                      />
+                    )}
+                    <div class="dr-fan-card__overlay">
+                      <h2 class="dr-fan-card__title">{gallery.title}</h2>
+                      {gallery.category && <p class="dr-fan-card__cat">{gallery.category}</p>}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {categories.length > 1 && (
+          <script is:inline>
+            (function () {
+              function bindGalleryFilter() {
+                var buttons = Array.from(document.querySelectorAll('[data-dr-filter]'));
+                var cards = Array.from(
+                  document.querySelectorAll('[data-dr-gallery-list] [data-dr-category]'),
+                );
+                if (!buttons.length || !cards.length) return;
+                buttons.forEach(function (btn) {
+                  if (btn.dataset.drFilterBound) return;
+                  btn.dataset.drFilterBound = 'true';
+                  btn.addEventListener('click', function () {
+                    var selected = btn.getAttribute('data-dr-filter');
+                    buttons.forEach(function (b) {
+                      b.setAttribute('aria-pressed', String(b === btn));
+                    });
+                    cards.forEach(function (card) {
+                      var cat = card.getAttribute('data-dr-category') || '';
+                      card.style.display = selected === 'all' || cat === selected ? '' : 'none';
+                    });
+                  });
+                });
+              }
+              bindGalleryFilter();
+              document.addEventListener('astro:page-load', bindGalleryFilter);
+            })();
+          </script>
+        )}
+      </>
+    ) : detail ? (
+      <>
+        <section class="dr-subpage-hero">
+          <div class="dr-container">
+            <a class="dr-breadcrumb" href={withBase('/galeria/')}>
+              ← Volver al portafolio
+            </a>
+            {detail.category && <p class="dr-eyebrow">{detail.category}</p>}
+            <h1 class="dr-section-title">{detail.title}</h1>
+            {detail.description && (
+              <p class="dr-contact__subtitle" style="max-width: 62ch;">
+                {detail.description}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section class="dr-section">
+          <div class="dr-container">
+            <div class="dr-gallery-photos">
+              {detail.images.map((img, index) => {
+                const isRemote = /^https?:\/\//i.test(img.url);
+                return (
+                  <button
+                    type="button"
+                    class="dr-photo-trigger"
+                    data-dr-photo-index={index}
+                    aria-label={`Ampliar imagen ${index + 1}: ${img.title ?? img.alt}`}
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.alt}
+                      width="800"
+                      height="600"
+                      loading={index < 2 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      transition:name={index === 0 ? `dr-gallery-${detail.slug}` : undefined}
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                    {(img.title || img.caption) && (
+                      <div class="dr-photo-trigger__cap">
+                        {img.title && (
+                          <strong style="display:block; color:var(--ink);">{img.title}</strong>
+                        )}
+                        {img.caption && <span>{img.caption}</span>}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <DarkroomLightbox images={detail.images} />
+      </>
+    ) : null
+  }
+
+  <DarkroomFooter slot="footer" siteName={siteName} navItems={navItems} anchorId="contacto" />
+</DarkroomLayout>

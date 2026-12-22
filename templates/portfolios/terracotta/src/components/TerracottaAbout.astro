@@ -1,0 +1,141 @@
+---
+import { withBase } from '../lib/base';
+import type { TerracottaAbout } from '../lib/content';
+
+interface Props {
+  about: TerracottaAbout;
+}
+
+const { about } = Astro.props;
+const ctaHref = about.ctaHref ? withBase(about.ctaHref) : null;
+const isRemotePortrait = Boolean(
+  about.portraitImageUrl && /^https?:\/\//i.test(about.portraitImageUrl),
+);
+---
+
+<section id="sobre-mi" class="tc-section tc-section--band" aria-labelledby="about-heading">
+  <div class="tc-container tc-about__grid">
+    <div class="tc-polaroid-wrap">
+      <div class="tc-polaroid">
+        <span class="tc-polaroid__tape tc-decor" aria-hidden="true"></span>
+        <span class="tc-polaroid__badge tc-decor" aria-hidden="true">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M12 20.5s-7-4.35-7-9.6A4.2 4.2 0 0 1 12 7.8a4.2 4.2 0 0 1 7 3.1c0 5.25-7 9.6-7 9.6Z" />
+          </svg>
+        </span>
+
+        {
+          about.portraitImageUrl ? (
+            <img
+              class="tc-polaroid__img"
+              src={about.portraitImageUrl}
+              alt={about.portraitImageAlt}
+              width="560"
+              height="560"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy={isRemotePortrait ? 'no-referrer' : undefined}
+            />
+          ) : (
+            <div class="tc-polaroid__fallback" aria-hidden="true">
+              {about.title.slice(0, 1).toUpperCase()}
+            </div>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="tc-about__body">
+      {about.eyebrow && <p class="tc-eyebrow">{about.eyebrow}</p>}
+      <h2 id="about-heading" class="tc-section-title">
+        {about.title}
+      </h2>
+      {about.bio && <p class="tc-about__bio">{about.bio}</p>}
+
+      {
+        about.highlights.length > 0 && (
+          <ul class="tc-pillars">
+            {about.highlights.slice(0, 3).map((item) => (
+              <li class="tc-pillar">
+                <span class="tc-pillar__icon" aria-hidden="true">
+                  {item.iconKey === 'pen' ? (
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                      <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                    </svg>
+                  ) : item.iconKey === 'heart' ? (
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 20.5s-7-4.35-7-9.6A4.2 4.2 0 0 1 12 7.8a4.2 4.2 0 0 1 7 3.1c0 5.25-7 9.6-7 9.6Z" />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 3l2.2 6.2L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.8L12 3z" />
+                    </svg>
+                  )}
+                </span>
+                <span class="tc-pillar__label">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      {
+        about.ctaLabel && ctaHref && (
+          <div class="tc-about__cta">
+            <a class="tc-btn tc-btn--primary" href={ctaHref}>
+              <span>{about.ctaLabel}</span>
+              <span class="tc-btn__icon" aria-hidden="true">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </span>
+            </a>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>

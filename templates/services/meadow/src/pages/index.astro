@@ -1,0 +1,83 @@
+---
+import { resolveSiteSeo } from '@kropy/astro-kit';
+import ServicesLayout from '../layouts/ServicesLayout.astro';
+import Hero from '../components/Hero.astro';
+import HighlightsBar from '../components/HighlightsBar.astro';
+import AboutSection from '../components/AboutSection.astro';
+import ServicesStrip from '../components/ServicesStrip.astro';
+import CatalogGrid from '../components/CatalogGrid.astro';
+import BookingBanner from '../components/BookingBanner.astro';
+import GalleryPreview from '../components/GalleryPreview.astro';
+import BlogPreview from '../components/BlogPreview.astro';
+import Testimonials from '../components/Testimonials.astro';
+import { loadMeadowBundle } from '../lib/ikeda';
+
+const bundle = await loadMeadowBundle({ isHome: true });
+const {
+  context,
+  siteStatus,
+  siteName,
+  design,
+  globalSeo,
+  content,
+  galleries,
+  galleryStatus,
+  articles,
+  blogStatus,
+  serviceItems,
+  productItems,
+  booking,
+  navItems,
+} = bundle;
+
+const hasGalleries = galleryStatus === 'ENABLED' && galleries.length > 0;
+const hasBlog = blogStatus === 'ENABLED' && articles.length > 0;
+
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  fallbackOgImage: content.hero.heroImage,
+  allowHttpUrls: context.allowHttpUrls,
+});
+---
+
+<ServicesLayout
+  seo={seo}
+  siteName={siteName}
+  siteStatus={siteStatus}
+  design={design}
+  hero={content.hero}
+  contact={content.contact}
+  navItems={navItems}
+  serviceItems={serviceItems}
+  bookingEnabled={booking.enabled}
+>
+  <Hero hero={content.hero} bookingEnabled={booking.enabled} />
+
+  <HighlightsBar items={content.highlights} />
+
+  {content.about && <AboutSection about={content.about} bookingEnabled={booking.enabled} />}
+
+  <ServicesStrip
+    intro={content.servicesIntro}
+    services={serviceItems}
+    bookingEnabled={booking.enabled}
+  />
+
+  <CatalogGrid
+    intro={content.catalogIntro}
+    products={productItems}
+    whatsappNumber={content.contact?.whatsappNumber ?? ''}
+  />
+
+  {content.bookingBanner && (
+    <BookingBanner banner={content.bookingBanner} bookingEnabled={booking.enabled} />
+  )}
+
+  {hasGalleries && <GalleryPreview galleries={galleries} />}
+
+  {hasBlog && <BlogPreview articles={articles} />}
+
+  {content.testimonials && <Testimonials testimonials={content.testimonials} />}
+</ServicesLayout>

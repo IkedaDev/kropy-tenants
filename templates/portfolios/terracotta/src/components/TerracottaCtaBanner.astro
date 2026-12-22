@@ -1,0 +1,65 @@
+---
+import { withBase } from '../lib/base';
+import type { TerracottaCtaBanner } from '../lib/content';
+
+interface Props {
+  banner: TerracottaCtaBanner;
+}
+
+const { banner } = Astro.props;
+const ctaHref = banner.ctaHref ? withBase(banner.ctaHref) : null;
+const isRemote = Boolean(banner.illustrationUrl && /^https?:\/\//i.test(banner.illustrationUrl));
+---
+
+<section id="contacto" class="tc-cta-banner" aria-labelledby="cta-banner-heading">
+  <div class="tc-container tc-cta-banner__grid">
+    <div>
+      {banner.eyebrow && <p class="tc-cta-banner__eyebrow">{banner.eyebrow}</p>}
+      <h2 id="cta-banner-heading" class="tc-cta-banner__title">
+        {banner.title}
+      </h2>
+    </div>
+
+    <div>
+      {banner.description && <p class="tc-cta-banner__desc">{banner.description}</p>}
+      {
+        banner.ctaLabel && ctaHref && (
+          <a class="tc-btn tc-btn--cream" href={ctaHref}>
+            <span>{banner.ctaLabel}</span>
+            <span class="tc-btn__icon" aria-hidden="true">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </span>
+          </a>
+        )
+      }
+    </div>
+
+    {
+      banner.illustrationUrl && (
+        <div class="tc-cta-banner__visual">
+          <img
+            class="tc-cta-banner__img"
+            src={banner.illustrationUrl}
+            alt={banner.illustrationAlt}
+            width="460"
+            height="320"
+            loading="lazy"
+            decoding="async"
+            referrerpolicy={isRemote ? 'no-referrer' : undefined}
+          />
+        </div>
+      )
+    }
+  </div>
+</section>

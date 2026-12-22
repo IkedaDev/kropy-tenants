@@ -34,7 +34,14 @@ const visibleTags = tags.slice(0, 3);
   data-tags={tags.map((t) => t.toLowerCase()).join("|")}
 >
   <a href={linkHref} class="an-blog-card__image-link" aria-label={`Leer artículo: ${title}`}>
-    <img src={imageUrl} alt={title} loading="lazy" decoding="async" class="an-blog-card__image" />
+    <img
+      src={imageUrl}
+      alt={title}
+      loading="lazy"
+      decoding="async"
+      referrerpolicy={/^https?:\/\//i.test(imageUrl) ? "no-referrer" : undefined}
+      class="an-blog-card__image"
+    />
   </a>
 
   <div class="an-blog-card__content">
@@ -133,11 +140,11 @@ const visibleTags = tags.slice(0, 3);
     }
 
     &__category {
-      font-size: 1.16rem;
+      font-size: 1.18rem;
       font-weight: $font-weight-medium;
       text-transform: uppercase;
       letter-spacing: 1.6px;
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
     }
 
     &__sep {
@@ -189,12 +196,12 @@ const visibleTags = tags.slice(0, 3);
     }
 
     &__tag {
-      font-size: 1.16rem;
-      color: clr('brand', 'primary');
+      font-size: 1.18rem;
+      color: clr('brand', 'primary-dark');
       background: clr('brand', 'blob');
       padding: 0.3rem 0.95rem;
       border-radius: $radius-pill;
-      font-weight: $font-weight-regular;
+      font-weight: $font-weight-medium;
     }
 
     &__footer {

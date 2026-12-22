@@ -1,0 +1,268 @@
+---
+import { resolveSiteSeo, type GalleryDetail } from '@kropy/astro-kit';
+import TerracottaFooter from '../../components/TerracottaFooter.astro';
+import TerracottaHeader from '../../components/TerracottaHeader.astro';
+import TerracottaLightbox from '../../components/TerracottaLightbox.astro';
+import TerracottaLayout from '../../layouts/TerracottaLayout.astro';
+import { withBase } from '../../lib/base';
+import { loadTerracottaGalleryDetail, loadTerracottaPageData } from '../../lib/ikeda';
+
+export async function getStaticPaths() {
+  const data = await loadTerracottaPageData({ isHome: false });
+  if (data.siteStatus.suspended || data.galleryStatus !== 'ENABLED' || data.galleries.length === 0) {
+    return [];
+  }
+
+  const paths: Array<{
+    params: { slug: string | undefined };
+    props: { mode: 'index' | 'detail'; slug?: string };
+  }> = [
+    {
+      params: { slug: undefined },
+      props: { mode: 'index' },
+    },
+  ];
+
+  for (const gallery of data.galleries) {
+    paths.push({
+      params: { slug: gallery.slug },
+      props: { mode: 'detail', slug: gallery.slug },
+    });
+  }
+
+  return paths;
+}
+
+interface Props {
+  mode: 'index' | 'detail';
+  slug?: string;
+}
+
+const { mode, slug } = Astro.props;
+const { ctx, siteStatus, content, design, globalSeo, galleries, navItems } =
+  await loadTerracottaPageData({
+    isHome: false,
+  });
+
+const detail: GalleryDetail | null =
+  mode === 'detail' && slug ? await loadTerracottaGalleryDetail(ctx, siteStatus, slug) : null;
+
+const categories = Array.from(
+  new Set(galleries.map((g) => g.category).filter((c): c is string => Boolean(c))),
+);
+
+const seo =
+  mode === 'detail' && detail
+    ? resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: ctx.siteUrl,
+        route: {
+          title: detail.seo?.meta_title || detail.title,
+          description: detail.seo?.meta_description || detail.description || undefined,
+          canonicalUrl: detail.seo?.canonical_url,
+          canonicalPath: `/galeria/${encodeURIComponent(detail.slug)}/`,
+          ogImage: detail.seo?.og_image_url || detail.cover_image_url || undefined,
+          noindex: Boolean(detail.seo?.noindex),
+        },
+        allowHttpUrls: ctx.allowHttpUrls,
+      })
+    : resolveSiteSeo({
+        siteStatus,
+        globalSeo,
+        siteUrl: ctx.siteUrl,
+        route: {
+          title: 'Portafolio',
+          description:
+            'Selección completa de proyectos de identidad visual, packaging e ilustración.',
+          canonicalPath: '/galeria/',
+          noindex: galleries.length === 0,
+        },
+        fallbackOgImage: galleries[0]?.cover_image_url ?? null,
+        allowHttpUrls: ctx.allowHttpUrls,
+      });
+---
+
+<TerracottaLayout
+  seo={seo}
+  siteStatus={siteStatus}
+  theme={design.theme}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+  showThemeToggle={design.showThemeToggle}
+  showDecorativeAccents={design.showDecorativeAccents}
+>
+  <TerracottaHeader
+    slot="header"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    ctaLabel={content.hero.headerCtaLabel}
+    ctaHref={content.hero.headerCtaHref}
+    showThemeToggle={design.showThemeToggle}
+    currentPath={withBase('/galeria/')}
+  />
+
+  {
+    mode === 'index' ? (
+      <>
+        <section class="tc-subpage-hero">
+          <div class="tc-container">
+            <a class="tc-breadcrumb" href={withBase('/')}>
+              ← Volver al inicio
+            </a>
+            <p class="tc-eyebrow">Archivo de proyectos</p>
+            <h1 class="tc-section-title">Portafolio completo</h1>
+          </div>
+        </section>
+
+        <section class="tc-section">
+          <div class="tc-container">
+            {categories.length > 1 && (
+              <div class="tc-filter-bar" role="group" aria-label="Filtrar proyectos por categoría">
+                <button
+                  type="button"
+                  class="tc-filter-btn"
+                  data-tc-filter="all"
+                  aria-pressed="true"
+                >
+                  Todos ({galleries.length})
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    type="button"
+                    class="tc-filter-btn"
+                    data-tc-filter={cat}
+                    aria-pressed="false"
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div class="tc-gallery-archive" data-tc-gallery-list>
+              {galleries.map((gallery) => {
+                const href = withBase(`/galeria/${gallery.slug}/`);
+                const cover = gallery.cover_image_url;
+                const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+                return (
+                  <a
+                    class="tc-project-card"
+                    href={href}
+                    data-tc-category={gallery.category ?? ''}
+                  >
+                    <div class="tc-project-card__media">
+                      {cover ? (
+                        <img
+                          class="tc-project-card__img"
+                          src={cover}
+                          alt={gallery.title}
+                          width="600"
+                          height="600"
+                          loading="lazy"
+                          decoding="async"
+                          referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                        />
+                      ) : (
+                        <div class="tc-project-card__fallback" aria-hidden="true">
+                          {gallery.title.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <h2 class="tc-project-card__title">{gallery.title}</h2>
+                    {gallery.category && <p class="tc-project-card__cat">{gallery.category}</p>}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {categories.length > 1 && (
+          <script is:inline>
+            (function () {
+              var buttons = Array.from(document.querySelectorAll('[data-tc-filter]'));
+              var cards = Array.from(document.querySelectorAll('[data-tc-gallery-list] [data-tc-category]'));
+              if (!buttons.length || !cards.length) return;
+              buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  var selected = btn.getAttribute('data-tc-filter');
+                  buttons.forEach(function (b) {
+                    b.setAttribute('aria-pressed', String(b === btn));
+                  });
+                  cards.forEach(function (card) {
+                    var cat = card.getAttribute('data-tc-category') || '';
+                    card.style.display = selected === 'all' || cat === selected ? '' : 'none';
+                  });
+                });
+              });
+            })();
+          </script>
+        )}
+      </>
+    ) : detail ? (
+      <>
+        <section class="tc-subpage-hero">
+          <div class="tc-container">
+            <a class="tc-breadcrumb" href={withBase('/galeria/')}>
+              ← Volver al portafolio
+            </a>
+            {detail.category && <p class="tc-eyebrow">{detail.category}</p>}
+            <h1 class="tc-section-title">{detail.title}</h1>
+            {detail.description && (
+              <p class="tc-hero__summary" style="max-width: 62ch;">
+                {detail.description}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section class="tc-section">
+          <div class="tc-container">
+            <div class="tc-gallery-photos">
+              {detail.images.map((img, index) => {
+                const isRemote = /^https?:\/\//i.test(img.url);
+                return (
+                  <button
+                    type="button"
+                    class="tc-photo-trigger"
+                    data-tc-photo-index={index}
+                    aria-label={`Ampliar imagen ${index + 1}: ${img.title ?? img.alt}`}
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.alt}
+                      width="800"
+                      height="600"
+                      loading={index < 2 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                    {(img.title || img.caption) && (
+                      <div class="tc-photo-trigger__cap">
+                        {img.title && <strong style="display:block; color:var(--ink);">{img.title}</strong>}
+                        {img.caption && <span>{img.caption}</span>}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <TerracottaLightbox images={detail.images} />
+      </>
+    ) : null
+  }
+
+  <TerracottaFooter
+    slot="footer"
+    brandName={content.hero.brandName}
+    brandSubtitle={content.hero.brandSubtitle}
+    navItems={navItems}
+    contact={content.contact}
+    anchorId="contacto"
+  />
+</TerracottaLayout>

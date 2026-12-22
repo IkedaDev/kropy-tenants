@@ -11,12 +11,17 @@
   "scripts": {
     "dev:base": "pnpm --filter @kropy/site-base dev",
     "dev:portfolio-minimal": "pnpm --filter @kropy/tpl-portfolio-minimal dev",
+    "dev:portfolio-darkroom": "pnpm --filter @kropy/tpl-portfolio-darkroom dev",
+    "dev:portfolio-terracotta": "pnpm --filter @kropy/tpl-portfolio-terracotta dev",
+    "dev:services-meadow": "pnpm --filter @kropy/tpl-services-meadow dev",
     "check": "pnpm -r --if-present check",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
     "build:demos": "node scripts/build-demos.mjs",
+    "blueprint:export": "node scripts/export-blueprint.mjs",
+    "blueprint:check": "node scripts/export-blueprint.mjs --check",
     "audit:bundle": "node scripts/audit-dist.mjs",
-    "validate": "pnpm check && pnpm test && pnpm build && pnpm audit:bundle"
+    "validate": "pnpm blueprint:check && pnpm check && pnpm test && pnpm build && pnpm audit:bundle"
   },
   "devDependencies": {
     "typescript": "catalog:",

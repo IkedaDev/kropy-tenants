@@ -38,6 +38,7 @@ const {
         height={height}
         fetchpriority={fetchpriority}
         decoding="async"
+        referrerpolicy={/^https?:\/\//i.test(imageUrl) ? "no-referrer" : undefined}
         class="an-bio__img"
       />
     </div>
@@ -105,7 +106,7 @@ const {
 
     &__subtitle {
       display: block;
-      color: clr('brand', 'primary');
+      color: clr('brand', 'primary-dark');
       text-transform: uppercase;
       letter-spacing: 2px;
       font-size: 1.28rem; // 0.8rem * 1.6

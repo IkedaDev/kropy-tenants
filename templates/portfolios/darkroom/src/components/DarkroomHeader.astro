@@ -1,0 +1,195 @@
+---
+import { withBase } from '../lib/base';
+import type { DarkroomNavItem } from '../lib/ikeda';
+
+interface Props {
+  brandPrimary: string;
+  brandSecondary?: string | null;
+  navItems: DarkroomNavItem[];
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  showThemeToggle?: boolean;
+  overlay?: boolean;
+  currentPath?: string;
+}
+
+const {
+  brandPrimary,
+  brandSecondary = null,
+  navItems,
+  ctaLabel = null,
+  ctaHref = null,
+  showThemeToggle = true,
+  overlay = false,
+  currentPath = '',
+} = Astro.props;
+
+const homeHref = withBase('/');
+const resolvedCtaHref = ctaHref
+  ? !overlay && ctaHref.startsWith('#') && ctaHref !== '#contacto'
+    ? `${homeHref}${ctaHref}`
+    : withBase(ctaHref)
+  : null;
+---
+
+<header class={`dr-header ${overlay ? 'dr-header--overlay' : ''}`} data-dr-header={overlay ? 'overlay' : 'solid'}>
+  <div class="dr-container dr-header__inner">
+    <a class="dr-brand" href={homeHref} aria-label={`${brandPrimary} — Inicio`}>
+      <span class="dr-brand__primary">{brandPrimary}</span>
+      {brandSecondary && <span class="dr-brand__secondary">{brandSecondary}</span>}
+    </a>
+
+    {
+      navItems.length > 0 && (
+        <nav class="dr-nav" aria-label="Navegación principal">
+          {navItems.map((item) => {
+            const isActive =
+              item.href === currentPath ||
+              (item.href !== homeHref && currentPath.startsWith(item.href) && !item.href.includes('#'));
+            return (
+              <a
+                class="dr-nav__link"
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+      )
+    }
+
+    <div class="dr-header__actions">
+      {
+        showThemeToggle && (
+          <button
+            type="button"
+            class="dr-theme-toggle"
+            data-dr-theme-toggle
+            aria-label="Cambiar entre modo oscuro y claro"
+            title="Cambiar modo de color"
+          >
+            <svg
+              class="dr-icon-sun"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg
+              class="dr-icon-moon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        )
+      }
+
+      {
+        ctaLabel && resolvedCtaHref && (
+          <a class="dr-btn dr-btn--primary dr-header__cta" href={resolvedCtaHref}>
+            <span>{ctaLabel}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )
+      }
+
+      {
+        navItems.length > 0 && (
+          <details class="dr-mobile-menu">
+            <summary class="dr-mobile-menu__summary" aria-label="Abrir menú">
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </summary>
+            <div class="dr-mobile-menu__panel">
+              {navItems.map((item) => (
+                <a class="dr-mobile-menu__link" href={item.href}>
+                  {item.label}
+                </a>
+              ))}
+              {ctaLabel && resolvedCtaHref && (
+                <a class="dr-btn dr-btn--primary" href={resolvedCtaHref}>
+                  {ctaLabel} →
+                </a>
+              )}
+            </div>
+          </details>
+        )
+      }
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (function () {
+    function syncHeaderScroll() {
+      var header = document.querySelector('[data-dr-header="overlay"]');
+      if (header) {
+        header.setAttribute('data-scrolled', window.scrollY > 40 ? 'true' : 'false');
+      }
+    }
+    syncHeaderScroll();
+    if (!window.__drScrollBound) {
+      window.__drScrollBound = true;
+      window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+      document.addEventListener('astro:page-load', syncHeaderScroll);
+    }
+  })();
+</script>
+
+{
+  showThemeToggle && (
+    <script is:inline>
+      (function () {
+        function bindThemeToggle() {
+          var btn = document.querySelector('[data-dr-theme-toggle]');
+          if (!btn || btn.dataset.drBound) return;
+          btn.dataset.drBound = 'true';
+          btn.addEventListener('click', function () {
+            var root = document.documentElement;
+            var next = root.getAttribute('data-color-mode') === 'dark' ? 'light' : 'dark';
+            root.setAttribute('data-color-mode', next);
+            try {
+              localStorage.setItem('kropy-darkroom-color-mode', next);
+            } catch (_err) {}
+          });
+        }
+        bindThemeToggle();
+        if (!window.__drThemePageLoadBound) {
+          window.__drThemePageLoadBound = true;
+          document.addEventListener('astro:page-load', bindThemeToggle);
+        }
+      })();
+    </script>
+  )
+}

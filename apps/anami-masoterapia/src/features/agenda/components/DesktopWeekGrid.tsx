@@ -1,11 +1,22 @@
 import React from "react";
-import type { DaySchedule, VisualSegment, WeekScheduleModel } from "../types";
-import { buildSlotWhatsappUrl } from "../utils/whatsapp";
-import { pad2 } from "../utils/timezone";
+import type { PublicActiveOffer } from "@ikedadev/sdk";
+import type {
+  AgendaServiceItem,
+  DaySchedule,
+  SelectedSlotInfo,
+  VisualSegment,
+  WeekScheduleModel,
+} from "../types";
+import { buildZonedSlotTimestamp, pad2 } from "../utils/timezone";
+import { evaluateServiceOffersAt } from "../utils/offers";
 
 interface DesktopWeekGridProps {
   model: WeekScheduleModel;
-  whatsappPhone?: string;
+  selectedService: AgendaServiceItem | null;
+  offers: readonly PublicActiveOffer[];
+  now: Date;
+  selectedSlotId: string | null;
+  onSelectSlot: (slot: SelectedSlotInfo) => void;
 }
 
 const HOUR_HEIGHT_REM = 6.8;
@@ -27,7 +38,11 @@ function getSegmentLabel(segment: VisualSegment): string {
 
 export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
   model,
-  whatsappPhone,
+  selectedService,
+  offers,
+  now,
+  selectedSlotId,
+  onSelectSlot,
 }) => {
   const totalMinutes = Math.max(60, model.rangeEndMin - model.rangeStartMin);
   const totalHours = totalMinutes / 60;
@@ -36,9 +51,9 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
   const showNowLine =
     model.nowMinutes >= model.rangeStartMin &&
     model.nowMinutes <= model.rangeEndMin;
-  const nowPercent = ((model.nowMinutes - model.rangeStartMin) / totalMinutes) * 100;
+  const nowPercent =
+    ((model.nowMinutes - model.rangeStartMin) / totalMinutes) * 100;
 
-  // Marcas horarias excluyendo la última para las líneas horizontales internas
   const rowHours = model.hourMarks.slice(0, -1);
 
   const renderDayColumn = (day: DaySchedule) => {
@@ -63,7 +78,6 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
         className={`an-agenda__day-track ${day.isToday ? "is-today" : ""}`}
         style={{ height: `${trackHeightRem}rem` }}
       >
-        {/* Líneas guía horarias de fondo */}
         <div className="an-agenda__hour-lines" aria-hidden="true">
           {rowHours.map((hour) => (
             <div
@@ -74,7 +88,6 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
           ))}
         </div>
 
-        {/* Segmentos clasificados */}
         {day.segments.map((segment) => {
           const topPercent =
             ((segment.startMin - model.rangeStartMin) / totalMinutes) * 100;
@@ -83,26 +96,59 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
           const duration = segment.endMin - segment.startMin;
 
           if (segment.kind === "available") {
-            const href = buildSlotWhatsappUrl(
-              whatsappPhone,
-              day.fullDateLabel,
-              segment.startLabel
+            const slotId = `${day.dateKey}-slot-${segment.startMin}`;
+            const isSelected = selectedSlotId === slotId;
+            const stamped = buildZonedSlotTimestamp(
+              day.dateKey,
+              segment.startMin,
+              model.timezone
             );
+            const offerEval = selectedService
+              ? evaluateServiceOffersAt(selectedService, offers, {
+                  now,
+                  scheduleAt: stamped.date,
+                })
+              : null;
+            const isHappyHour = Boolean(offerEval?.isHappyHour);
 
             return (
-              <a
+              <button
                 key={segment.id}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="an-agenda__segment an-agenda__segment--available"
+                type="button"
+                className={`an-agenda__segment an-agenda__segment--available ${
+                  isHappyHour ? "is-happy-hour" : ""
+                } ${isSelected ? "is-selected" : ""}`}
                 style={{
                   top: `${topPercent}%`,
                   height: `${heightPercent}%`,
                 }}
-                aria-label={`Consultar disponibilidad el ${day.fullDateLabel} a las ${segment.startLabel} hrs por WhatsApp`}
-                title={`Disponible ${segment.startLabel} – ${segment.endLabel} · Clic para consultar por WhatsApp`}
-              />
+                aria-pressed={isSelected}
+                aria-label={`Seleccionar ${day.fullDateLabel} a las ${segment.startLabel} hrs${
+                  isHappyHour && offerEval?.discountLabel
+                    ? ` (Happy Hour ${offerEval.discountLabel})`
+                    : ""
+                }`}
+                onClick={() =>
+                  onSelectSlot({
+                    id: slotId,
+                    dateKey: day.dateKey,
+                    fullDateLabel: day.fullDateLabel,
+                    startMin: segment.startMin,
+                    endMin: segment.endMin,
+                    startLabel: segment.startLabel,
+                    endLabel: segment.endLabel,
+                    scheduleAtIso: stamped.iso,
+                    scheduleAtDate: stamped.date,
+                  })
+                }
+              >
+                <span className="an-agenda__slot-time">{segment.startLabel}</span>
+                {isHappyHour && offerEval?.discountLabel && (
+                  <span className="an-agenda__slot-tag">
+                    {offerEval.discountLabel}
+                  </span>
+                )}
+              </button>
             );
           }
 
@@ -139,7 +185,6 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
           );
         })}
 
-        {/* Indicador de hora actual en la columna de hoy */}
         {day.isToday && showNowLine && (
           <div
             className="an-agenda__now-line"
@@ -154,7 +199,10 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
   };
 
   return (
-    <div className="an-agenda__desktop" aria-label="Calendario semanal de disponibilidad">
+    <div
+      className="an-agenda__desktop"
+      aria-label="Calendario semanal de disponibilidad"
+    >
       <div className="an-agenda__grid-header">
         <div className="an-agenda__time-corner">Hora</div>
         {model.days.map((day) => (
@@ -176,7 +224,6 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
       </div>
 
       <div className="an-agenda__grid-body">
-        {/* Columna izquierda de horas */}
         <div
           className="an-agenda__time-axis"
           style={{ height: `${trackHeightRem}rem` }}
@@ -196,7 +243,6 @@ export const DesktopWeekGrid: React.FC<DesktopWeekGridProps> = ({
           })}
         </div>
 
-        {/* 7 columnas de días */}
         {model.days.map(renderDayColumn)}
       </div>
     </div>

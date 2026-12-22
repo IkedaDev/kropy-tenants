@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#D5621E"/>
+  <circle cx="120" cy="130" r="120" fill="#E8843F" opacity="0.5"/>
+  <rect x="0" y="456" width="600" height="144" fill="#B54B12"/>
+  <!-- Tilted modern smartphone displaying warm social campaign -->
+  <g transform="translate(178 72) rotate(-5 122 228)">
+    <rect x="0" y="0" width="244" height="456" rx="34" fill="#22160F" stroke="#3F2B20" stroke-width="6"/>
+    <rect x="14" y="16" width="216" height="424" rx="24" fill="#FAF3E8"/>
+    <!-- Notch -->
+    <rect x="86" y="26" width="72" height="14" rx="7" fill="#22160F"/>
+    <!-- Story hero card -->
+    <rect x="28" y="58" width="188" height="196" rx="16" fill="#E47429"/>
+    <circle cx="122" cy="126" r="42" fill="#F8D89E"/>
+    <path d="M28 214 Q86 168 134 198 T216 186 L216 254 L28 254 Z" fill="#2B1B12"/>
+    <text x="122" y="134" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#22160F">RUTA SUR</text>
+    <!-- Feed cards -->
+    <rect x="28" y="272" width="88" height="96" rx="12" fill="#F4E7D5" stroke="#E4CEB5" stroke-width="2"/>
+    <circle cx="72" cy="308" r="18" fill="#C45314"/>
+    <rect x="128" y="272" width="88" height="96" rx="12" fill="#22160F"/>
+    <circle cx="172" cy="308" r="18" fill="#E47429"/>
+    <!-- CTA pill inside phone -->
+    <rect x="46" y="384" width="152" height="36" rx="18" fill="#C45314"/>
+    <text x="122" y="407" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFDF9">Explorar guía →</text>
+  </g>
+</svg>

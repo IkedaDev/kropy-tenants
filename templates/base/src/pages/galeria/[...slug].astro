@@ -1,5 +1,5 @@
 ---
-import { buildSeoMeta, type GalleryDetail } from '@kropy/astro-kit';
+import { resolveSiteSeo, type GalleryDetail } from '@kropy/astro-kit';
 import { BaseLayout, GalleryGrid, NotFoundView } from '@kropy/ui-blocks';
 import SiteFooter from '../../components/SiteFooter.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
@@ -28,28 +28,36 @@ const [bundle, gallery] = await Promise.all([
   isIndexRoute ? Promise.resolve(null) : loadGalleryBySlug(slugParam),
 ]);
 
-const { context, siteStatus, siteName, galleries, navItems } = bundle;
+const { context, siteStatus, siteName, design, globalSeo, galleries, navItems } = bundle;
 const resolvedGallery: GalleryDetail | null = siteStatus.suspended ? null : gallery;
 
 const seo = isIndexRoute
-  ? buildSeoMeta({
-      title: 'Galería',
-      siteName,
-      description: `Galería de imágenes de ${siteName}.`,
-      canonicalUrl: context.siteUrl ? `${context.siteUrl.replace(/\/$/, '')}/galeria/` : undefined,
-      noindex: siteStatus.suspended || galleries.length === 0,
+  ? resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: 'Galería',
+        description: `Galería de imágenes de ${globalSeo.siteName || siteName}.`,
+        canonicalPath: '/galeria/',
+        noindex: galleries.length === 0,
+      },
       allowHttpUrls: context.allowHttpUrls,
     })
-  : buildSeoMeta({
-      title: resolvedGallery?.title || 'Galería no encontrada',
-      siteName,
-      description: resolvedGallery?.description || `Galería de ${siteName}.`,
-      canonicalUrl:
-        context.siteUrl && resolvedGallery
-          ? `${context.siteUrl.replace(/\/$/, '')}/galeria/${encodeURIComponent(resolvedGallery.slug)}/`
+  : resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: resolvedGallery?.seo?.meta_title || resolvedGallery?.title || 'Galería no encontrada',
+        description: resolvedGallery?.seo?.meta_description || resolvedGallery?.description || undefined,
+        canonicalUrl: resolvedGallery?.seo?.canonical_url,
+        canonicalPath: resolvedGallery
+          ? `/galeria/${encodeURIComponent(resolvedGallery.slug)}/`
           : undefined,
-      ogImage: resolvedGallery?.cover_image_url || undefined,
-      noindex: siteStatus.suspended || !resolvedGallery,
+        ogImage: resolvedGallery?.seo?.og_image_url || resolvedGallery?.cover_image_url || undefined,
+        noindex: !resolvedGallery || Boolean(resolvedGallery.seo?.noindex),
+      },
       allowHttpUrls: context.allowHttpUrls,
     });
 ---
@@ -57,9 +65,10 @@ const seo = isIndexRoute
 <BaseLayout
   siteStatus={siteStatus}
   seo={seo}
-  theme={context.theme}
+  theme={design.theme}
   siteName={siteName}
-  faviconHref={withBase('/favicon.svg')}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
 >
   <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
 

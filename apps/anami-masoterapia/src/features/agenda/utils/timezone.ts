@@ -224,3 +224,70 @@ export function extractZonedTimeFromIso(
     minutes: parts.totalMinutes,
   };
 }
+
+function getTimezoneOffsetMsAt(utcMs: number, timezone: string): number {
+  const safeTz = resolveTimezone(timezone);
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: safeTz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+
+  const parts = formatter.formatToParts(new Date(utcMs));
+  const get = (type: Intl.DateTimeFormatPartTypes): number => {
+    const raw = parts.find((p) => p.type === type)?.value ?? "0";
+    return Number(raw);
+  };
+
+  const year = get("year");
+  const month = get("month");
+  const day = get("day");
+  const rawHour = get("hour");
+  const hour = rawHour === 24 ? 0 : rawHour;
+  const minute = get("minute");
+  const second = get("second");
+
+  const zonedAsUtcMs = Date.UTC(year, month - 1, day, hour, minute, second);
+  return zonedAsUtcMs - utcMs;
+}
+
+/**
+ * Construye el instante UTC exacto (`Date`) y el timestamp ISO-8601 con offset real
+ * (respetando DST de invierno/verano vía `Intl.DateTimeFormat`, sin hardcodear `-03:00`/`-04:00`)
+ * para una fecha local `YYYY-MM-DD` y minuto del día en `timezone`.
+ */
+export function buildZonedSlotTimestamp(
+  dateKey: string,
+  totalMinutes: number,
+  timezone: string = DEFAULT_TIMEZONE
+): { date: Date; iso: string; offsetLabel: string } {
+  const safeTz = resolveTimezone(timezone);
+  const { year, month, day } = parseDateKey(dateKey);
+  const clampedMin = Math.max(0, Math.min(23 * 60 + 59, Math.round(totalMinutes)));
+  const hour = Math.floor(clampedMin / 60);
+  const minute = clampedMin % 60;
+
+  const guessUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0);
+  const firstOffsetMs = getTimezoneOffsetMsAt(guessUtcMs, safeTz);
+  const refinedUtcMs = guessUtcMs - firstOffsetMs;
+  const finalOffsetMs = getTimezoneOffsetMsAt(refinedUtcMs, safeTz);
+  const exactUtcMs = guessUtcMs - finalOffsetMs;
+
+  const offsetTotalMin = Math.round(finalOffsetMs / 60_000);
+  const sign = offsetTotalMin >= 0 ? "+" : "-";
+  const absMin = Math.abs(offsetTotalMin);
+  const offsetHours = Math.floor(absMin / 60);
+  const offsetMins = absMin % 60;
+  const offsetLabel = `${sign}${pad2(offsetHours)}:${pad2(offsetMins)}`;
+
+  return {
+    date: new Date(exactUtcMs),
+    iso: `${dateKey}T${pad2(hour)}:${pad2(minute)}:00${offsetLabel}`,
+    offsetLabel,
+  };
+}

@@ -1,0 +1,53 @@
+---
+import type { MeadowServiceItem, MeadowServicesIntro } from '../lib/content';
+import { withBase } from '../lib/base';
+import MeadowIcon from './MeadowIcon.astro';
+
+export interface Props {
+  intro: MeadowServicesIntro;
+  services: MeadowServiceItem[];
+  bookingEnabled: boolean;
+}
+
+const { intro, services, bookingEnabled } = Astro.props;
+---
+
+{services.length > 0 && (
+  <section id="servicios" class="mw-section mw-section--tinted">
+    <div class="mw-container">
+      <div class="mw-section-head mw-section-head--center">
+        {intro.eyebrow && <span class="mw-eyebrow">{intro.eyebrow}</span>}
+        <h2 class="mw-section-title">{intro.title}</h2>
+        {intro.subtitle && <p class="mw-section-subtitle">{intro.subtitle}</p>}
+      </div>
+
+      <div class="mw-services__grid">
+        {services.map((service) => {
+          const href = bookingEnabled
+            ? `${withBase('/agendar/')}?service=${encodeURIComponent(service.id)}`
+            : '#contacto';
+          return (
+            <a class={`mw-service-item mw-tone-${service.tone}`} href={href}>
+              <span class="mw-service-item__ring" aria-hidden="true">
+                <span class="mw-service-item__circle">
+                  <MeadowIcon name={service.iconKey} size={24} />
+                </span>
+              </span>
+              <h3 class="mw-service-item__title">{service.title}</h3>
+              {service.description && (
+                <p class="mw-service-item__desc">{service.description}</p>
+              )}
+              {(service.durationLabel || service.priceLabel) && (
+                <span class="mw-service-item__meta">
+                  {service.durationLabel && <span>{service.durationLabel}</span>}
+                  {service.durationLabel && service.priceLabel && <span aria-hidden="true">·</span>}
+                  {service.priceLabel && <span>{service.priceLabel}</span>}
+                </span>
+              )}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}
