@@ -1,5 +1,6 @@
 ---
 // src/layouts/HomeLayout.astro
+import { ClientRouter } from 'astro:transitions';
 import SeoHead, { type ArticleSeoMeta } from '../components/SeoHead.astro';
 import GoogleAnalitycs from '../components/GoogleAnalitycs.astro';
 import Navbar from '../components/home/Navbar.astro';
@@ -87,6 +88,7 @@ const navLinks = [
 		<>
 			<head>
 				<GoogleAnalitycs />
+				<ClientRouter />
 				<SeoHead
 					title={title}
 					description={description}

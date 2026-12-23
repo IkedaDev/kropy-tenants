@@ -155,6 +155,7 @@ function formatShortDate(date: Date): string {
             fetchpriority="high"
             referrerpolicy={/^https?:\/\//i.test(post.image) ? 'no-referrer' : undefined}
             class="an-post-premium__hero-img"
+            transition:name={`blog-cover-${post.slug}`}
           />
         </div>
       )}
@@ -217,6 +218,7 @@ function formatShortDate(date: Date): string {
               author={related.author}
               tags={related.tags}
               readingTimeMinutes={related.readingTimeMinutes}
+              transitionName={`blog-cover-${related.slug}`}
             />
           ))}
         </div>
