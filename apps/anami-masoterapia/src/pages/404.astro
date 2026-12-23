@@ -4,7 +4,7 @@ import Layout from "../layouts/HomeLayout.astro";
 ---
 
 <Layout
-  title="Página no encontrada | Anami Masoterapia"
+  title="Página no encontrada"
   description="La página que buscas no existe o fue movida."
   noindex={true}
 >
@@ -32,7 +32,7 @@ import Layout from "../layouts/HomeLayout.astro";
     align-items: center;
     justify-content: center;
     padding: 6.4rem 2.4rem;
-    background-color: clr("bg", "body");
+    background-color: var(--anami-bg-body, #{clr("bg", "body")});
 
     &__card {
       width: 100%;
@@ -56,7 +56,7 @@ import Layout from "../layouts/HomeLayout.astro";
       font-weight: $font-weight-medium;
       letter-spacing: 2px;
       text-transform: uppercase;
-      color: clr("brand", "primary");
+      color: var(--anami-brand-primary, #{clr("brand", "primary")});
     }
 
     &__title {

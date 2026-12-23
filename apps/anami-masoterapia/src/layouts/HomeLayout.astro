@@ -111,7 +111,9 @@ const navLinks = [
 				</main>
 
 				<Footer text={`© ${currentYear} ${resolvedSiteName}. Temuco y Padre las Casas, Chile.`} />
-				{shouldShowFloatingWhatsapp && <WhatsappButton phone={whatsappPhone} />}
+				{shouldShowFloatingWhatsapp && (
+					<WhatsappButton phone={whatsappPhone} siteName={resolvedSiteName} />
+				)}
 			</body>
 		</>
 	)}

@@ -83,7 +83,7 @@ const instaUser = instagram.replace("@", "");
 
   .an-contact-premium {
     padding: 12.8rem 3.2rem;
-    background-color: clr('bg', 'body');
+    background-color: var(--anami-bg-body, #{clr('bg', 'body')});
 
     &__container {
       max-width: 1200px;
@@ -103,7 +103,7 @@ const instaUser = instagram.replace("@", "");
       font-size: 1.24rem;
       text-transform: uppercase;
       letter-spacing: 0.2em;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
       font-weight: $font-weight-medium;
       margin-bottom: 1.2rem;
     }
@@ -157,10 +157,10 @@ const instaUser = instagram.replace("@", "");
     &:not(&--static):hover {
       transform: translateY(-8px);
       box-shadow: $shadow-hover;
-      border-color: clr('brand', 'primary');
+      border-color: var(--anami-brand-primary, #{clr('brand', 'primary')});
 
       .an-contact-card__icon {
-        background-color: clr('brand', 'primary-dark');
+        background-color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
         color: white;
         transform: scale(1.06);
       }
@@ -174,7 +174,7 @@ const instaUser = instagram.replace("@", "");
       display: flex;
       align-items: center;
       justify-content: center;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
       transition: all 0.3s ease;
       flex-shrink: 0;
 

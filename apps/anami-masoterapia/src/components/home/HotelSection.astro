@@ -177,7 +177,7 @@ const icons = {
     &__icon-box {
       width: 5.6rem;
       height: 5.6rem;
-      color: clr('brand', 'primary');
+      color: var(--anami-brand-primary, #{clr('brand', 'primary')});
       transition: $transition-base;
 
       &:hover { transform: translateY(-5px); }
