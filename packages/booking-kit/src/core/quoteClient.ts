@@ -14,17 +14,17 @@ export interface PublicQuoteRequestPayload {
 
 export interface PublicQuoteAppliedOffer {
   offer_id: string;
-  offer_type: "PROMOTION" | "COUPON";
+  offer_type: 'PROMOTION' | 'COUPON';
   name: string;
   code: string | null;
-  discount_type: "PERCENTAGE_BPS" | "FIXED_AMOUNT";
+  discount_type: 'PERCENTAGE_BPS' | 'FIXED_AMOUNT';
   discount_value: number;
   discount_amount: number;
 }
 
 export interface PublicQuoteResult {
   ok: boolean;
-  mode: "live" | "fallback";
+  mode: 'live' | 'fallback';
   coupon_applied: boolean;
   coupon_code: string | null;
   message?: string;
@@ -42,23 +42,33 @@ export interface PublicQuoteResult {
   } | null;
 }
 
-const FALLBACK_ERROR_MESSAGE =
-  "No fue posible validar el código en línea. Puedes incluirlo igual en tu mensaje de WhatsApp.";
+export interface RequestOfferQuoteOptions {
+  endpointUrl: string;
+  signal?: AbortSignal;
+  fallbackMessage?: string;
+  fetchImpl?: typeof globalThis.fetch;
+}
+
+const DEFAULT_FALLBACK_MESSAGE =
+  'No fue posible validar el código en línea en este momento.';
 
 /**
- * Invoca `POST /api/offers/quote` exclusivamente cuando el usuario pulsa "Aplicar".
- * Nunca se llama al cargar la página ni al navegar fechas/horarios.
+ * Invoca `POST <endpointUrl>` (ej. `/api/offers/quote`) exclusivamente cuando el usuario pulsa "Aplicar".
+ * Degrada limpiamente a `mode: "fallback"` ante `403 MODULE_DISABLED`, respuestas no JSON o fallos de red.
  */
 export async function requestOfferQuote(
   payload: PublicQuoteRequestPayload,
-  signal?: AbortSignal
+  options: RequestOfferQuoteOptions,
 ): Promise<PublicQuoteResult> {
+  const fallbackMessage = options.fallbackMessage ?? DEFAULT_FALLBACK_MESSAGE;
+  const fetchFn = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
+
   try {
-    const response = await fetch("/api/offers/quote", {
-      method: "POST",
+    const response = await fetchFn(options.endpointUrl, {
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
       },
       body: JSON.stringify({
         ...(payload.lines && payload.lines.length > 0
@@ -70,17 +80,29 @@ export async function requestOfferQuote(
         ...(payload.schedule_at ? { schedule_at: payload.schedule_at } : {}),
         coupon_code: payload.coupon_code.trim().toUpperCase(),
       }),
-      signal,
+      signal: options.signal,
     });
 
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.includes("application/json")) {
+    // Módulo de ofertas deshabilitado (403 MODULE_DISABLED) o endpoint no disponible (404/5xx)
+    if (response.status === 403 || response.status === 404 || response.status >= 500) {
       return {
         ok: true,
-        mode: "fallback",
+        mode: 'fallback',
         coupon_applied: false,
         coupon_code: null,
-        message: FALLBACK_ERROR_MESSAGE,
+        message: fallbackMessage,
+        quote: null,
+      };
+    }
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return {
+        ok: true,
+        mode: 'fallback',
+        coupon_applied: false,
+        coupon_code: null,
+        message: fallbackMessage,
         quote: null,
       };
     }
@@ -89,25 +111,25 @@ export async function requestOfferQuote(
     if (!response.ok) {
       return {
         ok: false,
-        mode: data.mode ?? "live",
+        mode: data.mode ?? 'live',
         coupon_applied: false,
         coupon_code: null,
-        message: data.message || FALLBACK_ERROR_MESSAGE,
+        message: data.message || fallbackMessage,
         quote: data.quote ?? null,
       };
     }
 
     return data;
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (error instanceof DOMException && error.name === 'AbortError') {
       throw error;
     }
     return {
       ok: true,
-      mode: "fallback",
+      mode: 'fallback',
       coupon_applied: false,
       coupon_code: null,
-      message: FALLBACK_ERROR_MESSAGE,
+      message: fallbackMessage,
       quote: null,
     };
   }

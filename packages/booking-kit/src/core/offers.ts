@@ -1,19 +1,27 @@
-import type { OfferSchedule, PublicActiveOffer } from "@ikedadev/sdk";
-import {
-  formatOfferDiscountLabel,
-  isOfferScheduleActiveAt,
-} from "@ikedadev/sdk/astro";
-import type { AgendaServiceItem } from "../types";
+import type { OfferSchedule, PublicActiveOffer } from '@ikedadev/sdk';
+import type { BookingServiceItem } from './types.js';
 
 const ISO_DAY_SHORT: Record<number, string> = {
-  1: "Lun",
-  2: "Mar",
-  3: "Mié",
-  4: "Jue",
-  5: "Vie",
-  6: "Sáb",
-  7: "Dom",
+  1: 'Lun',
+  2: 'Mar',
+  3: 'Mié',
+  4: 'Jue',
+  5: 'Vie',
+  6: 'Sáb',
+  7: 'Dom',
 };
+
+const WEEKDAY_EN_TO_ISO: Record<string, number> = {
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+  Sun: 7,
+};
+
+const ZERO_DECIMAL_CURRENCIES = new Set(['CLP', 'JPY', 'KRW', 'PYG', 'VND']);
 
 export interface EvaluatedServiceOffer {
   basePrice: number;
@@ -27,28 +35,126 @@ export interface EvaluatedServiceOffer {
 
 export type ServiceCardOfferBadge =
   | {
-      kind: "automatic";
+      kind: 'automatic';
       offerName: string;
       discountLabel: string;
       discountAmount: number;
       finalPrice: number;
     }
   | {
-      kind: "happy_hour";
+      kind: 'happy_hour';
       offerName: string;
       discountLabel: string;
       scheduleLabel: string;
     };
 
-export function formatClpAmount(amount: number, currency = "CLP"): string {
+/**
+ * Formatea un monto monetario respetando la moneda y el locale configurados.
+ * Para CLP mantiene el formato estándar `$25.000` (sin código duplicado).
+ */
+export function formatMoneyAmount(
+  amount: number,
+  currency = 'CLP',
+  locale = 'es-CL',
+): string {
   const safe = Math.max(0, Math.round(amount));
-  const formatted = `$${safe.toLocaleString("es-CL")}`;
-  return currency && currency !== "CLP" ? `${formatted} ${currency}` : formatted;
+  const normalizedCurrency = (currency || 'CLP').trim().toUpperCase();
+
+  if (normalizedCurrency === 'CLP') {
+    return `$${safe.toLocaleString(locale)}`;
+  }
+
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: normalizedCurrency,
+      maximumFractionDigits: ZERO_DECIMAL_CURRENCIES.has(normalizedCurrency) ? 0 : 2,
+    }).format(safe);
+  } catch {
+    return `$${safe.toLocaleString(locale)} ${normalizedCurrency}`;
+  }
+}
+
+function parseHhmmToMinutes(value: string, allow24: boolean): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (allow24 && hours === 24 && minutes === 0) return 24 * 60;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+/**
+ * Evalúa si un instante `at` cae dentro de alguna ventana del `OfferSchedule`
+ * (implementación pura 100% cliente, sin importar runtime del SDK).
+ */
+export function isOfferScheduleActiveAt(
+  schedule: OfferSchedule | null | undefined,
+  at: Date = new Date(),
+): boolean {
+  if (!schedule) return true;
+  if (!Array.isArray(schedule.windows) || schedule.windows.length === 0) {
+    return false;
+  }
+  if (Number.isNaN(at.getTime())) return false;
+
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: schedule.timezone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    parts = formatter.formatToParts(at);
+  } catch {
+    return false;
+  }
+
+  const weekdayToken = parts.find((p) => p.type === 'weekday')?.value ?? '';
+  const hourToken = parts.find((p) => p.type === 'hour')?.value ?? '';
+  const minuteToken = parts.find((p) => p.type === 'minute')?.value ?? '';
+  const isoDay = WEEKDAY_EN_TO_ISO[weekdayToken];
+  const rawHour = Number(hourToken);
+  const rawMinute = Number(minuteToken);
+
+  if (!isoDay || !Number.isFinite(rawHour) || !Number.isFinite(rawMinute)) {
+    return false;
+  }
+
+  const localMinutes = (rawHour % 24) * 60 + rawMinute;
+  for (const win of schedule.windows) {
+    if (!Array.isArray(win.days) || !win.days.includes(isoDay)) continue;
+    const startMin = parseHhmmToMinutes(win.start, false);
+    const endMin = parseHhmmToMinutes(win.end, true);
+    if (startMin === null || endMin === null || startMin >= endMin) continue;
+    if (localMinutes >= startMin && localMinutes < endMin) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function formatOfferDiscountLabel(
+  offer: Pick<PublicActiveOffer, 'discount_type' | 'discount_value' | 'currency'>,
+  locale = 'es-CL',
+): string {
+  if (offer.discount_type === 'PERCENTAGE_BPS') {
+    const pct = offer.discount_value / 100;
+    const formattedPct = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 2,
+    }).format(pct);
+    return `${formattedPct}%`;
+  }
+  return formatMoneyAmount(offer.discount_value, offer.currency || 'CLP', locale);
 }
 
 export function isOfferCurrentlyValid(
   offer: PublicActiveOffer,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): boolean {
   const nowMs = now.getTime();
   const startsMs = Date.parse(offer.starts_at);
@@ -62,19 +168,19 @@ export function isOfferCurrentlyValid(
 
 export function isOfferTargetingService(
   offer: PublicActiveOffer,
-  service: Pick<AgendaServiceItem, "id" | "categoryId">
+  service: Pick<BookingServiceItem, 'id' | 'categoryId'>,
 ): boolean {
   if (!Array.isArray(offer.targets) || offer.targets.length === 0) {
     return true;
   }
 
   return offer.targets.some((target) => {
-    if (target.scope_type === "ALL") return true;
-    if (target.scope_type === "ITEM" && target.target_id) {
+    if (target.scope_type === 'ALL') return true;
+    if (target.scope_type === 'ITEM' && target.target_id) {
       return target.target_id.toLowerCase() === service.id.toLowerCase();
     }
     if (
-      target.scope_type === "CATEGORY" &&
+      target.scope_type === 'CATEGORY' &&
       target.target_id &&
       service.categoryId
     ) {
@@ -88,31 +194,31 @@ export function hasOfferSchedule(offer: PublicActiveOffer): boolean {
   return Boolean(
     offer.conditions?.schedule &&
       Array.isArray(offer.conditions.schedule.windows) &&
-      offer.conditions.schedule.windows.length > 0
+      offer.conditions.schedule.windows.length > 0,
   );
 }
 
 export function computeOfferDiscountForAmount(
   basePrice: number,
-  offer: PublicActiveOffer
+  offer: PublicActiveOffer,
 ): number {
   if (basePrice <= 0) return 0;
   if (
-    typeof offer.min_subtotal_amount === "number" &&
+    typeof offer.min_subtotal_amount === 'number' &&
     basePrice < offer.min_subtotal_amount
   ) {
     return 0;
   }
 
   let discount = 0;
-  if (offer.discount_type === "PERCENTAGE_BPS") {
+  if (offer.discount_type === 'PERCENTAGE_BPS') {
     discount = Math.floor((basePrice * offer.discount_value) / 10_000);
-  } else if (offer.discount_type === "FIXED_AMOUNT") {
+  } else if (offer.discount_type === 'FIXED_AMOUNT') {
     discount = Math.round(offer.discount_value);
   }
 
   if (
-    typeof offer.max_discount_amount === "number" &&
+    typeof offer.max_discount_amount === 'number' &&
     offer.max_discount_amount >= 0
   ) {
     discount = Math.min(discount, offer.max_discount_amount);
@@ -123,31 +229,35 @@ export function computeOfferDiscountForAmount(
 
 function formatDaysList(days: number[]): string {
   const unique = Array.from(
-    new Set(days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))
+    new Set(days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 7)),
   ).sort((a, b) => a - b);
 
-  if (unique.length === 0) return "";
-  if (unique.length === 7) return "Todos los días";
+  if (unique.length === 0) return '';
+  if (unique.length === 7) return 'Todos los días';
 
-  // Detectar rango contiguo de >= 3 días (ej. Lun a Jue)
   const isContiguous =
     unique.length >= 3 &&
-    unique.every((d, idx) => idx === 0 || d === unique[idx - 1] + 1);
+    unique.every((d, idx) => idx === 0 || d === (unique[idx - 1] ?? -1) + 1);
   if (isContiguous) {
-    return `${ISO_DAY_SHORT[unique[0]]} a ${ISO_DAY_SHORT[unique[unique.length - 1]]}`;
+    const firstDay = unique[0];
+    const lastDay = unique[unique.length - 1];
+    if (firstDay !== undefined && lastDay !== undefined) {
+      return `${ISO_DAY_SHORT[firstDay] ?? ''} a ${ISO_DAY_SHORT[lastDay] ?? ''}`;
+    }
   }
 
-  return unique.map((d) => ISO_DAY_SHORT[d]).join(", ");
+  return unique.map((d) => ISO_DAY_SHORT[d]).join(', ');
 }
 
 export function formatOfferScheduleLabel(
-  schedule: OfferSchedule | null | undefined
+  schedule: OfferSchedule | null | undefined,
 ): string {
   if (!schedule || !Array.isArray(schedule.windows) || schedule.windows.length === 0) {
-    return "";
+    return '';
   }
 
   const first = schedule.windows[0];
+  if (!first) return '';
   const daysStr = formatDaysList(first.days ?? []);
   const timeStr = `${first.start}–${first.end}`;
   const base = daysStr ? `${daysStr} ${timeStr}` : timeStr;
@@ -155,22 +265,23 @@ export function formatOfferScheduleLabel(
 }
 
 /**
- * Resuelve la etiqueta de promoción para tarjetas de servicio en Home y selector de servicios:
- * - Promoción automática sin horario → devuelve `kind: "automatic"` (precio tachado + precio promocional).
- * - Promoción con Happy Hour (`conditions.schedule`) → devuelve `kind: "happy_hour"` (badge de horario, sin tachar precio).
+ * Resuelve la etiqueta de promoción para tarjetas de servicio y selector:
+ * - Promoción automática sin horario → `kind: "automatic"` (precio tachado + precio promocional).
+ * - Promoción con Happy Hour (`conditions.schedule`) → `kind: "happy_hour"` (badge de horario).
  */
 export function getServiceCardOfferBadge(
-  service: Pick<AgendaServiceItem, "id" | "basePrice" | "currency" | "categoryId">,
+  service: Pick<BookingServiceItem, 'id' | 'basePrice' | 'currency' | 'categoryId'>,
   offers: readonly PublicActiveOffer[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  locale = 'es-CL',
 ): ServiceCardOfferBadge | null {
   const eligible = offers.filter(
     (offer) =>
       isOfferCurrentlyValid(offer, now) &&
-      (offer.currency || "CLP").toUpperCase() ===
-        (service.currency || "CLP").toUpperCase() &&
+      (offer.currency || 'CLP').toUpperCase() ===
+        (service.currency || 'CLP').toUpperCase() &&
       isOfferTargetingService(offer, service) &&
-      computeOfferDiscountForAmount(service.basePrice, offer) > 0
+      computeOfferDiscountForAmount(service.basePrice, offer) > 0,
   );
 
   if (eligible.length === 0) return null;
@@ -186,9 +297,9 @@ export function getServiceCardOfferBadge(
 
     const discountAmount = computeOfferDiscountForAmount(service.basePrice, best);
     return {
-      kind: "automatic",
+      kind: 'automatic',
       offerName: best.name,
-      discountLabel: `${formatOfferDiscountLabel(best, "es-CL")} dcto`,
+      discountLabel: `${formatOfferDiscountLabel(best, locale)} dcto`,
       discountAmount,
       finalPrice: Math.max(0, service.basePrice - discountAmount),
     };
@@ -204,9 +315,9 @@ export function getServiceCardOfferBadge(
     });
 
     return {
-      kind: "happy_hour",
+      kind: 'happy_hour',
       offerName: best.name,
-      discountLabel: `${formatOfferDiscountLabel(best, "es-CL")} dcto`,
+      discountLabel: `${formatOfferDiscountLabel(best, locale)} dcto`,
       scheduleLabel: formatOfferScheduleLabel(best.conditions?.schedule),
     };
   }
@@ -218,20 +329,21 @@ export function getServiceCardOfferBadge(
  * Evalúa localmente (100% en navegador, 0 llamadas HTTP) las promociones públicas
  * aplicables a un servicio en una fecha/hora de cita específica (`scheduleAt`).
  * - Vigencia (`starts_at`/`ends_at`) se evalúa contra `now`.
- * - Ventana de Happy Hour (`conditions.schedule`) se evalúa contra `scheduleAt` (hora pedida).
+ * - Ventana de Happy Hour (`conditions.schedule`) se evalúa contra `scheduleAt`.
  */
 export function evaluateServiceOffersAt(
-  service: Pick<AgendaServiceItem, "id" | "basePrice" | "currency" | "categoryId">,
+  service: Pick<BookingServiceItem, 'id' | 'basePrice' | 'currency' | 'categoryId'>,
   offers: readonly PublicActiveOffer[],
-  options: { now?: Date; scheduleAt?: Date | null } = {}
+  options: { now?: Date; scheduleAt?: Date | null; locale?: string } = {},
 ): EvaluatedServiceOffer {
   const now = options.now ?? new Date();
   const scheduleAt = options.scheduleAt ?? null;
-  const currency = service.currency || "CLP";
+  const locale = options.locale ?? 'es-CL';
+  const currency = service.currency || 'CLP';
 
   const applicable = offers.filter((offer) => {
     if (!isOfferCurrentlyValid(offer, now)) return false;
-    if ((offer.currency || "CLP").toUpperCase() !== currency.toUpperCase()) {
+    if ((offer.currency || 'CLP').toUpperCase() !== currency.toUpperCase()) {
       return false;
     }
     if (!isOfferTargetingService(offer, service)) return false;
@@ -281,6 +393,6 @@ export function evaluateServiceOffersAt(
     currency,
     appliedOffer: best,
     isHappyHour: hasOfferSchedule(best),
-    discountLabel: `${formatOfferDiscountLabel(best, "es-CL")} dcto`,
+    discountLabel: `${formatOfferDiscountLabel(best, locale)} dcto`,
   };
 }

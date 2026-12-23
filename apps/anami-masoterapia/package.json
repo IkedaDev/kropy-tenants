@@ -9,7 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node --test src/features/agenda/utils/scheduleEngine.test.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.12",
@@ -17,6 +17,7 @@
     "@astrojs/sitemap": "^3.6.0",
     "@ikedadev/sdk": "catalog:",
     "@kropy/astro-kit": "workspace:*",
+    "@kropy/booking-kit": "workspace:*",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "astro": "^5.16.3",

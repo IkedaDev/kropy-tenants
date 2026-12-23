@@ -1,6 +1,6 @@
 ---
 import Layout from "../layouts/HomeLayout.astro";
-import AgendaCalendar from "../features/agenda/components/AgendaCalendar";
+import AnamiBookingIsland from "../features/agenda/AnamiBookingIsland";
 import {
   getActiveOffers,
   getActiveServices,
@@ -37,7 +37,7 @@ const whatsappPhone = sections.contact.phone;
         </p>
       </header>
 
-      <AgendaCalendar
+      <AnamiBookingIsland
         client:load
         siteName={globalSeo.siteName}
         whatsappPhone={whatsappPhone}

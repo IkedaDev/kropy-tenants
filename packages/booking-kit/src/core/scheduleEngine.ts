@@ -8,7 +8,7 @@ import type {
   VisualSegment,
   WeekScheduleModel,
   WorkingHoursMap,
-} from "../types.ts";
+} from './types.js';
 import {
   DEFAULT_TIMEZONE,
   extractZonedTimeFromIso,
@@ -18,7 +18,7 @@ import {
   getZonedDateParts,
   pad2,
   resolveTimezone,
-} from "./timezone.ts";
+} from './timezone.js';
 
 export const DEFAULT_SLOT_INTERVAL_MINUTES = 30;
 const FALLBACK_START_MIN = 9 * 60; // 09:00 (solo cuando toda la semana está cerrada)
@@ -26,13 +26,13 @@ const FALLBACK_END_MIN = 18 * 60; // 18:00
 const BUSY_MERGE_GAP_MINUTES = 1;
 
 const WEEKDAY_ALIASES: Record<number, string[]> = {
-  0: ["0", "sun", "sunday", "dom", "domingo"],
-  1: ["1", "mon", "monday", "lun", "lunes"],
-  2: ["2", "tue", "tuesday", "mar", "martes"],
-  3: ["3", "wed", "wednesday", "mie", "miercoles", "miércoles"],
-  4: ["4", "thu", "thursday", "jue", "jueves"],
-  5: ["5", "fri", "friday", "vie", "viernes"],
-  6: ["6", "sat", "saturday", "sab", "sabado", "sábado"],
+  0: ['0', 'sun', 'sunday', 'dom', 'domingo'],
+  1: ['1', 'mon', 'monday', 'lun', 'lunes'],
+  2: ['2', 'tue', 'tuesday', 'mar', 'martes'],
+  3: ['3', 'wed', 'wednesday', 'mie', 'miercoles', 'miércoles'],
+  4: ['4', 'thu', 'thursday', 'jue', 'jueves'],
+  5: ['5', 'fri', 'friday', 'vie', 'viernes'],
+  6: ['6', 'sat', 'saturday', 'sab', 'sabado', 'sábado'],
 };
 
 export function parseTimeToMinutes(value: string): number | null {
@@ -60,20 +60,22 @@ export function formatMinutesToHHMM(totalMinutes: number): string {
  */
 export function mergeRanges(
   ranges: readonly MinuteRange[],
-  maxGapMinutes = 0
+  maxGapMinutes = 0,
 ): MinuteRange[] {
   const valid = ranges
     .filter((r) => r.endMin > r.startMin)
     .map((r) => ({ startMin: r.startMin, endMin: r.endMin }))
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
-  if (valid.length === 0) return [];
+  const firstRange = valid[0];
+  if (!firstRange) return [];
 
-  const merged: MinuteRange[] = [valid[0]];
+  const merged: MinuteRange[] = [firstRange];
 
   for (let i = 1; i < valid.length; i += 1) {
     const current = valid[i];
     const last = merged[merged.length - 1];
+    if (!current || !last) continue;
     if (current.startMin - last.endMin <= maxGapMinutes) {
       if (current.endMin > last.endMin) {
         last.endMin = current.endMin;
@@ -91,7 +93,7 @@ export function mergeRanges(
  */
 export function subtractRanges(
   base: readonly MinuteRange[],
-  subtractors: readonly MinuteRange[]
+  subtractors: readonly MinuteRange[],
 ): MinuteRange[] {
   if (base.length === 0) return [];
   if (subtractors.length === 0) return base.map((r) => ({ ...r }));
@@ -123,7 +125,7 @@ export function subtractRanges(
 
 function getWorkingRangesForWeekday(
   workingHours: WorkingHoursMap | undefined,
-  weekday: number
+  weekday: number,
 ): MinuteRange[] {
   if (!workingHours) return [];
 
@@ -136,7 +138,7 @@ function getWorkingRangesForWeekday(
       break;
     }
     const lowerKey = Object.keys(workingHours).find(
-      (k) => k.toLowerCase() === alias
+      (k) => k.toLowerCase() === alias,
     );
     if (lowerKey && Array.isArray(workingHours[lowerKey])) {
       rawRanges = workingHours[lowerKey];
@@ -148,7 +150,7 @@ function getWorkingRangesForWeekday(
 
   const parsed: MinuteRange[] = [];
   for (const item of rawRanges) {
-    if (!item || typeof item.start !== "string" || typeof item.end !== "string")
+    if (!item || typeof item.start !== 'string' || typeof item.end !== 'string')
       continue;
     const startMin = parseTimeToMinutes(item.start);
     const endMin = parseTimeToMinutes(item.end);
@@ -162,7 +164,7 @@ function getWorkingRangesForWeekday(
 
 function groupBusyBlocksByDate(
   busyBlocks: readonly BusyBlockInput[] | undefined,
-  timezone: string
+  timezone: string,
 ): Map<string, MinuteRange[]> {
   const byDate = new Map<string, MinuteRange[]>();
   if (!busyBlocks || busyBlocks.length === 0) return byDate;
@@ -175,7 +177,7 @@ function groupBusyBlocksByDate(
   };
 
   for (const block of busyBlocks) {
-    if (!block || typeof block.start !== "string" || typeof block.end !== "string")
+    if (!block || typeof block.start !== 'string' || typeof block.end !== 'string')
       continue;
 
     const startHHMM = parseTimeToMinutes(block.start);
@@ -213,7 +215,7 @@ function groupBusyBlocksByDate(
  */
 export function computeVisibleHourRange(
   workingRangesPerDay: readonly MinuteRange[][],
-  busyRangesPerDay: readonly MinuteRange[][]
+  busyRangesPerDay: readonly MinuteRange[][],
 ): { rangeStartMin: number; rangeEndMin: number } {
   let minStart = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;
@@ -249,10 +251,10 @@ export function computeVisibleHourRange(
 
 function makeSegment(
   dateKey: string,
-  kind: VisualSegment["kind"],
+  kind: VisualSegment['kind'],
   startMin: number,
   endMin: number,
-  isPast: boolean
+  isPast: boolean,
 ): VisualSegment {
   const startLabel = formatMinutesToHHMM(startMin);
   const endLabel = formatMinutesToHHMM(endMin);
@@ -322,7 +324,7 @@ function buildDaySchedule(params: {
       hasAvailableSlots: false,
       availableCount: 0,
       segments: [
-        makeSegment(dateKey, "closed", rangeStartMin, rangeEndMin, isPastDay),
+        makeSegment(dateKey, 'closed', rangeStartMin, rangeEndMin, isPastDay),
       ],
       availableSlots: [],
     };
@@ -331,27 +333,22 @@ function buildDaySchedule(params: {
   const segments: VisualSegment[] = [];
   const availableSlots: AvailableSlot[] = [];
 
-  // 1. Bloques ocupados / reservados (siempre prevalecen visualmente como "Reservado")
   for (const busy of clippedBusy) {
     const busyIsPast = isPastDay || (isToday && busy.endMin <= nowMinutes);
     segments.push(
-      makeSegment(dateKey, "busy", busy.startMin, busy.endMin, busyIsPast)
+      makeSegment(dateKey, 'busy', busy.startMin, busy.endMin, busyIsPast),
     );
   }
 
-  // 2. Zonas fuera de horario laboral y pausas (colación) entre tramos laborales
   const nonWorking = subtractRanges(
     [{ startMin: rangeStartMin, endMin: rangeEndMin }],
-    clippedWorking
+    clippedWorking,
   );
   const nonWorkingVisible = subtractRanges(nonWorking, clippedBusy);
 
-  const firstWorkStart =
-    clippedWorking.length > 0 ? clippedWorking[0].startMin : rangeEndMin;
+  const firstWorkStart = clippedWorking[0]?.startMin ?? rangeEndMin;
   const lastWorkEnd =
-    clippedWorking.length > 0
-      ? clippedWorking[clippedWorking.length - 1].endMin
-      : rangeStartMin;
+    clippedWorking[clippedWorking.length - 1]?.endMin ?? rangeStartMin;
 
   for (const gap of nonWorkingVisible) {
     const isBreakBetweenSpans =
@@ -362,21 +359,20 @@ function buildDaySchedule(params: {
     segments.push(
       makeSegment(
         dateKey,
-        isBreakBetweenSpans ? "break" : "closed",
+        isBreakBetweenSpans ? 'break' : 'closed',
         gap.startMin,
         gap.endMin,
-        gapIsPast
-      )
+        gapIsPast,
+      ),
     );
   }
 
-  // 3. Zonas libres dentro de horario laboral (restando ocupados)
   const freeRanges = subtractRanges(clippedWorking, clippedBusy);
 
   for (const free of freeRanges) {
     if (isPastDay) {
       segments.push(
-        makeSegment(dateKey, "past", free.startMin, free.endMin, true)
+        makeSegment(dateKey, 'past', free.startMin, free.endMin, true),
       );
       continue;
     }
@@ -387,7 +383,7 @@ function buildDaySchedule(params: {
       const pastEnd = Math.min(free.endMin, nowMinutes);
       if (pastEnd > free.startMin) {
         segments.push(
-          makeSegment(dateKey, "past", free.startMin, pastEnd, true)
+          makeSegment(dateKey, 'past', free.startMin, pastEnd, true),
         );
       }
       openStart = pastEnd;
@@ -395,32 +391,30 @@ function buildDaySchedule(params: {
 
     if (openStart >= free.endMin) continue;
 
-    // Alinear el primer slot futuro al siguiente múltiplo de `slotIntervalMinutes` si `nowMinutes` cayó a mitad de un slot
     let slotCursor = openStart;
     if (isToday && openStart === nowMinutes && openStart > free.startMin) {
       const remainder = (openStart - free.startMin) % slotIntervalMinutes;
       if (remainder !== 0) {
         const aligned = Math.min(
           free.endMin,
-          openStart + (slotIntervalMinutes - remainder)
+          openStart + (slotIntervalMinutes - remainder),
         );
         if (aligned > openStart) {
           segments.push(
-            makeSegment(dateKey, "past", openStart, aligned, true)
+            makeSegment(dateKey, 'past', openStart, aligned, true),
           );
         }
         slotCursor = aligned;
       }
     }
 
-    // Dividir el tramo futuro disponible en slots clickeables de `slotIntervalMinutes`
     while (slotCursor + slotIntervalMinutes <= free.endMin) {
       const slotEnd = slotCursor + slotIntervalMinutes;
       const startLabel = formatMinutesToHHMM(slotCursor);
       const endLabel = formatMinutesToHHMM(slotEnd);
 
       segments.push(
-        makeSegment(dateKey, "available", slotCursor, slotEnd, false)
+        makeSegment(dateKey, 'available', slotCursor, slotEnd, false),
       );
       availableSlots.push({
         id: `${dateKey}-slot-${slotCursor}`,
@@ -434,10 +428,9 @@ function buildDaySchedule(params: {
       slotCursor = slotEnd;
     }
 
-    // Si queda un residuo menor al intervalo mínimo, se muestra como no reservable
     if (slotCursor < free.endMin) {
       segments.push(
-        makeSegment(dateKey, "closed", slotCursor, free.endMin, false)
+        makeSegment(dateKey, 'closed', slotCursor, free.endMin, false),
       );
     }
   }
@@ -473,7 +466,7 @@ export function buildWeekSchedule(params: {
   const { weekStartKey, schedule, now = new Date() } = params;
   const timezone = resolveTimezone(schedule.timezone || DEFAULT_TIMEZONE);
   const slotIntervalMinutes =
-    typeof schedule.slotIntervalMinutes === "number" &&
+    typeof schedule.slotIntervalMinutes === 'number' &&
     schedule.slotIntervalMinutes >= 15 &&
     schedule.slotIntervalMinutes <= 120
       ? Math.round(schedule.slotIntervalMinutes)
@@ -481,7 +474,7 @@ export function buildWeekSchedule(params: {
 
   const nowParts = getZonedDateParts(now, timezone);
   const weekDateKeys = getWeekDateKeys(weekStartKey);
-  const weekEndKey = weekDateKeys[weekDateKeys.length - 1];
+  const weekEndKey = weekDateKeys[weekDateKeys.length - 1] ?? weekStartKey;
 
   const busyByDate = groupBusyBlocksByDate(schedule.busyBlocks, timezone);
 
@@ -491,12 +484,12 @@ export function buildWeekSchedule(params: {
   });
 
   const busyRangesPerDay = weekDateKeys.map(
-    (dateKey) => busyByDate.get(dateKey) ?? []
+    (dateKey) => busyByDate.get(dateKey) ?? [],
   );
 
   const { rangeStartMin, rangeEndMin } = computeVisibleHourRange(
     workingRangesPerDay,
-    busyRangesPerDay
+    busyRangesPerDay,
   );
 
   const hourMarks: number[] = [];
@@ -507,14 +500,14 @@ export function buildWeekSchedule(params: {
   const days = weekDateKeys.map((dateKey, index) =>
     buildDaySchedule({
       dateKey,
-      workingRanges: workingRangesPerDay[index],
-      busyRanges: busyRangesPerDay[index],
+      workingRanges: workingRangesPerDay[index] ?? [],
+      busyRanges: busyRangesPerDay[index] ?? [],
       rangeStartMin,
       rangeEndMin,
       slotIntervalMinutes,
       nowDateKey: nowParts.dateKey,
       nowMinutes: nowParts.totalMinutes,
-    })
+    }),
   );
 
   const hasAnyAvailableSlot = days.some((d) => d.hasAvailableSlots);
