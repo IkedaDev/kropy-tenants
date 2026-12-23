@@ -1,7 +1,9 @@
 import {
   buildSafeCssVarsRule,
+  createDemoPublicOffers,
   createTenantClient,
   extractGlobalSeoSettings,
+  fetchActiveOffersModule,
   fetchBlogArticleBySlug,
   fetchBlogArticles,
   fetchCatalogItems,
@@ -17,6 +19,8 @@ import {
   type CatalogItemView,
   type GalleryDetail,
   type GallerySummary,
+  type ModuleAvailability,
+  type PublicActiveOffer,
   type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
@@ -108,6 +112,8 @@ export interface LoadedSiteBundle {
   globalSeo: ResolvedGlobalSeo;
   sections: SiteSectionsMap;
   catalog: CatalogItemView[];
+  offers: PublicActiveOffer[];
+  offersStatus: ModuleAvailability;
   articles: BlogArticleSummary[];
   galleries: GallerySummary[];
   navItems: SiteNavigationItem[];
@@ -233,6 +239,8 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
       globalSeo,
       sections: {},
       catalog: [],
+      offers: [],
+      offersStatus: 'SUSPENDED',
       articles: [],
       galleries: [],
       navItems: [],
@@ -241,6 +249,8 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
 
   let sections: SiteSectionsMap;
   let catalog: CatalogItemView[];
+  let offers: PublicActiveOffer[];
+  let offersStatus: ModuleAvailability;
   let articles: BlogArticleSummary[];
   let galleries: GallerySummary[];
   let remoteSettings: SiteSettings | null = null;
@@ -248,6 +258,12 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
   if (!context.client && siteStatus.isDemoMode) {
     sections = DEMO_SECTIONS;
     catalog = DEMO_CATALOG;
+    offers = createDemoPublicOffers({
+      items: DEMO_CATALOG,
+      timezone: 'America/Santiago',
+      happyHourTargetScope: 'ITEMS',
+    });
+    offersStatus = 'ENABLED';
     articles = DEMO_ARTICLE_SUMMARIES;
     galleries = DEMO_GALLERIES;
   } else {
@@ -256,13 +272,23 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
       allowHttpUrls: context.allowHttpUrls,
     };
 
-    [sections, catalog, articles, galleries, remoteSettings] = await Promise.all([
-      fetchSiteSections(context.client, loaderOptions),
-      fetchCatalogItems(context.client, loaderOptions),
-      fetchBlogArticles(context.client, loaderOptions),
-      fetchGalleries(context.client, loaderOptions),
-      getCachedSiteSettings(context, siteStatus),
-    ]);
+    const [loadedSections, loadedCatalog, loadedArticles, loadedGalleries, loadedSettings, offersMod] =
+      await Promise.all([
+        fetchSiteSections(context.client, loaderOptions),
+        fetchCatalogItems(context.client, loaderOptions),
+        fetchBlogArticles(context.client, loaderOptions),
+        fetchGalleries(context.client, loaderOptions),
+        getCachedSiteSettings(context, siteStatus),
+        fetchActiveOffersModule(context.client, loaderOptions),
+      ]);
+
+    sections = loadedSections;
+    catalog = loadedCatalog;
+    articles = loadedArticles;
+    galleries = loadedGalleries;
+    remoteSettings = loadedSettings;
+    offers = offersMod.items;
+    offersStatus = offersMod.status;
   }
 
   const { design, globalSeo } = buildBaseSettings(context, remoteSettings);
@@ -288,6 +314,8 @@ export async function loadSiteBundle(): Promise<LoadedSiteBundle> {
     globalSeo,
     sections,
     catalog,
+    offers,
+    offersStatus,
     articles,
     galleries,
     navItems,

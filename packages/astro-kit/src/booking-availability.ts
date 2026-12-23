@@ -1,9 +1,9 @@
 import {
   IkedaApiError,
   isModuleDisabledError,
-  type Calendar,
   type IkedaClient,
   type PublicCalendarSchedule,
+  type PublicWebCalendar,
 } from '@ikedadev/sdk';
 
 const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,7 +20,7 @@ export const AVAILABILITY_SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 export interface BookingAvailabilityClient {
-  events: Pick<IkedaClient['events'], 'listCalendars' | 'getPublicCalendarSchedule'>;
+  events: Pick<IkedaClient['events'], 'listPublicCalendars' | 'getPublicCalendarSchedule'>;
 }
 
 export interface BookingAvailabilityOptions {
@@ -106,7 +106,7 @@ function normalizeWorkingHours(
 }
 
 function logUpstreamError(
-  stage: 'events.listCalendars' | 'events.getPublicCalendarSchedule',
+  stage: 'events.listPublicCalendars' | 'events.getPublicCalendarSchedule',
   error: unknown,
 ): void {
   if (error instanceof IkedaApiError) {
@@ -243,49 +243,68 @@ export async function handleBookingAvailabilityRequest(
     );
   }
 
-  let resolvedCalendarId = rawCalendarId;
-  let fallbackTimezone = options.defaultTimezone || DEFAULT_TIMEZONE;
-  let fallbackWorkingHours: Record<string, Array<{ start: string; end: string }>> = {};
-
-  if (!resolvedCalendarId) {
-    try {
-      const calendars: Calendar[] = await client.events.listCalendars();
-      const publicCalendar = (calendars ?? []).find((cal) => cal.is_public === true);
-      if (!publicCalendar) {
-        return jsonResponse(
-          {
-            success: false,
-            code: 'NO_PUBLIC_CALENDAR',
-            message: 'No hay un calendario público disponible en este momento.',
-          },
-          404,
-        );
-      }
-      resolvedCalendarId = publicCalendar.id;
-      if (publicCalendar.timezone) {
-        fallbackTimezone = publicCalendar.timezone;
-      }
-      fallbackWorkingHours = normalizeWorkingHours(publicCalendar.working_hours);
-    } catch (error) {
-      logUpstreamError('events.listCalendars', error);
-      if (isModuleDisabledError(error)) {
-        return jsonResponse(
-          {
-            success: false,
-            code: 'MODULE_DISABLED',
-            message: 'El módulo de agenda no está habilitado para este sitio.',
-          },
-          403,
-        );
-      }
+  let publicCalendars: PublicWebCalendar[] = [];
+  try {
+    const res = await client.events.listPublicCalendars();
+    publicCalendars =
+      !res.notModified && res.data && Array.isArray(res.data.calendars)
+        ? res.data.calendars
+        : [];
+  } catch (error) {
+    logUpstreamError('events.listPublicCalendars', error);
+    if (isModuleDisabledError(error)) {
       return jsonResponse(
         {
           success: false,
-          code: 'UPSTREAM_UNAVAILABLE',
-          message: 'No fue posible consultar la disponibilidad en este momento.',
+          code: 'MODULE_DISABLED',
+          message: 'El módulo de agenda no está habilitado para este sitio.',
         },
-        503,
+        403,
       );
+    }
+    return jsonResponse(
+      {
+        success: false,
+        code: 'UPSTREAM_UNAVAILABLE',
+        message: 'No fue posible consultar la disponibilidad en este momento.',
+      },
+      503,
+    );
+  }
+
+  // Strict tenant isolation: even when `?calendarId=<uuid>` is explicitly passed,
+  // it MUST be present in this tenant's `listPublicCalendars()` response
+  // (`is_public = true AND is_web_default = true`).
+  const matchedCalendar = rawCalendarId
+    ? publicCalendars.find(
+        (cal) => cal.id.toLowerCase() === rawCalendarId.toLowerCase(),
+      ) ?? null
+    : publicCalendars[0] ?? null;
+
+  if (!matchedCalendar) {
+    return jsonResponse(
+      {
+        success: false,
+        code: 'NO_PUBLIC_CALENDAR',
+        message: rawCalendarId
+          ? 'El calendario solicitado no está disponible.'
+          : 'No hay un calendario público disponible en este momento.',
+      },
+      404,
+    );
+  }
+
+  const resolvedCalendarId = matchedCalendar.id;
+  const fallbackTimezone =
+    matchedCalendar.timezone || options.defaultTimezone || DEFAULT_TIMEZONE;
+  if (!rawSlotDuration && !options.defaultSlotDurationMinutes) {
+    const calInterval = matchedCalendar.slot_interval_minutes;
+    if (
+      Number.isInteger(calInterval) &&
+      calInterval >= MIN_SLOT_DURATION &&
+      calInterval <= MAX_SLOT_DURATION
+    ) {
+      slotDurationMinutes = calInterval;
     }
   }
 
@@ -296,11 +315,7 @@ export async function handleBookingAvailabilityRequest(
       slotDurationMinutes,
     });
 
-    const normalizedWorkingHours = normalizeWorkingHours(schedule.working_hours);
-    const workingHours =
-      Object.keys(normalizedWorkingHours).length > 0
-        ? normalizedWorkingHours
-        : fallbackWorkingHours;
+    const workingHours = normalizeWorkingHours(schedule.working_hours);
 
     const busyBlocks = Array.isArray(schedule.busy_blocks)
       ? schedule.busy_blocks

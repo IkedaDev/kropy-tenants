@@ -1,4 +1,5 @@
 import type { PublicActiveOffer } from '@ikedadev/sdk';
+import { createDemoPublicOffers } from '@kropy/astro-kit/offers';
 import type {
   AvailabilityQuery,
   AvailabilitySource,
@@ -60,8 +61,20 @@ export function createDemoAvailabilitySource(
   const slotIntervalMinutes = options.slotIntervalMinutes ?? 30;
   const workingHours = options.workingHours ?? DEFAULT_DEMO_WORKING_HOURS;
 
-  const buildSchedule = (query: Pick<AvailabilityQuery, 'from' | 'to'>): PublicScheduleData => {
+  const buildSchedule = (
+    query: Pick<AvailabilityQuery, 'from' | 'to' | 'calendarId'>,
+  ): PublicScheduleData => {
     const busyBlocks: Array<{ date: string; start: string; end: string }> = [];
+
+    // Deterministic variant index per calendarId so multi-collaborator demos show distinct availability
+    let calendarVariant = 0;
+    if (query.calendarId) {
+      let hash = 0;
+      for (let i = 0; i < query.calendarId.length; i += 1) {
+        hash = (hash * 31 + query.calendarId.charCodeAt(i)) % 997;
+      }
+      calendarVariant = hash % 2;
+    }
 
     // Genera bloques ocupados determinísticos a lo largo del rango `from..to`
     for (let offset = 0; offset < 14; offset += 1) {
@@ -72,11 +85,16 @@ export function createDemoAvailabilitySource(
       if (weekday === 0) continue; // Domingo cerrado
 
       if (weekday === 6) {
-        busyBlocks.push({ date: dateKey, start: '10:30', end: '11:30' });
+        busyBlocks.push({
+          date: dateKey,
+          start: calendarVariant === 1 ? '11:30' : '10:30',
+          end: calendarVariant === 1 ? '12:30' : '11:30',
+        });
         continue;
       }
 
-      if (weekday % 2 === 1) {
+      const parity = (weekday + calendarVariant) % 2;
+      if (parity === 1) {
         busyBlocks.push({ date: dateKey, start: '10:00', end: '11:00' });
         busyBlocks.push({ date: dateKey, start: '15:30', end: '16:30' });
       } else {
@@ -111,6 +129,8 @@ export interface DemoOffersPresetOptions {
   couponCode?: string;
   /** Descuento del cupón en basis points (default: `1500` = 15%). */
   couponPercentBps?: number;
+  /** Controla si el Happy Hour demo aplica a `ALL` (default) o solo a `ITEMS` (servicios). */
+  happyHourTargetScope?: 'ALL' | 'ITEMS';
 }
 
 export interface DemoOffersPreset {
@@ -145,65 +165,12 @@ export function createDemoOffersPreset(
     options.services.map((svc) => [svc.id.toLowerCase(), svc]),
   );
 
-  const offers: PublicActiveOffer[] = [
-    ...(firstService
-      ? [
-          {
-            id: 'demo-offer-auto',
-            name: 'Tarifa Preferencial',
-            description: 'Promoción automática de demostración',
-            discount_type: 'PERCENTAGE_BPS' as const,
-            discount_value: 1000, // 10%
-            currency,
-            min_subtotal_amount: 0,
-            max_discount_amount: null,
-            starts_at: '2025-01-01T00:00:00Z',
-            ends_at: '2030-12-31T23:59:59Z',
-            priority: 20,
-            is_stackable: false,
-            conditions_version: 1,
-            updated_at: '2026-01-01T00:00:00Z',
-            conditions: {},
-            targets: [
-              {
-                id: 'demo-target-first-service',
-                scope_type: 'ITEM' as const,
-                target_id: firstService.id,
-              },
-            ],
-          },
-        ]
-      : []),
-    {
-      id: 'demo-offer-happy-hour',
-      name: 'Mañanas Preferenciales',
-      description: 'Descuento especial en horario matutino',
-      discount_type: 'PERCENTAGE_BPS',
-      discount_value: 1500, // 15%
-      currency,
-      min_subtotal_amount: 0,
-      max_discount_amount: null,
-      starts_at: '2025-01-01T00:00:00Z',
-      ends_at: '2030-12-31T23:59:59Z',
-      priority: 10,
-      is_stackable: false,
-      conditions_version: 1,
-      updated_at: '2026-01-01T00:00:00Z',
-      conditions: {
-        schedule: {
-          timezone,
-          windows: [{ days: [1, 2, 3, 4, 5], start: '10:00', end: '13:00' }],
-        },
-      },
-      targets: [
-        {
-          id: 'demo-target-all',
-          scope_type: 'ALL',
-          target_id: null,
-        },
-      ],
-    },
-  ];
+  const offers: PublicActiveOffer[] = createDemoPublicOffers({
+    items: options.services,
+    timezone,
+    currency,
+    happyHourTargetScope: options.happyHourTargetScope ?? 'ALL',
+  });
 
   const quoteEvaluator: OfferQuoteEvaluator = async (
     payload: PublicQuoteRequestPayload,

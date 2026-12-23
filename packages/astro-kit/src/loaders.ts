@@ -3,12 +3,14 @@ import type {
   Article,
   BlogArticleDetail,
   BlogArticleSummary,
+  CalendarWhatsappMode,
   CatalogItemView,
   GalleryDetail,
   GalleryImageItem,
   GallerySummary,
   LoaderOptions,
   PublicCalendarSummary,
+  PublicWebCalendarSummary,
   SdkCatalogItem,
   SdkSiteSection,
   SiteSection,
@@ -22,6 +24,18 @@ export type ModuleAvailability = 'ENABLED' | 'EMPTY' | 'DISABLED' | 'SUSPENDED';
 export interface ModuleCollectionResult<T> {
   readonly status: ModuleAvailability;
   readonly items: T[];
+}
+
+export interface PublicWebCalendarsModuleResult {
+  readonly status: ModuleAvailability;
+  readonly whatsappMode: CalendarWhatsappMode;
+  readonly items: PublicWebCalendarSummary[];
+  readonly etag?: string | null;
+}
+
+export interface PublicWebCalendarsLoaderOptions extends LoaderOptions {
+  /** Optional ETag for conditional requests (`If-None-Match`). */
+  ifNoneMatch?: string;
 }
 
 /**
@@ -91,6 +105,7 @@ function mapCatalogItem(item: SdkCatalogItem, allowHttp: boolean): CatalogItemVi
     name: item.name,
     description: item.description ?? null,
     item_type: item.item_type,
+    category_id: item.category_id ?? null,
     base_price: item.base_price,
     currency: item.currency || 'CLP',
     ...(item.item_type === 'SERVICE' ? { duration_minutes: item.duration_minutes } : {}),
@@ -579,6 +594,84 @@ export async function fetchPublicCalendarsModule(
             : null,
       }));
   });
+}
+
+/**
+ * Fetches active public web-default calendars plus `whatsapp_mode` from `events-api`
+ * (`GET /v1/public/calendars` via `client.sdk.events.listPublicCalendars()`).
+ * Tolerates `401` (suspended), `403 MODULE_DISABLED`, and empty lists without throwing.
+ * Stateless and compatible with `ETag`/`304` and per-request SSR isolation.
+ */
+export async function fetchPublicWebCalendarsModule(
+  client: TenantClient | null,
+  options: PublicWebCalendarsLoaderOptions = {},
+): Promise<PublicWebCalendarsModuleResult> {
+  if (options?.siteStatus?.suspended === true) {
+    return { status: 'SUSPENDED', whatsappMode: 'GENERAL', items: [] };
+  }
+  if (!client) {
+    return { status: 'EMPTY', whatsappMode: 'GENERAL', items: [] };
+  }
+
+  try {
+    const res = await client.sdk.events.listPublicCalendars(
+      options.ifNoneMatch ? { ifNoneMatch: options.ifNoneMatch } : undefined,
+    );
+    if (res.notModified || !res.data || !Array.isArray(res.data.calendars)) {
+      return {
+        status: 'EMPTY',
+        whatsappMode: 'GENERAL',
+        items: [],
+        etag: res.etag ?? null,
+      };
+    }
+
+    const whatsappMode: CalendarWhatsappMode =
+      res.data.whatsapp_mode === 'PER_CALENDAR' ? 'PER_CALENDAR' : 'GENERAL';
+
+    const items: PublicWebCalendarSummary[] = res.data.calendars.map((cal) => {
+      const publicLabel =
+        typeof cal.public_label === 'string' && cal.public_label.trim().length > 0
+          ? cal.public_label.trim()
+          : null;
+      const contactPhone =
+        typeof cal.contact_phone === 'string' && cal.contact_phone.trim().length > 0
+          ? cal.contact_phone.trim()
+          : null;
+      const slotInterval =
+        typeof cal.slot_interval_minutes === 'number' &&
+        Number.isFinite(cal.slot_interval_minutes) &&
+        cal.slot_interval_minutes >= 10
+          ? Math.round(cal.slot_interval_minutes)
+          : 30;
+
+      return {
+        id: cal.id,
+        name: cal.name,
+        public_label: publicLabel,
+        label: publicLabel ?? cal.name,
+        timezone: cal.timezone || 'America/Santiago',
+        slot_interval_minutes: slotInterval,
+        contact_phone: contactPhone,
+        display_order: typeof cal.display_order === 'number' ? cal.display_order : 0,
+      };
+    });
+
+    return {
+      status: items.length > 0 ? 'ENABLED' : 'EMPTY',
+      whatsappMode,
+      items,
+      etag: res.etag ?? null,
+    };
+  } catch (err) {
+    if (isUnauthorizedError(err)) {
+      return { status: 'SUSPENDED', whatsappMode: 'GENERAL', items: [] };
+    }
+    if (isModuleDisabledError(err)) {
+      return { status: 'DISABLED', whatsappMode: 'GENERAL', items: [] };
+    }
+    return { status: 'EMPTY', whatsappMode: 'GENERAL', items: [] };
+  }
 }
 
 /**

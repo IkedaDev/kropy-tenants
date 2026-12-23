@@ -1,9 +1,19 @@
-import type { BookingDraft, BookingSubmitAdapter } from '../core/types.js';
+import type {
+  BookingDraft,
+  BookingSubmitAdapter,
+  BookingWhatsAppMode,
+} from '../core/types.js';
 import { formatMoneyAmount } from '../core/offers.js';
 
 export interface WhatsAppSubmitAdapterOptions {
-  /** Teléfono de destino con código de país (solo dígitos o con `+`/espacios). */
+  /** Teléfono general del negocio con código de país (solo dígitos o con `+`/espacios). */
   phone: string;
+  /**
+   * Modo de enrutamiento de WhatsApp:
+   * - `'GENERAL'` (default): siempre envía al `phone` general del negocio.
+   * - `'PER_CALENDAR'`: usa `draft.calendarContactPhone` si es válido, con fallback obligatorio a `phone`.
+   */
+  whatsappMode?: BookingWhatsAppMode;
   /** Nombre visible del negocio para el saludo (opcional; si se omite usa saludo neutro). */
   businessName?: string;
   /** Locale para formateo monetario en el mensaje. Default: `"es-CL"`. */
@@ -42,6 +52,11 @@ export function buildWhatsAppBookingMessage(
       ? `¡Hola${greetingTarget}! Soy ${trimmedName} y me gustaría reservar una cita:`
       : `¡Hola${greetingTarget}! Me gustaría reservar una cita:`,
   ];
+
+  const trimmedCalendarLabel = draft.calendarLabel?.trim();
+  if (trimmedCalendarLabel) {
+    lines.push(`• Profesional: ${trimmedCalendarLabel}`);
+  }
 
   const totalCount = draft.items.reduce((acc, item) => acc + item.quantity, 0);
 
@@ -124,6 +139,16 @@ export function buildWhatsAppUrl(phone: string, message: string): string | null 
 export function createWhatsAppSubmitAdapter(
   options: WhatsAppSubmitAdapterOptions,
 ): BookingSubmitAdapter {
+  const resolveTargetPhone = (draft: BookingDraft): string => {
+    if (options.whatsappMode === 'PER_CALENDAR') {
+      const calPhone = normalizeWhatsAppPhone(draft.calendarContactPhone ?? undefined);
+      if (calPhone.length >= 8) {
+        return calPhone;
+      }
+    }
+    return options.phone;
+  };
+
   const buildDraftUrl = (draft: BookingDraft): string | null => {
     const message = options.formatMessage
       ? options.formatMessage(draft)
@@ -132,7 +157,7 @@ export function createWhatsAppSubmitAdapter(
           locale: options.locale,
           sessionPluralLabel: options.sessionPluralLabel,
         });
-    return buildWhatsAppUrl(options.phone, message);
+    return buildWhatsAppUrl(resolveTargetPhone(draft), message);
   };
 
   return {

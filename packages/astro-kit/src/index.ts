@@ -12,6 +12,7 @@ export {
   fetchBlogModule,
   fetchGalleriesModule,
   fetchPublicCalendarsModule,
+  fetchPublicWebCalendarsModule,
   fetchActiveOffersModule,
   isModuleDisabledError,
   getPublishedSections,
@@ -20,6 +21,8 @@ export {
   getPublishedGalleries,
   type ModuleAvailability,
   type ModuleCollectionResult,
+  type PublicWebCalendarsLoaderOptions,
+  type PublicWebCalendarsModuleResult,
 } from './loaders.js';
 export {
   extractPortfolioContent,
@@ -72,6 +75,30 @@ export {
   type BookingAvailabilityResponse,
   type NormalizedAvailabilitySchedule,
 } from './booking-availability.js';
+export {
+  computeOfferDiscountForAmount,
+  createDemoPublicOffers,
+  evaluateServiceOffersAt,
+  formatMoneyAmount,
+  formatOfferBadgeShortLabel,
+  formatOfferDiscountLabel,
+  formatOfferScheduleLabel,
+  getServiceCardOfferBadge,
+  hasOfferSchedule,
+  isOfferCurrentlyValid,
+  isOfferScheduleActiveAt,
+  isOfferTargetingService,
+  isPublicDirectOffer,
+  resolveCatalogItemOffer,
+  type CatalogItemOfferPresentation,
+  type DemoPublicOffersOptions,
+  type EvaluatedServiceOffer,
+  type OfferEvaluableItem,
+  type OfferSchedule,
+  type OfferTargetableItem,
+  type PublicActiveOffer,
+  type ServiceCardOfferBadge,
+} from './offers.js';
 export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
 export { formatMoney } from './utils/money.js';
 export {
@@ -109,4 +136,6 @@ export type {
   GallerySummary,
   GalleryDetail,
   PublicCalendarSummary,
+  PublicWebCalendarSummary,
+  CalendarWhatsappMode,
 } from './types.js';

@@ -11,6 +11,10 @@
     "./seo-schema": {
       "types": "./src/seo-schema.ts",
       "default": "./src/seo-schema.ts"
+    },
+    "./offers": {
+      "types": "./src/offers.ts",
+      "default": "./src/offers.ts"
     }
   },
   "scripts": {

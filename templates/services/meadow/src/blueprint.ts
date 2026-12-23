@@ -274,7 +274,6 @@ export const blueprint: SiteSectionBlueprint = {
         { key: 'image_url', label: 'Fotografía del banner', type: 'image', required: false },
         { key: 'image_alt', label: 'Texto alternativo', type: 'text', required: false },
         { key: 'slot_duration_minutes', label: 'Duración base de bloques (min)', type: 'number', required: false },
-        { key: 'calendar_id', label: 'ID de calendario público (opcional)', type: 'text', required: false },
       ],
       content: {
         eyebrow: 'Agenda en línea',
@@ -286,7 +285,6 @@ export const blueprint: SiteSectionBlueprint = {
         image_url: '',
         image_alt: 'Tutor sonriendo junto a su perro golden retriever en Clínica Brisa',
         slot_duration_minutes: 30,
-        calendar_id: '',
       },
     },
     {

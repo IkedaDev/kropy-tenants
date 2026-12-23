@@ -3,6 +3,7 @@ import type { PublicActiveOffer } from '@ikedadev/sdk';
 import {
   DEFAULT_BOOKING_LABELS,
   type AvailabilitySource,
+  type BookingCalendarOption,
   type BookingCustomerInput,
   type BookingDraft,
   type BookingLabels,
@@ -10,6 +11,7 @@ import {
   type BookingServiceItem,
   type BookingSubmitAdapter,
   type BookingSubmitResult,
+  type BookingWhatsAppMode,
   type CouponState,
   type DaySchedule,
   type DayTimeSlotPill,
@@ -59,6 +61,7 @@ const INITIAL_COUPON_STATE: CouponState = {
 
 const EMPTY_SERVICES: BookingServiceItem[] = [];
 const EMPTY_OFFERS: PublicActiveOffer[] = [];
+const EMPTY_CALENDARS: BookingCalendarOption[] = [];
 
 export interface UseBookingFlowOptions {
   availabilitySource: AvailabilitySource;
@@ -80,8 +83,14 @@ export interface UseBookingFlowOptions {
   locale?: string;
   /** Moneda por defecto si no hay servicios. Default: `"CLP"`. */
   currency?: string;
-  /** ID de calendario activo (reactivo: al cambiar, recarga disponibilidad). */
+  /** ID de calendario activo (controlado; reactivo: al cambiar, recarga disponibilidad). */
   calendarId?: string;
+  /** Lista opcional de calendarios públicos activos para selector multi-colaborador (oculto si `length <= 1`). */
+  calendars?: BookingCalendarOption[];
+  /** ID de calendario inicial cuando se utiliza `calendars` en modo no controlado. */
+  initialCalendarId?: string;
+  /** Modo de WhatsApp del tenant (`GENERAL` | `PER_CALENDAR`). Default: `'GENERAL'`. */
+  whatsappMode?: BookingWhatsAppMode;
   /** ID de recurso/profesional activo (reactivo: al cambiar, recarga disponibilidad). */
   resourceId?: string;
   /** Servicio preseleccionado inicial. */
@@ -113,6 +122,10 @@ export interface UseBookingFlowResult {
   timezone: string;
   locale: string;
   labels: BookingLabels;
+  calendars: BookingCalendarOption[];
+  selectedCalendarId: string | undefined;
+  activeCalendar: BookingCalendarOption | null;
+  hasNoPublicCalendars: boolean;
   allowMultipleServices: boolean;
   maxQuantityPerService: number;
   offersEnabled: boolean;
@@ -151,6 +164,7 @@ export interface UseBookingFlowResult {
   goNextWeek: () => void;
   goToday: () => void;
   retry: () => void;
+  selectCalendar: (calendarId: string) => void;
   selectDay: (dateKey: string) => void;
   selectSlot: (day: DaySchedule, pill: DayTimeSlotPill) => void;
   addService: (serviceId: string) => void;
@@ -219,6 +233,8 @@ export function useBookingFlow(
     locale = 'es-CL',
     currency = 'CLP',
     calendarId,
+    calendars: rawCalendars,
+    initialCalendarId,
     resourceId,
     initialServiceId,
     readServiceFromUrlParam = 'service',
@@ -232,7 +248,47 @@ export function useBookingFlow(
     quoteFetchImpl,
   } = options;
 
-  const safeDefaultTz = resolveTimezone(defaultTimezone);
+  const calendars = rawCalendars ?? EMPTY_CALENDARS;
+  const hasExplicitEmptyCalendars =
+    Array.isArray(rawCalendars) && rawCalendars.length === 0 && !calendarId;
+
+  const [internalCalendarId, setInternalCalendarId] = useState<string | undefined>(
+    () => {
+      if (calendarId) return calendarId;
+      if (calendars.length === 0) return undefined;
+      if (initialCalendarId) {
+        const match = calendars.find(
+          (c) => c.id.toLowerCase() === initialCalendarId.toLowerCase(),
+        );
+        if (match) return match.id;
+      }
+      return calendars[0]?.id;
+    },
+  );
+
+  // Sync internalCalendarId if `calendars` list changes and current selection is no longer present
+  useEffect(() => {
+    if (calendarId || calendars.length === 0) return;
+    setInternalCalendarId((prev) => {
+      if (prev && calendars.some((c) => c.id === prev)) return prev;
+      return calendars[0]?.id;
+    });
+  }, [calendarId, calendars]);
+
+  const activeCalendarId = calendarId ?? internalCalendarId;
+  const activeCalendar = useMemo<BookingCalendarOption | null>(() => {
+    if (calendars.length === 0) return null;
+    if (activeCalendarId) {
+      return (
+        calendars.find((c) => c.id === activeCalendarId) ?? calendars[0] ?? null
+      );
+    }
+    return calendars[0] ?? null;
+  }, [calendars, activeCalendarId]);
+
+  const safeDefaultTz = resolveTimezone(
+    activeCalendar?.timezone ?? defaultTimezone,
+  );
   const offersEnabled = enableOffers !== false;
   const couponEnabled = Boolean(
     offersEnabled && (quoteEvaluator || offersQuoteUrl?.trim()),
@@ -398,14 +454,18 @@ export function useBookingFlow(
 
   const [scheduleData, setScheduleData] = useState<PublicScheduleData | null>(
     () =>
-      availabilitySource.getCachedWeek?.({
-        from: weekStartKey,
-        to: addDaysToDateKey(weekStartKey, 6),
-        calendarId,
-        resourceId,
-      }) ?? null,
+      hasExplicitEmptyCalendars
+        ? null
+        : (availabilitySource.getCachedWeek?.({
+            from: weekStartKey,
+            to: addDaysToDateKey(weekStartKey, 6),
+            calendarId: activeCalendarId,
+            resourceId,
+          }) ?? null),
   );
-  const [loading, setLoading] = useState<boolean>(!scheduleData);
+  const [loading, setLoading] = useState<boolean>(
+    !hasExplicitEmptyCalendars && !scheduleData,
+  );
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
 
@@ -418,29 +478,36 @@ export function useBookingFlow(
     return () => window.clearInterval(timer);
   }, [clockRefreshMs]);
 
-  // Al cambiar `calendarId` o `resourceId`, limpiar selección de slot y error de envío
+  // Al cambiar `activeCalendarId` o `resourceId`, limpiar selección de slot y error de envío
   const prevScopeRef = useRef<{ calendarId?: string; resourceId?: string }>({
-    calendarId,
+    calendarId: activeCalendarId,
     resourceId,
   });
   useEffect(() => {
     const prev = prevScopeRef.current;
-    if (prev.calendarId !== calendarId || prev.resourceId !== resourceId) {
-      prevScopeRef.current = { calendarId, resourceId };
+    if (prev.calendarId !== activeCalendarId || prev.resourceId !== resourceId) {
+      prevScopeRef.current = { calendarId: activeCalendarId, resourceId };
       setSelectedSlot(null);
       setSubmitError(null);
     }
-  }, [calendarId, resourceId]);
+  }, [activeCalendarId, resourceId]);
 
   // Carga reactiva de disponibilidad semanal con AbortController
   useEffect(() => {
+    if (hasExplicitEmptyCalendars) {
+      setScheduleData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     const forceRefresh = reloadToken > 0;
     const cached = !forceRefresh
       ? availabilitySource.getCachedWeek?.({
           from: weekStartKey,
           to: weekEndKey,
-          calendarId,
+          calendarId: activeCalendarId,
           resourceId,
         })
       : undefined;
@@ -460,7 +527,7 @@ export function useBookingFlow(
       .fetchWeek({
         from: weekStartKey,
         to: weekEndKey,
-        calendarId,
+        calendarId: activeCalendarId,
         resourceId,
         signal: controller.signal,
         forceRefresh,
@@ -486,9 +553,10 @@ export function useBookingFlow(
     return () => controller.abort();
   }, [
     availabilitySource,
+    hasExplicitEmptyCalendars,
     weekStartKey,
     weekEndKey,
-    calendarId,
+    activeCalendarId,
     resourceId,
     reloadToken,
     safeDefaultTz,
@@ -701,6 +769,22 @@ export function useBookingFlow(
   const retry = useCallback(() => {
     setReloadToken((n) => n + 1);
   }, []);
+
+  const selectCalendar = useCallback(
+    (nextCalendarId: string) => {
+      if (calendarId) return; // Controlled mode
+      const match = calendars.find((c) => c.id === nextCalendarId);
+      if (!match || match.id === internalCalendarId) return;
+      setReloadToken(0);
+      setSelectedSlot(null);
+      setSubmitError(null);
+      if (match.timezone) {
+        setTimezone(resolveTimezone(match.timezone));
+      }
+      setInternalCalendarId(match.id);
+    },
+    [calendarId, calendars, internalCalendarId],
+  );
 
   const applyCoupon = useCallback(
     async (codeOverride?: string) => {
@@ -938,7 +1022,13 @@ export function useBookingFlow(
     const activeCurrency = pricingSummary?.currency ?? currency;
 
     return {
-      ...(calendarId ? { calendarId } : {}),
+      ...(activeCalendarId ? { calendarId: activeCalendarId } : {}),
+      ...(calendars.length > 1 && activeCalendar
+        ? { calendarLabel: activeCalendar.label }
+        : {}),
+      ...(activeCalendar && activeCalendar.contactPhone !== undefined
+        ? { calendarContactPhone: activeCalendar.contactPhone }
+        : {}),
       ...(resourceId ? { resourceId } : {}),
       slot: {
         id: selectedSlot.id,
@@ -989,7 +1079,9 @@ export function useBookingFlow(
   }, [
     canSubmit,
     selectedSlot,
-    calendarId,
+    activeCalendarId,
+    activeCalendar,
+    calendars.length,
     resourceId,
     selectedLines,
     totalDurationMinutes,
@@ -1064,6 +1156,10 @@ export function useBookingFlow(
     timezone,
     locale,
     labels,
+    calendars,
+    selectedCalendarId: activeCalendarId,
+    activeCalendar,
+    hasNoPublicCalendars: hasExplicitEmptyCalendars,
     allowMultipleServices,
     maxQuantityPerService,
     offersEnabled,
@@ -1102,6 +1198,7 @@ export function useBookingFlow(
     goNextWeek,
     goToday,
     retry,
+    selectCalendar,
     selectDay,
     selectSlot,
     addService,

@@ -93,4 +93,51 @@ describe('whatsappSubmit adapter', () => {
     expect(adapter.getGeneralContactHref?.()).toBeNull();
     expect(adapter.submit(SAMPLE_DRAFT)).toMatchObject({ ok: false });
   });
+
+  it('en modo GENERAL ignora calendarContactPhone y siempre usa el teléfono general del negocio', () => {
+    const adapter = createWhatsAppSubmitAdapter({
+      phone: '+56 9 1111 1111',
+      whatsappMode: 'GENERAL',
+      businessName: 'Clínica Brisa',
+    });
+
+    const multiDraft: BookingDraft = {
+      ...SAMPLE_DRAFT,
+      calendarId: 'cal-2',
+      calendarLabel: 'Dr. Nicolás Herrera',
+      calendarContactPhone: '+56 9 9999 8888',
+    };
+
+    const href = adapter.getHref?.(multiDraft);
+    expect(href).toMatch(/^https:\/\/wa\.me\/56911111111\?text=/);
+    const decoded = decodeURIComponent(href!.split('?text=')[1] ?? '');
+    expect(decoded).toContain('• Profesional: Dr. Nicolás Herrera');
+  });
+
+  it('en modo PER_CALENDAR usa calendarContactPhone si es válido y hace fallback obligatorio al general si falta', () => {
+    const adapter = createWhatsAppSubmitAdapter({
+      phone: '+56 9 1111 1111',
+      whatsappMode: 'PER_CALENDAR',
+      businessName: 'Clínica Brisa',
+    });
+
+    const withPhone: BookingDraft = {
+      ...SAMPLE_DRAFT,
+      calendarId: 'cal-1',
+      calendarLabel: 'Dra. Sofía Morales',
+      calendarContactPhone: '+56 9 7777 6666',
+    };
+    expect(adapter.getHref?.(withPhone)).toMatch(/^https:\/\/wa\.me\/56977776666\?text=/);
+
+    const withoutPhone: BookingDraft = {
+      ...SAMPLE_DRAFT,
+      calendarId: 'cal-2',
+      calendarLabel: 'Dr. Nicolás Herrera',
+      calendarContactPhone: null,
+    };
+    expect(adapter.getHref?.(withoutPhone)).toMatch(/^https:\/\/wa\.me\/56911111111\?text=/);
+
+    // El contacto general siempre apunta al teléfono general del negocio
+    expect(adapter.getGeneralContactHref?.()).toMatch(/^https:\/\/wa\.me\/56911111111\?text=/);
+  });
 });

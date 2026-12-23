@@ -1,22 +1,32 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IkedaApiError, type Calendar, type PublicCalendarSchedule } from '@ikedadev/sdk';
+import {
+  IkedaApiError,
+  type PublicCalendarSchedule,
+  type PublicWebCalendar,
+} from '@ikedadev/sdk';
 import {
   handleBookingAvailabilityRequest,
   type BookingAvailabilityClient,
 } from '../src/booking-availability.js';
 
-const PUBLIC_CALENDAR: Calendar = {
+const PUBLIC_CALENDAR_1: PublicWebCalendar = {
   id: '11111111-1111-4111-8111-111111111111',
-  tenant_id: 'tenant-1',
-  name: 'Agenda Principal',
+  name: 'Agenda Dra. Sofía',
+  public_label: 'Dra. Sofía Morales',
   timezone: 'America/Santiago',
-  allow_overlaps: false,
-  is_public: true,
-  working_hours: {
-    mon: [{ start: '09:00', end: '13:00' }],
-  },
-  created_at: '2026-01-01T00:00:00Z',
-  updated_at: '2026-01-01T00:00:00Z',
+  slot_interval_minutes: 30,
+  contact_phone: '+56911111111',
+  display_order: 0,
+};
+
+const PUBLIC_CALENDAR_2: PublicWebCalendar = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Agenda Dr. Nicolás',
+  public_label: 'Dr. Nicolás Herrera',
+  timezone: 'America/Santiago',
+  slot_interval_minutes: 45,
+  contact_phone: null,
+  display_order: 1,
 };
 
 const SAMPLE_SCHEDULE: PublicCalendarSchedule = {
@@ -31,13 +41,16 @@ const SAMPLE_SCHEDULE: PublicCalendarSchedule = {
 };
 
 describe('handleBookingAvailabilityRequest', () => {
-  it('resuelve calendario público por defecto y transforma al contrato PublicScheduleData', async () => {
+  it('resuelve el primer calendario público web vía listPublicCalendars cuando no llega calendarId', async () => {
     const client: BookingAvailabilityClient = {
       events: {
-        listCalendars: vi.fn(async () => [
-          { ...PUBLIC_CALENDAR, id: '22222222-2222-4222-8222-222222222222', is_public: false },
-          PUBLIC_CALENDAR,
-        ]),
+        listPublicCalendars: vi.fn(async () => ({
+          notModified: false as const,
+          data: {
+            whatsapp_mode: 'GENERAL' as const,
+            calendars: [PUBLIC_CALENDAR_1, PUBLIC_CALENDAR_2],
+          },
+        })),
         getPublicCalendarSchedule: vi.fn(async () => SAMPLE_SCHEDULE),
       },
     };
@@ -67,17 +80,79 @@ describe('handleBookingAvailabilityRequest', () => {
       },
     });
     expect(client.events.getPublicCalendarSchedule).toHaveBeenCalledWith(
-      PUBLIC_CALENDAR.id,
+      PUBLIC_CALENDAR_1.id,
       { from: '2026-12-07', to: '2026-12-13', slotDurationMinutes: 30 },
     );
   });
 
-  it('responde 404 NO_PUBLIC_CALENDAR cuando listCalendars no devuelve ningún calendario is_public', async () => {
+  it('permite consultar un calendarId explícito que pertenece a listPublicCalendars() del tenant', async () => {
     const client: BookingAvailabilityClient = {
       events: {
-        listCalendars: vi.fn(async () => [
-          { ...PUBLIC_CALENDAR, is_public: false },
-        ]),
+        listPublicCalendars: vi.fn(async () => ({
+          notModified: false as const,
+          data: {
+            whatsapp_mode: 'PER_CALENDAR' as const,
+            calendars: [PUBLIC_CALENDAR_1, PUBLIC_CALENDAR_2],
+          },
+        })),
+        getPublicCalendarSchedule: vi.fn(async () => SAMPLE_SCHEDULE),
+      },
+    };
+
+    const req = new Request(
+      `https://example.com/api/booking/availability?from=2026-12-07&to=2026-12-13&calendarId=${PUBLIC_CALENDAR_2.id}`,
+      { method: 'GET' },
+    );
+
+    const res = await handleBookingAvailabilityRequest(client, req);
+    expect(res.status).toBe(200);
+    expect(client.events.getPublicCalendarSchedule).toHaveBeenCalledWith(
+      PUBLIC_CALENDAR_2.id,
+      { from: '2026-12-07', to: '2026-12-13', slotDurationMinutes: 45 },
+    );
+  });
+
+  it('bloquea con 404 NO_PUBLIC_CALENDAR sin invocar getPublicCalendarSchedule si calendarId no está en listPublicCalendars() del tenant', async () => {
+    const foreignCalendarId = '99999999-9999-4999-8999-999999999999';
+    const client: BookingAvailabilityClient = {
+      events: {
+        listPublicCalendars: vi.fn(async () => ({
+          notModified: false as const,
+          data: {
+            whatsapp_mode: 'GENERAL' as const,
+            calendars: [PUBLIC_CALENDAR_1],
+          },
+        })),
+        getPublicCalendarSchedule: vi.fn(),
+      },
+    };
+
+    const req = new Request(
+      `https://example.com/api/booking/availability?from=2026-12-07&to=2026-12-13&calendarId=${foreignCalendarId}`,
+      { method: 'GET' },
+    );
+
+    const res = await handleBookingAvailabilityRequest(client, req);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(await res.json()).toMatchObject({
+      success: false,
+      code: 'NO_PUBLIC_CALENDAR',
+    });
+    expect(client.events.getPublicCalendarSchedule).not.toHaveBeenCalled();
+  });
+
+  it('responde 404 NO_PUBLIC_CALENDAR cuando listPublicCalendars devuelve lista vacía', async () => {
+    const client: BookingAvailabilityClient = {
+      events: {
+        listPublicCalendars: vi.fn(async () => ({
+          notModified: false as const,
+          data: {
+            whatsapp_mode: 'GENERAL' as const,
+            calendars: [],
+          },
+        })),
         getPublicCalendarSchedule: vi.fn(),
       },
     };
@@ -100,7 +175,7 @@ describe('handleBookingAvailabilityRequest', () => {
   it('responde 403 MODULE_DISABLED limpiamente cuando events está deshabilitado', async () => {
     const client: BookingAvailabilityClient = {
       events: {
-        listCalendars: vi.fn(async () => {
+        listPublicCalendars: vi.fn(async () => {
           throw new IkedaApiError({
             status: 403,
             code: 'MODULE_DISABLED',
@@ -138,7 +213,7 @@ describe('handleBookingAvailabilityRequest', () => {
     });
   });
 
-  it('rechaza rangos inválidos o métodos distintos de GET con 400 / 405', async () => {
+  it('rechaza rangos inválidos, UUID inválido o métodos distintos de GET con 400 / 405', async () => {
     const postRes = await handleBookingAvailabilityRequest(
       null,
       new Request('https://example.com/api/booking/availability', { method: 'POST' }),
@@ -150,5 +225,13 @@ describe('handleBookingAvailabilityRequest', () => {
       new Request('https://example.com/api/booking/availability?from=2026-12-01&to=2027-02-01'),
     );
     expect(badRangeRes.status).toBe(400);
+
+    const badUuidRes = await handleBookingAvailabilityRequest(
+      null,
+      new Request(
+        'https://example.com/api/booking/availability?from=2026-12-07&to=2026-12-13&calendarId=not-a-uuid',
+      ),
+    );
+    expect(badUuidRes.status).toBe(400);
   });
 });

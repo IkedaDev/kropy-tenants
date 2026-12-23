@@ -1,4 +1,9 @@
 ---
+import {
+  formatMoneyAmount,
+  resolveCatalogItemOffer,
+  type PublicActiveOffer,
+} from '@kropy/astro-kit/offers';
 import type { MeadowServiceItem, MeadowServicesIntro } from '../lib/content';
 import { withBase } from '../lib/base';
 import MeadowIcon from './MeadowIcon.astro';
@@ -6,10 +11,12 @@ import MeadowIcon from './MeadowIcon.astro';
 export interface Props {
   intro: MeadowServicesIntro;
   services: MeadowServiceItem[];
+  offers?: readonly PublicActiveOffer[];
   bookingEnabled: boolean;
 }
 
-const { intro, services, bookingEnabled } = Astro.props;
+const { intro, services, offers = [], bookingEnabled } = Astro.props;
+const now = new Date();
 ---
 
 {services.length > 0 && (
@@ -26,6 +33,10 @@ const { intro, services, bookingEnabled } = Astro.props;
           const href = bookingEnabled
             ? `${withBase('/agendar/')}?service=${encodeURIComponent(service.id)}`
             : '#contacto';
+          const offer =
+            offers.length > 0 && typeof service.basePrice === 'number' && service.basePrice > 0
+              ? resolveCatalogItemOffer(service, offers, now)
+              : null;
           return (
             <a class={`mw-service-item mw-tone-${service.tone}`} href={href}>
               <span class="mw-service-item__ring" aria-hidden="true">
@@ -33,6 +44,20 @@ const { intro, services, bookingEnabled } = Astro.props;
                   <MeadowIcon name={service.iconKey} size={24} />
                 </span>
               </span>
+              {offer && (
+                <span
+                  class={`mw-offer-badge mw-offer-badge--${offer.kind === 'happy_hour' ? 'happy-hour' : 'automatic'}`}
+                  title={
+                    offer.kind === 'happy_hour' && offer.scheduleLabel
+                      ? `${offer.offerName} (${offer.scheduleLabel})`
+                      : offer.offerName
+                  }
+                >
+                  {offer.kind === 'happy_hour'
+                    ? `Happy Hour · ${offer.badgeLabel}`
+                    : offer.badgeLabel}
+                </span>
+              )}
               <h3 class="mw-service-item__title">{service.title}</h3>
               {service.description && (
                 <p class="mw-service-item__desc">{service.description}</p>
@@ -41,7 +66,20 @@ const { intro, services, bookingEnabled } = Astro.props;
                 <span class="mw-service-item__meta">
                   {service.durationLabel && <span>{service.durationLabel}</span>}
                   {service.durationLabel && service.priceLabel && <span aria-hidden="true">·</span>}
-                  {service.priceLabel && <span>{service.priceLabel}</span>}
+                  {offer && offer.kind === 'automatic' ? (
+                    <span class="mw-service-item__pricing">
+                      <del class="mw-price-old">
+                        <span class="mw-sr-only">Precio anterior: </span>
+                        {formatMoneyAmount(offer.basePrice, offer.currency)}
+                      </del>
+                      <span class="mw-price-promo">
+                        <span class="mw-sr-only">Precio promocional: </span>
+                        {formatMoneyAmount(offer.finalPrice, offer.currency)}
+                      </span>
+                    </span>
+                  ) : (
+                    service.priceLabel && <span>{service.priceLabel}</span>
+                  )}
                 </span>
               )}
             </a>

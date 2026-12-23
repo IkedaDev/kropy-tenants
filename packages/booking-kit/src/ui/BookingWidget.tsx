@@ -33,6 +33,9 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({
     now,
     locale,
     labels,
+    calendars,
+    selectedCalendarId,
+    hasNoPublicCalendars,
     allowMultipleServices,
     maxQuantityPerService,
     offersEnabled,
@@ -128,9 +131,56 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({
 
         <div className="bk-cal-card__divider" aria-hidden="true" />
 
-        {loading && <BookingLoadingSkeleton ariaLabel={labels.loadingAriaLabel} />}
+        {calendars.length >= 2 && (
+          <div className="bk-cal-selector-wrap">
+            <span className="bk-cal-selector__label">
+              {labels.calendarSelectorLabel}
+            </span>
+            <div
+              className="bk-cal-selector"
+              role="radiogroup"
+              aria-label={labels.calendarSelectorAriaLabel}
+            >
+              {calendars.map((cal) => {
+                const isSelected = selectedCalendarId === cal.id;
+                return (
+                  <button
+                    key={cal.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    className={`bk-cal-selector__btn ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => flow.selectCalendar(cal.id)}
+                  >
+                    {cal.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-        {!loading && error && (
+        {hasNoPublicCalendars && (
+          <div className="bk-cal-empty-day" role="status">
+            <p>{labels.noCalendarsMessage}</p>
+            {generalContactHref && (
+              <a
+                href={generalContactHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bk-cal-nav-btn"
+              >
+                {labels.generalContactLink}
+              </a>
+            )}
+          </div>
+        )}
+
+        {!hasNoPublicCalendars && loading && (
+          <BookingLoadingSkeleton ariaLabel={labels.loadingAriaLabel} />
+        )}
+
+        {!hasNoPublicCalendars && !loading && error && (
           <BookingErrorState
             message={error}
             labels={labels}
@@ -139,7 +189,7 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({
           />
         )}
 
-        {!loading && !error && model && (
+        {!hasNoPublicCalendars && !loading && !error && model && (
           <>
             {/* Franja de 7 días */}
             <div

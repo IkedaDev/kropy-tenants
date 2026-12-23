@@ -3,7 +3,7 @@ import type {
   BlogArticleSummary,
   CatalogItemView,
   GallerySummary,
-  PublicCalendarSummary,
+  PublicWebCalendarSummary,
   SiteSectionsMap,
 } from '@kropy/astro-kit';
 import { blueprint } from '../blueprint';
@@ -297,19 +297,25 @@ export const DEMO_MEADOW_ARTICLE_SUMMARIES: BlogArticleSummary[] = DEMO_MEADOW_A
   ({ content_html: _html, seo: _seo, ...summary }) => summary,
 );
 
-export const DEMO_MEADOW_CALENDARS: PublicCalendarSummary[] = [
+export const DEMO_MEADOW_CALENDARS: PublicWebCalendarSummary[] = [
   {
-    id: 'demo-calendar-brisa',
-    name: 'Agenda Clínica General',
+    id: 'demo-cal-sofia',
+    name: 'Agenda Dra. Sofía Morales',
+    public_label: 'Dra. Sofía Morales',
+    label: 'Dra. Sofía Morales',
     timezone: 'America/Santiago',
-    is_public: true,
-    working_hours: {
-      mon: [{ start: '09:00', end: '13:00' }, { start: '14:30', end: '18:30' }],
-      tue: [{ start: '09:00', end: '13:00' }, { start: '14:30', end: '18:30' }],
-      wed: [{ start: '09:00', end: '13:00' }, { start: '14:30', end: '18:30' }],
-      thu: [{ start: '09:00', end: '13:00' }, { start: '14:30', end: '18:30' }],
-      fri: [{ start: '09:00', end: '13:00' }, { start: '14:30', end: '18:00' }],
-      sat: [{ start: '09:30', end: '14:00' }],
-    },
+    slot_interval_minutes: 30,
+    contact_phone: null,
+    display_order: 0,
+  },
+  {
+    id: 'demo-cal-nicolas',
+    name: 'Agenda Dr. Nicolás Herrera',
+    public_label: 'Dr. Nicolás Herrera',
+    label: 'Dr. Nicolás Herrera',
+    timezone: 'America/Santiago',
+    slot_interval_minutes: 30,
+    contact_phone: null,
+    display_order: 1,
   },
 ];

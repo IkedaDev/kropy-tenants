@@ -15,7 +15,7 @@ import { withBase } from '../lib/base';
 import { loadSiteBundle } from '../lib/ikeda';
 
 const bundle = await loadSiteBundle();
-const { context, siteStatus, siteName, design, globalSeo, sections, catalog, articles, galleries, navItems } = bundle;
+const { context, siteStatus, siteName, design, globalSeo, sections, catalog, offers, articles, galleries, navItems } = bundle;
 
 const hero = sections.hero;
 const about = sections.about;
@@ -112,6 +112,7 @@ const previewGalleries = galleries.slice(0, 2);
         eyebrow="Catálogo"
         title="Servicios y Productos"
         items={catalog}
+        offers={offers}
         allowHttpUrls={context.allowHttpUrls}
       />
     )

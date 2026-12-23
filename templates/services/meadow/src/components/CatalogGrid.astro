@@ -1,15 +1,22 @@
 ---
 import { formatMoney, type CatalogItemView } from '@kropy/astro-kit';
+import {
+  formatMoneyAmount,
+  resolveCatalogItemOffer,
+  type PublicActiveOffer,
+} from '@kropy/astro-kit/offers';
 import type { MeadowCatalogIntro } from '../lib/content';
 import { withBase } from '../lib/base';
 
 export interface Props {
   intro: MeadowCatalogIntro;
   products: CatalogItemView[];
+  offers?: readonly PublicActiveOffer[];
   whatsappNumber?: string;
 }
 
-const { intro, products, whatsappNumber = '' } = Astro.props;
+const { intro, products, offers = [], whatsappNumber = '' } = Astro.props;
+const now = new Date();
 
 function buildProductActionHref(name: string): string {
   if (whatsappNumber) {
@@ -34,6 +41,10 @@ function buildProductActionHref(name: string): string {
           const isRemote = Boolean(item.image_url && /^https?:\/\//i.test(item.image_url));
           const actionHref = buildProductActionHref(item.name);
           const isExternal = actionHref.startsWith('https://');
+          const offer =
+            offers.length > 0 && item.base_price > 0
+              ? resolveCatalogItemOffer(item, offers, now)
+              : null;
           return (
             <article class="mw-product-card">
               <div class="mw-product-card__media">
@@ -50,14 +61,41 @@ function buildProductActionHref(name: string): string {
                 )}
               </div>
               <div class="mw-product-card__body">
+                {offer && (
+                  <span
+                    class={`mw-offer-badge mw-offer-badge--${offer.kind === 'happy_hour' ? 'happy-hour' : 'automatic'}`}
+                    title={
+                      offer.kind === 'happy_hour' && offer.scheduleLabel
+                        ? `${offer.offerName} (${offer.scheduleLabel})`
+                        : offer.offerName
+                    }
+                  >
+                    {offer.kind === 'happy_hour'
+                      ? `Happy Hour · ${offer.badgeLabel}`
+                      : offer.badgeLabel}
+                  </span>
+                )}
                 <h3 class="mw-product-card__title">{item.name}</h3>
                 {item.description && (
                   <p class="mw-product-card__desc">{item.description}</p>
                 )}
                 <div class="mw-product-card__footer">
-                  <span class="mw-product-card__price">
-                    {formatMoney(item.base_price, item.currency)}
-                  </span>
+                  {offer && offer.kind === 'automatic' ? (
+                    <span class="mw-product-card__pricing">
+                      <del class="mw-price-old">
+                        <span class="mw-sr-only">Precio anterior: </span>
+                        {formatMoneyAmount(offer.basePrice, offer.currency)}
+                      </del>
+                      <span class="mw-product-card__price mw-price-promo">
+                        <span class="mw-sr-only">Precio promocional: </span>
+                        {formatMoneyAmount(offer.finalPrice, offer.currency)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span class="mw-product-card__price">
+                      {formatMoney(item.base_price, item.currency)}
+                    </span>
+                  )}
                   <a
                     class="mw-product-card__action"
                     href={actionHref}

@@ -162,8 +162,24 @@ export interface BookingDraftItem {
   currency: string;
 }
 
+export type BookingWhatsAppMode = 'GENERAL' | 'PER_CALENDAR';
+
+export interface BookingCalendarOption {
+  id: string;
+  /** Visible collaborator or calendar label (`public_label || name`). */
+  label: string;
+  /** Optional IANA timezone for this calendar. */
+  timezone?: string;
+  /** Optional WhatsApp/contact phone used when `whatsappMode === 'PER_CALENDAR'`. */
+  contactPhone?: string | null;
+}
+
 export interface BookingDraft {
   calendarId?: string;
+  /** Visible collaborator label when multiple public calendars are active. */
+  calendarLabel?: string;
+  /** Optional collaborator contact phone resolved from the active calendar. */
+  calendarContactPhone?: string | null;
   resourceId?: string;
   slot: {
     id: string;
@@ -242,6 +258,9 @@ export interface CouponState {
 export interface BookingLabels {
   calendarAriaLabel: string;
   calendarEyebrow: string;
+  calendarSelectorLabel: string;
+  calendarSelectorAriaLabel: string;
+  noCalendarsMessage: string;
   prevWeek: string;
   today: string;
   nextWeek: string;
@@ -296,6 +315,10 @@ export interface BookingLabels {
 export const DEFAULT_BOOKING_LABELS: Readonly<BookingLabels> = {
   calendarAriaLabel: 'Agenda pública de disponibilidad',
   calendarEyebrow: 'Agenda de disponibilidad',
+  calendarSelectorLabel: 'Profesional / Agenda',
+  calendarSelectorAriaLabel: 'Seleccionar profesional o agenda',
+  noCalendarsMessage:
+    'En este momento no hay agendas disponibles en línea. Contáctanos directamente para coordinar tu hora.',
   prevWeek: '← Anterior',
   today: 'Hoy',
   nextWeek: 'Siguiente →',

@@ -347,4 +347,126 @@ describe('useBookingFlow', () => {
     expect(hook.current.couponState.status).toBe('applied');
     expect(hook.current.pricingSummary?.finalPrice).toBe(21_250);
   });
+
+  it('soporta 0, 1 y 2+ calendarios: oculta selector con <=1, aborta en vuelo y resetea slot al cambiar colaborador', async () => {
+    const calendars = [
+      {
+        id: 'cal-sofia',
+        label: 'Dra. Sofía Morales',
+        timezone: 'America/Santiago',
+        contactPhone: '+56922223333',
+      },
+      {
+        id: 'cal-nicolas',
+        label: 'Dr. Nicolás Herrera',
+        timezone: 'America/Santiago',
+        contactPhone: null,
+      },
+    ];
+
+    // 1) 0 calendarios: no consulta disponibilidad y degrada limpio
+    const zeroFetch = vi.fn(async () => SAMPLE_SCHEDULE);
+    const zeroHook = await mountHook({
+      availabilitySource: { fetchWeek: zeroFetch },
+      services: SERVICES,
+      calendars: [],
+      initialNow: FIXED_NOW,
+      clockRefreshMs: 0,
+      readServiceFromUrlParam: false,
+    });
+    expect(zeroHook.current.hasNoPublicCalendars).toBe(true);
+    expect(zeroHook.current.loading).toBe(false);
+    expect(zeroFetch).not.toHaveBeenCalled();
+
+    // Unmount before next mount
+    await act(async () => {
+      mountedRoot!.unmount();
+    });
+    mountedRoot = null;
+    mountedContainer!.remove();
+    mountedContainer = null;
+
+    // 2) 1 calendario en BookingWidget: NO renderiza selector de colaborador
+    mountedContainer = document.createElement('div');
+    document.body.appendChild(mountedContainer);
+    mountedRoot = createRoot(mountedContainer);
+    await act(async () => {
+      mountedRoot!.render(
+        <BookingWidget
+          availabilitySource={{ fetchWeek: vi.fn(async () => SAMPLE_SCHEDULE) }}
+          services={SERVICES}
+          calendars={[calendars[0]!]}
+          initialNow={FIXED_NOW}
+          clockRefreshMs={0}
+          readServiceFromUrlParam={false}
+        />,
+      );
+    });
+    expect(mountedContainer.querySelector('.bk-cal-selector')).toBeNull();
+
+    // 3) 2+ calendarios en BookingWidget: renderiza selector, aborta fetch en vuelo y resetea slot
+    const signals: AbortSignal[] = [];
+    const requestedCalendarIds: Array<string | undefined> = [];
+    let resolveFirst!: (data: PublicScheduleData) => void;
+    let callCount = 0;
+
+    const multiSource: AvailabilitySource = {
+      fetchWeek: vi.fn((q: AvailabilityQuery) => {
+        callCount += 1;
+        requestedCalendarIds.push(q.calendarId);
+        if (q.signal) signals.push(q.signal);
+        if (callCount === 1) {
+          return new Promise<PublicScheduleData>((resolve) => {
+            resolveFirst = resolve;
+          });
+        }
+        return Promise.resolve(SAMPLE_SCHEDULE);
+      }),
+    };
+
+    await act(async () => {
+      mountedRoot!.render(
+        <BookingWidget
+          availabilitySource={multiSource}
+          services={SERVICES}
+          calendars={calendars}
+          initialNow={FIXED_NOW}
+          clockRefreshMs={0}
+          readServiceFromUrlParam={false}
+        />,
+      );
+    });
+
+    const buttons = mountedContainer.querySelectorAll<HTMLButtonElement>('.bk-cal-selector__btn');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]!.textContent).toBe('Dra. Sofía Morales');
+    expect(buttons[1]!.textContent).toBe('Dr. Nicolás Herrera');
+    expect(buttons[0]!.getAttribute('aria-checked')).toBe('true');
+    expect(requestedCalendarIds[0]).toBe('cal-sofia');
+    expect(signals[0]!.aborted).toBe(false);
+
+    // Cambiar de colaborador mientras el 1er fetch sigue en vuelo -> debe abortar el 1ro y recargar con cal-nicolas
+    await act(async () => {
+      buttons[1]!.click();
+    });
+    expect(signals[0]!.aborted).toBe(true);
+    expect(requestedCalendarIds[1]).toBe('cal-nicolas');
+    expect(buttons[1]!.getAttribute('aria-checked')).toBe('true');
+
+    // Resolver la promesa abortada tarde no debe romper el estado
+    resolveFirst(SAMPLE_SCHEDULE);
+
+    // Seleccionar un slot y luego volver al 1er colaborador -> debe limpiar selectedSlot
+    const slotBtn = mountedContainer.querySelector<HTMLButtonElement>('.bk-cal-slot');
+    expect(slotBtn).not.toBeNull();
+    await act(async () => {
+      slotBtn!.click();
+    });
+    expect(mountedContainer.querySelector('.bk-selection-box.is-ready')).not.toBeNull();
+
+    await act(async () => {
+      buttons[0]!.click();
+    });
+    expect(mountedContainer.querySelector('.bk-selection-box.is-ready')).toBeNull();
+  });
 });

@@ -34,7 +34,8 @@
     "react-dom": ">=18.0.0"
   },
   "dependencies": {
-    "@ikedadev/sdk": "catalog:"
+    "@ikedadev/sdk": "catalog:",
+    "@kropy/astro-kit": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.2.7",

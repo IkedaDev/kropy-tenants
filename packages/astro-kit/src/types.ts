@@ -1,5 +1,6 @@
 import type {
   Article,
+  CalendarWhatsappMode,
   CatalogItem as SdkCatalogItem,
   IkedaClient,
   IkedaServiceName,
@@ -98,6 +99,7 @@ export interface CatalogItemView {
   name: string;
   description: string | null;
   item_type: SdkCatalogItem['item_type'];
+  category_id?: string | null;
   base_price: number;
   currency: string;
   duration_minutes?: number;
@@ -180,4 +182,16 @@ export interface PublicCalendarSummary {
   working_hours: Record<string, unknown> | null;
 }
 
-export type { Article, SdkCatalogItem, SdkSiteSection };
+export interface PublicWebCalendarSummary {
+  id: string;
+  name: string;
+  public_label: string | null;
+  /** Display label for public visitors (`public_label || name`). */
+  label: string;
+  timezone: string;
+  slot_interval_minutes: number;
+  contact_phone: string | null;
+  display_order: number;
+}
+
+export type { Article, CalendarWhatsappMode, SdkCatalogItem, SdkSiteSection };

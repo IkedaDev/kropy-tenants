@@ -7,8 +7,10 @@ import {
   createWhatsAppSubmitAdapter,
 } from '@kropy/booking-kit/adapters';
 import type {
+  BookingCalendarOption,
   BookingLabels,
   BookingServiceItem,
+  BookingWhatsAppMode,
 } from '@kropy/booking-kit/headless';
 import { BookingWidget } from '@kropy/booking-kit/ui';
 import '@kropy/booking-kit/ui/styles.css';
@@ -17,7 +19,8 @@ import './meadow-booking-theme.css';
 export interface MeadowBookingIslandProps {
   brandName: string;
   isDemoMode: boolean;
-  calendarId?: string | null;
+  calendars?: BookingCalendarOption[];
+  whatsappMode?: BookingWhatsAppMode;
   timezone?: string;
   slotDurationMinutes?: number;
   whatsappNumber?: string;
@@ -29,7 +32,8 @@ export interface MeadowBookingIslandProps {
 export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
   brandName,
   isDemoMode,
-  calendarId,
+  calendars = [],
+  whatsappMode = 'GENERAL',
   timezone = 'America/Santiago',
   slotDurationMinutes = 30,
   whatsappNumber = '',
@@ -39,6 +43,7 @@ export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
 }) => {
   // Candado estricto Demo-Only:
   // Los presets demo SOLO se instancian cuando la plantilla compiló sin `IKEDA_API_KEY`.
+  // Comparte exactamente los mismos `services`, `timezone` y alcance `ITEMS` que `loadMeadowBundle`.
   const demoPreset = useMemo(() => {
     if (!isDemoMode) return null;
     return createDemoOffersPreset({
@@ -47,6 +52,7 @@ export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
       currency: services[0]?.currency ?? 'CLP',
       couponCode: 'DEMO',
       couponPercentBps: 1500,
+      happyHourTargetScope: 'ITEMS',
     });
   }, [isDemoMode, services, timezone]);
 
@@ -72,12 +78,13 @@ export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
     () =>
       createWhatsAppSubmitAdapter({
         phone: whatsappNumber,
+        whatsappMode,
         businessName: brandName,
         locale: 'es-CL',
         sessionPluralLabel: 'sesiones',
         generalMessage: `Hola, revisé la agenda en la web de ${brandName} y me gustaría consultar por una hora disponible.`,
       }),
-    [whatsappNumber, brandName],
+    [whatsappNumber, whatsappMode, brandName],
   );
 
   const labels = useMemo<Partial<BookingLabels>>(
@@ -90,7 +97,11 @@ export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
     [brandName, isDemoMode],
   );
 
-  const effectiveOffers = isDemoMode ? (demoPreset?.offers ?? []) : offers;
+  const effectiveOffers = isDemoMode
+    ? offers.length > 0
+      ? offers
+      : (demoPreset?.offers ?? [])
+    : offers;
   const effectiveOffersEnabled = isDemoMode ? true : offersEnabled;
 
   return (
@@ -106,7 +117,8 @@ export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
       quoteEvaluator={isDemoMode ? demoPreset?.quoteEvaluator : undefined}
       enableOffers={effectiveOffersEnabled}
       allowMultipleServices={true}
-      calendarId={!isDemoMode && calendarId ? calendarId : undefined}
+      calendars={calendars}
+      whatsappMode={whatsappMode}
       defaultTimezone={timezone}
       locale="es-CL"
       currency={services[0]?.currency ?? 'CLP'}

@@ -1,6 +1,7 @@
 import type { PublicActiveOffer } from '@ikedadev/sdk';
 import {
   buildSafeCssVarsRule,
+  createDemoPublicOffers,
   createTenantClient,
   extractGlobalSeoSettings,
   fetchActiveOffersModule,
@@ -9,21 +10,21 @@ import {
   fetchCatalogModule,
   fetchGalleriesModule,
   fetchGalleryBySlug,
-  fetchPublicCalendarsModule,
+  fetchPublicWebCalendarsModule,
   fetchSiteSections,
   fetchSiteSettings,
   formatMoney,
   resolveSiteSettings,
   resolveSiteStatus,
   sanitizeHexColor,
-  sanitizeSafeUrl,
   type BlogArticleDetail,
   type BlogArticleSummary,
+  type CalendarWhatsappMode,
   type CatalogItemView,
   type GalleryDetail,
   type GallerySummary,
   type ModuleAvailability,
-  type PublicCalendarSummary,
+  type PublicWebCalendarSummary,
   type ResolvedGlobalSeo,
   type SiteSectionsMap,
   type SiteSettings,
@@ -61,20 +62,6 @@ function readEnvTheme(): string | undefined {
     process.env.SITE_THEME?.trim().toLowerCase() ||
     '';
   return VALID_MEADOW_THEMES.has(raw) ? raw : undefined;
-}
-
-function readPublicApiUrl(allowHttp: boolean): string | null {
-  const raw =
-    import.meta.env.PUBLIC_API_URL?.trim() || process.env.PUBLIC_API_URL?.trim() || '';
-  if (!raw) return null;
-  const safe = sanitizeSafeUrl(raw, { allowHttp, allowRelative: false });
-  return safe ? safe.replace(/\/+$/, '') : null;
-}
-
-function readPublicCalendarId(): string | null {
-  const raw =
-    import.meta.env.PUBLIC_CALENDAR_ID?.trim() || process.env.PUBLIC_CALENDAR_ID?.trim() || '';
-  return raw || null;
 }
 
 /**
@@ -135,12 +122,10 @@ export interface ResolvedBookingConfig {
   enabled: boolean;
   status: ModuleAvailability;
   isDemoMode: boolean;
-  publicApiUrl: string | null;
-  calendarId: string | null;
-  calendarName: string;
+  whatsappMode: CalendarWhatsappMode;
+  calendars: PublicWebCalendarSummary[];
   timezone: string;
   slotDurationMinutes: number;
-  workingHours: Record<string, unknown> | null;
 }
 
 export interface LoadedMeadowBundle {
@@ -312,7 +297,7 @@ function mapCatalogServices(items: CatalogItemView[]): MeadowServiceItem[] {
         priceLabel: item.base_price > 0 ? formatMoney(item.base_price, item.currency) : '',
         basePrice: item.base_price,
         currency: item.currency || 'CLP',
-        categoryId: null,
+        categoryId: item.category_id ?? null,
         tone,
       };
     });
@@ -383,12 +368,10 @@ export async function loadMeadowBundle(
         enabled: false,
         status: 'SUSPENDED',
         isDemoMode: false,
-        publicApiUrl: null,
-        calendarId: null,
-        calendarName: 'Agenda',
+        whatsappMode: 'GENERAL',
+        calendars: [],
         timezone: 'America/Santiago',
         slotDurationMinutes: 30,
-        workingHours: null,
       },
       navItems: [],
     };
@@ -401,8 +384,9 @@ export async function loadMeadowBundle(
   let blogStatus: ModuleAvailability;
   let catalogItems: CatalogItemView[];
   let catalogStatus: ModuleAvailability;
-  let calendars: PublicCalendarSummary[];
+  let calendars: PublicWebCalendarSummary[];
   let calendarStatus: ModuleAvailability;
+  let whatsappMode: CalendarWhatsappMode;
   let offers: PublicActiveOffer[];
   let offersStatus: ModuleAvailability;
   let remoteSettings: SiteSettings | null = null;
@@ -417,6 +401,7 @@ export async function loadMeadowBundle(
     catalogStatus = catalogItems.length > 0 ? 'ENABLED' : 'EMPTY';
     calendars = DEMO_MEADOW_CALENDARS;
     calendarStatus = 'ENABLED';
+    whatsappMode = 'GENERAL';
     offers = [];
     offersStatus = 'ENABLED';
   } else {
@@ -435,7 +420,7 @@ export async function loadMeadowBundle(
       fetchGalleriesModule(context.client, loaderOptions),
       fetchBlogModule(context.client, { ...loaderOptions, limit: 24 }),
       fetchCatalogModule(context.client, { ...loaderOptions, limit: 48 }),
-      fetchPublicCalendarsModule(context.client, loaderOptions),
+      fetchPublicWebCalendarsModule(context.client, loaderOptions),
       fetchActiveOffersModule(context.client, loaderOptions),
     ]);
 
@@ -449,6 +434,7 @@ export async function loadMeadowBundle(
     catalogStatus = catalogMod.status;
     calendars = calendarMod.items;
     calendarStatus = calendarMod.status;
+    whatsappMode = calendarMod.whatsappMode;
     offers = offersMod.items;
     offersStatus = offersMod.status;
   }
@@ -467,35 +453,41 @@ export async function loadMeadowBundle(
       ? catalogItems.filter((item) => item.item_type !== 'SERVICE').slice(0, 8)
       : [];
 
-  // Resolve public availability calendar
-  const explicitCalendarId = readPublicCalendarId() ?? content.bookingBanner?.calendarId ?? null;
-  const matchedCalendar = explicitCalendarId
-    ? calendars.find((c) => c.id === explicitCalendarId) ?? calendars[0] ?? null
-    : calendars[0] ?? null;
-
-  const resolvedCalendarId = explicitCalendarId ?? matchedCalendar?.id ?? null;
-  const publicApiUrl = readPublicApiUrl(context.allowHttpUrls === true);
+  // Resolve public web calendars strictly from `events.listPublicCalendars()` (zero env var overrides)
+  const primaryCalendar = calendars[0] ?? null;
   const isStrictDemoMode = Boolean(!context.client && siteStatus.isDemoMode);
   const bookingEnabled =
     design.showBooking &&
     calendarStatus !== 'DISABLED' &&
-    Boolean(
-      isStrictDemoMode ||
-        (calendarStatus === 'ENABLED' && resolvedCalendarId) ||
-        explicitCalendarId,
-    );
+    calendars.length > 0 &&
+    Boolean(isStrictDemoMode || calendarStatus === 'ENABLED');
 
   const booking: ResolvedBookingConfig = {
     enabled: bookingEnabled,
     status: bookingEnabled ? 'ENABLED' : calendarStatus,
     isDemoMode: isStrictDemoMode,
-    publicApiUrl,
-    calendarId: resolvedCalendarId,
-    calendarName: matchedCalendar?.name ?? 'Agenda de disponibilidad',
-    timezone: matchedCalendar?.timezone ?? 'America/Santiago',
-    slotDurationMinutes: content.bookingBanner?.slotDurationMinutes ?? 30,
-    workingHours: matchedCalendar?.working_hours ?? null,
+    whatsappMode,
+    calendars,
+    timezone: primaryCalendar?.timezone ?? 'America/Santiago',
+    slotDurationMinutes:
+      primaryCalendar?.slot_interval_minutes ??
+      content.bookingBanner?.slotDurationMinutes ??
+      30,
   };
+
+  // Candado estricto Demo-Only:
+  // En modo demo (sin `IKEDA_API_KEY`), genera exactamente las mismas ofertas
+  // para Home (ServicesStrip) y `/agendar` (MeadowBookingIsland), restringiendo
+  // el Happy Hour únicamente a servicios (`happyHourTargetScope: 'ITEMS'`).
+  if (isStrictDemoMode) {
+    offers = createDemoPublicOffers({
+      items: serviceItems,
+      timezone: booking.timezone,
+      currency: serviceItems[0]?.currency ?? 'CLP',
+      happyHourTargetScope: 'ITEMS',
+    });
+    offersStatus = 'ENABLED';
+  }
 
   const navItems = buildNavItems(content, {
     hasServices: serviceItems.length > 0,

@@ -156,6 +156,62 @@
   margin: 20px 0 22px;
 }
 
+/* Selector multi-colaborador (solo visible cuando calendars.length >= 2) */
+.bk-cal-selector-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.bk-cal-selector__label {
+  font-size: 12.8px;
+  font-weight: 600;
+  color: var(--bk-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.bk-cal-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bk-cal-selector__btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 9px 15px;
+  min-height: 40px;
+  max-width: 100%;
+  border-radius: var(--bk-radius-pill);
+  border: 1px solid var(--bk-border);
+  background-color: var(--bk-surface-muted);
+  color: var(--bk-text);
+  cursor: pointer;
+  transition: var(--bk-transition);
+}
+
+.bk-cal-selector__btn:hover:not(.is-selected) {
+  border-color: var(--bk-primary);
+  background-color: var(--bk-primary-soft);
+  color: var(--bk-primary);
+}
+
+.bk-cal-selector__btn.is-selected {
+  background-color: var(--bk-primary);
+  border-color: var(--bk-primary);
+  color: var(--bk-text-inverse);
+  box-shadow: 0 4px 12px -4px var(--bk-primary-shadow);
+}
+
+.bk-cal-selector__btn:focus-visible {
+  outline: 2px solid var(--bk-primary);
+  outline-offset: 2px;
+}
+
 .bk-cal-card__footer {
   margin-top: 22px;
   padding: 12.5px 16px;

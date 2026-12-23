@@ -1,6 +1,9 @@
 ---
 import { resolveSiteSeo } from '@kropy/astro-kit';
-import type { BookingServiceItem } from '@kropy/booking-kit/headless';
+import type {
+  BookingCalendarOption,
+  BookingServiceItem,
+} from '@kropy/booking-kit/headless';
 import ServicesLayout from '../../layouts/ServicesLayout.astro';
 import MeadowBookingIsland from '../../components/MeadowBookingIsland';
 import { loadMeadowBundle } from '../../lib/ikeda';
@@ -50,6 +53,13 @@ const bookingServices: BookingServiceItem[] = serviceItems.map((svc) => ({
   categoryId: svc.categoryId ?? null,
 }));
 
+const bookingCalendars: BookingCalendarOption[] = booking.calendars.map((cal) => ({
+  id: cal.id,
+  label: cal.label,
+  timezone: cal.timezone,
+  contactPhone: cal.contact_phone,
+}));
+
 const seo = resolveSiteSeo({
   siteStatus,
   globalSeo,
@@ -95,7 +105,8 @@ const seo = resolveSiteSeo({
         client:load
         brandName={siteName}
         isDemoMode={booking.isDemoMode}
-        calendarId={booking.calendarId}
+        calendars={bookingCalendars}
+        whatsappMode={booking.whatsappMode}
         timezone={booking.timezone}
         slotDurationMinutes={booking.slotDurationMinutes}
         whatsappNumber={content.contact?.whatsappNumber ?? ''}
