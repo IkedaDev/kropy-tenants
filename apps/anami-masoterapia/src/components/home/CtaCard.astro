@@ -134,7 +134,7 @@ const isRemote = /^https?:\/\//i.test(imageUrl);
       font-size: 1.24rem;
       text-transform: uppercase;
       letter-spacing: 0.2em;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
       font-weight: $font-weight-medium;
       margin-bottom: 1.2rem;
     }

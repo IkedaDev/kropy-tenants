@@ -10,15 +10,15 @@ import {
   fetchPublicWeekSchedule,
   getCachedWeekSchedule,
 } from "../api/scheduleClient";
-import { requestOfferQuote, type PublicQuoteResult } from "../api/quoteClient";
+import { requestOfferQuote } from "../api/quoteClient";
 import { buildWeekSchedule } from "../utils/scheduleEngine";
 import {
   DEFAULT_TIMEZONE,
   addDaysToDateKey,
   buildZonedSlotTimestamp,
-  formatWeekRangeLabel,
   getMondayOfWeekKey,
   getZonedDateParts,
+  parseDateKey,
 } from "../utils/timezone";
 import {
   evaluateServiceOffersAt,
@@ -36,19 +36,34 @@ import {
   AgendaErrorState,
   AgendaLoadingSkeleton,
 } from "./AgendaStates";
+import { ServiceSelect } from "./ServiceSelect";
 import "../styles/agenda.scss";
 
 export interface AgendaCalendarProps {
+  siteName?: string;
   whatsappPhone?: string;
   services?: AgendaServiceItem[];
   offers?: PublicActiveOffer[];
+}
+
+interface SelectedServiceEntry {
+  serviceId: string;
+  quantity: number;
+}
+
+interface AggregatedCouponQuote {
+  currency: string;
+  subtotal: number;
+  discountTotal: number;
+  finalTotal: number;
+  benefitLabel: string;
 }
 
 interface CouponState {
   status: "idle" | "loading" | "applied" | "rejected" | "fallback";
   code: string | null;
   message: string | null;
-  quote: PublicQuoteResult["quote"];
+  quote: AggregatedCouponQuote | null;
 }
 
 interface DayTimeSlotPill {
@@ -68,22 +83,54 @@ const INITIAL_COUPON_STATE: CouponState = {
   quote: null,
 };
 
+const SHORT_MONTHS_ES = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+] as const;
+
+function formatCompactWeekRange(startKey: string, endKey: string): string {
+  const s = parseDateKey(startKey);
+  const e = parseDateKey(endKey);
+  const sMonth = SHORT_MONTHS_ES[s.month - 1] ?? "";
+  const eMonth = SHORT_MONTHS_ES[e.month - 1] ?? "";
+
+  if (s.year === e.year && s.month === e.month) {
+    return `${s.day} – ${e.day} ${eMonth}`;
+  }
+  if (s.year === e.year) {
+    return `${s.day} ${sMonth} – ${e.day} ${eMonth}`;
+  }
+  return `${s.day} ${sMonth} – ${e.day} ${eMonth} ${e.year}`;
+}
+
 function buildDayTimeSlots(
   day: DaySchedule,
   timezone: string,
-  selectedService: AgendaServiceItem | null,
+  selectedServices: AgendaServiceItem[],
   offers: PublicActiveOffer[],
   now: Date
 ): DayTimeSlotPill[] {
   return day.availableSlots.map((slot) => {
     let isHappyHour = false;
-    if (selectedService && offers.length > 0) {
+    if (selectedServices.length > 0 && offers.length > 0) {
       const ts = buildZonedSlotTimestamp(day.dateKey, slot.startMin, timezone);
-      const evaluation = evaluateServiceOffersAt(selectedService, offers, {
-        now,
-        scheduleAt: ts.date,
+      isHappyHour = selectedServices.some((svc) => {
+        const evaluation = evaluateServiceOffersAt(svc, offers, {
+          now,
+          scheduleAt: ts.date,
+        });
+        return evaluation.isHappyHour && evaluation.discountAmount > 0;
       });
-      isHappyHour = evaluation.isHappyHour && evaluation.discountAmount > 0;
     }
 
     return {
@@ -99,6 +146,7 @@ function buildDayTimeSlots(
 }
 
 export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
+  siteName = "Anami Masoterapia",
   whatsappPhone,
   services = [],
   offers = [],
@@ -106,8 +154,8 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
   const [now, setNow] = useState<Date>(() => new Date());
   const [timezone, setTimezone] = useState<string>(DEFAULT_TIMEZONE);
 
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
-    () => services[0]?.id ?? null
+  const [selectedItems, setSelectedItems] = useState<SelectedServiceEntry[]>(
+    () => (services[0] ? [{ serviceId: services[0].id, quantity: 1 }] : [])
   );
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlotInfo | null>(null);
   const [clientName, setClientName] = useState<string>("");
@@ -129,13 +177,53 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
       (s) => s.id.toLowerCase() === requestedId.toLowerCase()
     );
     if (match) {
-      setSelectedServiceId(match.id);
+      setSelectedItems([{ serviceId: match.id, quantity: 1 }]);
     }
   }, [services]);
 
-  const selectedService = useMemo(
-    () => services.find((s) => s.id === selectedServiceId) ?? services[0] ?? null,
-    [services, selectedServiceId]
+  const serviceById = useMemo(
+    () => new Map(services.map((s) => [s.id, s])),
+    [services]
+  );
+
+  const resolvedSelectedLines = useMemo(() => {
+    return selectedItems
+      .map((entry) => {
+        const service = serviceById.get(entry.serviceId);
+        if (!service || entry.quantity <= 0) return null;
+        return { service, quantity: entry.quantity };
+      })
+      .filter(
+        (line): line is { service: AgendaServiceItem; quantity: number } =>
+          line !== null
+      );
+  }, [selectedItems, serviceById]);
+
+  const selectedQuantities = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const line of resolvedSelectedLines) {
+      map[line.service.id] = line.quantity;
+    }
+    return map;
+  }, [resolvedSelectedLines]);
+
+  const selectedServicesList = useMemo(
+    () => resolvedSelectedLines.map((l) => l.service),
+    [resolvedSelectedLines]
+  );
+
+  const totalSessionsCount = useMemo(
+    () => resolvedSelectedLines.reduce((acc, l) => acc + l.quantity, 0),
+    [resolvedSelectedLines]
+  );
+
+  const totalDurationMinutes = useMemo(
+    () =>
+      resolvedSelectedLines.reduce(
+        (acc, l) => acc + l.service.durationMinutes * l.quantity,
+        0
+      ),
+    [resolvedSelectedLines]
   );
 
   const todayParts = useMemo(
@@ -258,11 +346,11 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     return buildDayTimeSlots(
       activeDay,
       model.timezone,
-      selectedService,
+      selectedServicesList,
       offers,
       now
     );
-  }, [activeDay, model, selectedService, offers, now]);
+  }, [activeDay, model, selectedServicesList, offers, now]);
 
   const clearCoupon = useCallback((notice?: string) => {
     couponAbortRef.current?.abort();
@@ -271,7 +359,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
       if (prev.status === "applied" || prev.status === "fallback") {
         setCouponResetNotice(
           notice ??
-            "Al cambiar de servicio u horario, vuelve a aplicar tu código para validar el descuento."
+            "Al cambiar servicios u horario, vuelve a aplicar tu código para validar el descuento."
         );
       } else {
         setCouponResetNotice(null);
@@ -280,13 +368,49 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     });
   }, []);
 
-  const handleSelectService = useCallback(
+  const handleAddService = useCallback(
     (serviceId: string) => {
-      if (serviceId === selectedServiceId) return;
-      setSelectedServiceId(serviceId);
+      setSelectedItems((prev) => {
+        const existing = prev.find((item) => item.serviceId === serviceId);
+        if (existing) {
+          return prev.map((item) =>
+            item.serviceId === serviceId
+              ? { ...item, quantity: Math.min(10, item.quantity + 1) }
+              : item
+          );
+        }
+        return [...prev, { serviceId, quantity: 1 }];
+      });
       clearCoupon();
     },
-    [selectedServiceId, clearCoupon]
+    [clearCoupon]
+  );
+
+  const handleChangeQuantity = useCallback(
+    (serviceId: string, delta: number) => {
+      setSelectedItems((prev) => {
+        const updated = prev
+          .map((item) =>
+            item.serviceId === serviceId
+              ? { ...item, quantity: Math.min(10, item.quantity + delta) }
+              : item
+          )
+          .filter((item) => item.quantity > 0);
+        return updated;
+      });
+      clearCoupon();
+    },
+    [clearCoupon]
+  );
+
+  const handleRemoveService = useCallback(
+    (serviceId: string) => {
+      setSelectedItems((prev) =>
+        prev.filter((item) => item.serviceId !== serviceId)
+      );
+      clearCoupon();
+    },
+    [clearCoupon]
   );
 
   const handleSelectDay = useCallback((dateKey: string) => {
@@ -348,7 +472,9 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
   const handleApplyCoupon = useCallback(
     async (e: React.SyntheticEvent<HTMLFormElement>) => {
       e.preventDefault();
-      if (!selectedService || couponState.status === "loading") return;
+      if (resolvedSelectedLines.length === 0 || couponState.status === "loading") {
+        return;
+      }
 
       const normalizedCode = couponInput.trim().toUpperCase();
       if (!normalizedCode) {
@@ -374,36 +500,80 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
       });
 
       try {
-        const result = await requestOfferQuote(
-          {
-            item_id: selectedService.id,
-            quantity: 1,
-            schedule_at: selectedSlot?.scheduleAtIso ?? null,
-            coupon_code: normalizedCode,
-          },
-          controller.signal
+        const results = await Promise.all(
+          resolvedSelectedLines.map((line) =>
+            requestOfferQuote(
+              {
+                item_id: line.service.id,
+                quantity: line.quantity,
+                schedule_at: selectedSlot?.scheduleAtIso ?? null,
+                coupon_code: normalizedCode,
+              },
+              controller.signal
+            )
+          )
         );
 
         if (controller.signal.aborted) return;
 
-        if (result.mode === "fallback") {
+        const hasFallback = results.some((r) => r.mode === "fallback");
+        const appliedResults = results.filter((r) => r.coupon_applied && r.quote);
+
+        if (appliedResults.length > 0) {
+          let subtotal = 0;
+          let discountTotal = 0;
+          let finalTotal = 0;
+          const offerLabels = new Set<string>();
+          const currency =
+            appliedResults[0].quote?.currency ||
+            resolvedSelectedLines[0].service.currency;
+
+          resolvedSelectedLines.forEach((line, idx) => {
+            const res = results[idx];
+            if (res?.coupon_applied && res.quote) {
+              subtotal += res.quote.subtotal;
+              discountTotal += res.quote.discount_total;
+              finalTotal += res.quote.final_total;
+              for (const o of res.quote.applied_offers) {
+                offerLabels.add(o.code ? `${o.name} (${o.code})` : o.name);
+              }
+            } else {
+              const localEval = evaluateServiceOffersAt(line.service, offers, {
+                now,
+                scheduleAt: selectedSlot?.scheduleAtDate ?? null,
+              });
+              subtotal += localEval.basePrice * line.quantity;
+              discountTotal += localEval.discountAmount * line.quantity;
+              finalTotal += localEval.finalPrice * line.quantity;
+              if (localEval.discountAmount > 0 && localEval.appliedOffer) {
+                offerLabels.add(localEval.appliedOffer.name);
+              }
+            }
+          });
+
           setCouponState({
-            status: "fallback",
-            code: normalizedCode,
-            message:
-              result.message ||
-              "No fue posible validar el código en línea. Lo incluiremos en tu mensaje de WhatsApp.",
-            quote: result.quote,
+            status: "applied",
+            code: appliedResults[0].coupon_code ?? normalizedCode,
+            message: "Código de descuento aplicado.",
+            quote: {
+              currency,
+              subtotal,
+              discountTotal,
+              finalTotal,
+              benefitLabel:
+                Array.from(offerLabels).join(" + ") || `Cupón ${normalizedCode}`,
+            },
           });
           return;
         }
 
-        if (result.coupon_applied && result.quote) {
+        if (hasFallback) {
           setCouponState({
-            status: "applied",
-            code: result.coupon_code ?? normalizedCode,
-            message: result.message || "Código de descuento aplicado.",
-            quote: result.quote,
+            status: "fallback",
+            code: normalizedCode,
+            message:
+              "No fue posible validar el código en línea. Lo incluiremos en tu mensaje de WhatsApp.",
+            quote: null,
           });
           return;
         }
@@ -412,9 +582,9 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
           status: "rejected",
           code: null,
           message:
-            result.message ||
-            "El código no es válido o no aplica para este servicio y horario.",
-          quote: result.quote,
+            results[0]?.message ||
+            "El código no es válido o no aplica para los servicios y horario elegidos.",
+          quote: null,
         });
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -427,7 +597,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
         });
       }
     },
-    [selectedService, selectedSlot, couponInput, couponState.status]
+    [resolvedSelectedLines, selectedSlot, couponInput, couponState.status, offers, now]
   );
 
   const handleRemoveCoupon = useCallback(() => {
@@ -437,85 +607,89 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     setCouponState(INITIAL_COUPON_STATE);
   }, []);
 
-  const selectedServiceBadge = useMemo(() => {
-    if (!selectedService) return null;
-    return getServiceCardOfferBadge(selectedService, offers, now);
-  }, [selectedService, offers, now]);
-
-  const hasHappyHourForService = useMemo(() => {
-    if (!selectedService) return false;
-    return offers.some(
-      (offer) =>
-        isOfferCurrentlyValid(offer, now) &&
-        hasOfferSchedule(offer) &&
-        isOfferTargetingService(offer, selectedService)
+  const hasHappyHourForSelection = useMemo(() => {
+    if (selectedServicesList.length === 0) return false;
+    return selectedServicesList.some((svc) =>
+      offers.some(
+        (offer) =>
+          isOfferCurrentlyValid(offer, now) &&
+          hasOfferSchedule(offer) &&
+          isOfferTargetingService(offer, svc)
+      )
     );
-  }, [offers, selectedService, now]);
-
-  const localOfferEval = useMemo(() => {
-    if (!selectedService) return null;
-    return evaluateServiceOffersAt(selectedService, offers, {
-      now,
-      scheduleAt: selectedSlot?.scheduleAtDate ?? null,
-    });
-  }, [selectedService, offers, now, selectedSlot]);
+  }, [offers, selectedServicesList, now]);
 
   const pricingSummary = useMemo(() => {
-    if (!selectedService) return null;
+    if (resolvedSelectedLines.length === 0) return null;
 
     if (couponState.status === "applied" && couponState.quote) {
       const q = couponState.quote;
-      const offerNames = q.applied_offers
-        .map((o) => (o.code ? `${o.name} (${o.code})` : o.name))
-        .join(" + ");
       return {
-        currency: q.currency || selectedService.currency,
+        currency: q.currency,
         basePrice: q.subtotal,
-        discountAmount: q.discount_total,
-        finalPrice: q.final_total,
-        benefitLabel:
-          offerNames || (couponState.code ? `Cupón ${couponState.code}` : "Descuento aplicado"),
+        discountAmount: q.discountTotal,
+        finalPrice: q.finalTotal,
+        benefitLabel: q.benefitLabel,
         isCoupon: true,
         isHappyHour: false,
       };
     }
 
-    if (localOfferEval && localOfferEval.discountAmount > 0 && localOfferEval.appliedOffer) {
-      return {
-        currency: localOfferEval.currency,
-        basePrice: localOfferEval.basePrice,
-        discountAmount: localOfferEval.discountAmount,
-        finalPrice: localOfferEval.finalPrice,
-        benefitLabel: localOfferEval.isHappyHour
-          ? `Happy Hour · ${localOfferEval.appliedOffer.name}`
-          : localOfferEval.appliedOffer.name,
-        isCoupon: false,
-        isHappyHour: localOfferEval.isHappyHour,
-      };
+    const currency = resolvedSelectedLines[0].service.currency;
+    let basePrice = 0;
+    let discountAmount = 0;
+    let finalPrice = 0;
+    let hasHappyHour = false;
+    const labels = new Set<string>();
+
+    for (const line of resolvedSelectedLines) {
+      const evaluation = evaluateServiceOffersAt(line.service, offers, {
+        now,
+        scheduleAt: selectedSlot?.scheduleAtDate ?? null,
+      });
+      basePrice += evaluation.basePrice * line.quantity;
+      discountAmount += evaluation.discountAmount * line.quantity;
+      finalPrice += evaluation.finalPrice * line.quantity;
+
+      if (evaluation.discountAmount > 0 && evaluation.appliedOffer) {
+        if (evaluation.isHappyHour) hasHappyHour = true;
+        labels.add(
+          evaluation.isHappyHour
+            ? `Happy Hour · ${evaluation.appliedOffer.name}`
+            : evaluation.appliedOffer.name
+        );
+      }
     }
 
     return {
-      currency: selectedService.currency,
-      basePrice: selectedService.basePrice,
-      discountAmount: 0,
-      finalPrice: selectedService.basePrice,
-      benefitLabel: null,
+      currency,
+      basePrice,
+      discountAmount,
+      finalPrice,
+      benefitLabel: labels.size > 0 ? Array.from(labels).join(" + ") : null,
       isCoupon: false,
-      isHappyHour: false,
+      isHappyHour: hasHappyHour,
     };
-  }, [selectedService, couponState, localOfferEval]);
+  }, [resolvedSelectedLines, couponState, offers, now, selectedSlot]);
 
   const whatsappHref = useMemo(() => {
-    if (!selectedService || !pricingSummary) {
+    if (resolvedSelectedLines.length === 0 || !pricingSummary) {
       return buildGeneralWhatsappUrl(whatsappPhone);
     }
 
+    const first = resolvedSelectedLines[0].service;
     return buildBookingWhatsappUrl({
       phone: whatsappPhone,
       clientName,
       notes: clientNotes,
-      serviceName: selectedService.name,
-      durationLabel: selectedService.duration,
+      serviceName: first.name,
+      durationLabel: first.duration,
+      services: resolvedSelectedLines.map((line) => ({
+        name: line.service.name,
+        durationLabel: line.service.duration,
+        quantity: line.quantity,
+      })),
+      totalDurationMinutes,
       fullDateLabel: selectedSlot?.fullDateLabel,
       timeLabel: selectedSlot?.startLabel,
       basePriceFormatted: formatClpAmount(
@@ -535,7 +709,8 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
       ),
     });
   }, [
-    selectedService,
+    resolvedSelectedLines,
+    totalDurationMinutes,
     pricingSummary,
     selectedSlot,
     whatsappPhone,
@@ -544,10 +719,14 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     clientNotes,
   ]);
 
-  const headerRangeLabel =
-    model?.rangeLabel ?? formatWeekRangeLabel(weekStartKey, weekEndKey);
+  const headerRangeLabel = useMemo(
+    () => formatCompactWeekRange(weekStartKey, weekEndKey),
+    [weekStartKey, weekEndKey]
+  );
 
-  const canSubmit = Boolean(selectedSlot);
+  const canSubmit = Boolean(
+    selectedSlot && (services.length === 0 || resolvedSelectedLines.length > 0)
+  );
 
   return (
     <div className="an-booking-layout">
@@ -555,7 +734,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
       <section className="an-cal-card" aria-label="Agenda pública de disponibilidad">
         <header className="an-cal-card__header">
           <div className="an-cal-card__heading">
-            <span className="an-cal-card__eyebrow">Agenda Anami Masoterapia</span>
+            <span className="an-cal-card__eyebrow">Agenda {siteName}</span>
             <h2 className="an-cal-card__range">{headerRangeLabel}</h2>
           </div>
 
@@ -627,7 +806,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
               })}
             </div>
 
-            {/* Grilla de horarios del día seleccionado */}
+            {/* Grilla de horarios disponibles del día seleccionado */}
             {activeDay && activeDaySlots.length > 0 ? (
               <div
                 className="an-cal-slots"
@@ -653,11 +832,9 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
                         .join(" ")}
                       onClick={() => handleSelectSlot(activeDay, slot)}
                       title={
-                        slot.available
-                          ? slot.isHappyHour
-                            ? `${slot.startLabel} hrs · Happy Hour disponible`
-                            : `Seleccionar ${slot.startLabel} hrs`
-                          : `${slot.startLabel} hrs · No disponible`
+                        slot.isHappyHour
+                          ? `${slot.startLabel} hrs · Happy Hour disponible`
+                          : `Seleccionar ${slot.startLabel} hrs`
                       }
                     >
                       <span className="an-cal-slot__time">{slot.startLabel}</span>
@@ -692,7 +869,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
                 Disponibilidad en tiempo real · Zona horaria:{" "}
                 <strong>{model.timezone}</strong>
               </span>
-              {hasHappyHourForService && (
+              {hasHappyHourForSelection && (
                 <span className="an-cal-card__hh-hint">
                   <span className="an-cal-slot__dot" aria-hidden="true" />
                   Happy Hour activo
@@ -715,32 +892,110 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
         <div className="an-form-card__fields">
           {services.length > 0 && (
             <div className="an-field">
-              <label htmlFor="an-service-select" className="an-field__label">
-                Servicio
-              </label>
-              <div className="an-select-wrap">
-                <select
-                  id="an-service-select"
-                  className="an-field__control an-field__select"
-                  value={selectedService?.id ?? ""}
-                  onChange={(e) => handleSelectService(e.target.value)}
-                >
-                  {services.map((service) => (
-                    <option key={service.id} value={service.id}>
-                      {service.name} ({service.duration}) —{" "}
-                      {formatClpAmount(service.basePrice, service.currency)}
-                    </option>
-                  ))}
-                </select>
+              <div className="an-field__label-row">
+                <span id="an-service-select-label" className="an-field__label">
+                  Servicios
+                </span>
+                {totalSessionsCount > 0 && (
+                  <span className="an-field__meta">
+                    {totalSessionsCount}{" "}
+                    {totalSessionsCount === 1 ? "sesión" : "sesiones"} ·{" "}
+                    {totalDurationMinutes} min
+                  </span>
+                )}
               </div>
-              {selectedServiceBadge && (
-                <p
-                  className={`an-field__badge an-field__badge--${selectedServiceBadge.kind}`}
-                >
-                  {selectedServiceBadge.kind === "happy_hour"
-                    ? `Happy Hour · ${selectedServiceBadge.scheduleLabel} · ${selectedServiceBadge.discountLabel}`
-                    : `${selectedServiceBadge.offerName} · ${selectedServiceBadge.discountLabel}`}
-                </p>
+
+              <ServiceSelect
+                services={services}
+                offers={offers}
+                now={now}
+                selectedQuantities={selectedQuantities}
+                onAddService={handleAddService}
+                labelId="an-service-select-label"
+              />
+
+              {resolvedSelectedLines.length > 0 && (
+                <ul className="an-selected-services" aria-label="Servicios seleccionados">
+                  {resolvedSelectedLines.map(({ service, quantity }) => {
+                    const badge = getServiceCardOfferBadge(service, offers, now);
+                    const unitFinal =
+                      badge && badge.kind === "automatic"
+                        ? badge.finalPrice
+                        : service.basePrice;
+                    const lineBase = service.basePrice * quantity;
+                    const lineFinal = unitFinal * quantity;
+
+                    return (
+                      <li key={service.id} className="an-selected-svc">
+                        <div className="an-selected-svc__info">
+                          <span className="an-selected-svc__name">
+                            {service.name}
+                          </span>
+                          <span className="an-selected-svc__sub an-tabular">
+                            {service.duration} ·{" "}
+                            {badge && badge.kind === "automatic" ? (
+                              <>
+                                <span className="an-svc-select__price-old">
+                                  {formatClpAmount(lineBase, service.currency)}
+                                </span>{" "}
+                                <strong>
+                                  {formatClpAmount(lineFinal, service.currency)}
+                                </strong>
+                              </>
+                            ) : (
+                              <strong>
+                                {formatClpAmount(lineFinal, service.currency)}
+                              </strong>
+                            )}
+                          </span>
+                          {badge && (
+                            <span
+                              className={`an-svc-select__option-badge an-svc-select__option-badge--${badge.kind}`}
+                            >
+                              {badge.kind === "happy_hour"
+                                ? `Happy Hour · ${badge.scheduleLabel} · ${badge.discountLabel}`
+                                : `${badge.offerName} · ${badge.discountLabel}`}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="an-selected-svc__controls">
+                          <div className="an-qty-stepper" aria-label={`Cantidad de ${service.name}`}>
+                            <button
+                              type="button"
+                              className="an-qty-stepper__btn"
+                              aria-label={`Disminuir ${service.name}`}
+                              onClick={() => handleChangeQuantity(service.id, -1)}
+                            >
+                              −
+                            </button>
+                            <span className="an-qty-stepper__val an-tabular">
+                              {quantity}
+                            </span>
+                            <button
+                              type="button"
+                              className="an-qty-stepper__btn"
+                              aria-label={`Aumentar ${service.name}`}
+                              disabled={quantity >= 10}
+                              onClick={() => handleChangeQuantity(service.id, 1)}
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="an-selected-svc__remove"
+                            aria-label={`Quitar ${service.name}`}
+                            onClick={() => handleRemoveService(service.id)}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
           )}
@@ -777,7 +1032,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
           </div>
 
           {/* Cupón opcional discreto */}
-          {selectedService && (
+          {resolvedSelectedLines.length > 0 && (
             <div className="an-coupon-mini">
               {!couponOpen && couponState.status !== "applied" ? (
                 <button
@@ -861,45 +1116,66 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
 
           {/* Caja de estado / resumen */}
           <div className={`an-selection-box ${canSubmit ? "is-ready" : ""}`} role="status">
-            {selectedSlot ? (
+            {canSubmit && selectedSlot ? (
               <>
-                <div className="an-selection-box__slot">
-                  <span className="an-selection-box__label">Horario seleccionado</span>
-                  <strong>
-                    {selectedSlot.fullDateLabel} · {selectedSlot.startLabel} hrs
-                  </strong>
-                </div>
-                {pricingSummary && (
-                  <div className="an-selection-box__price an-tabular">
-                    {pricingSummary.discountAmount > 0 ? (
-                      <>
-                        <span className="an-selection-box__old">
-                          {formatClpAmount(
-                            pricingSummary.basePrice,
-                            pricingSummary.currency
-                          )}
-                        </span>
+                <div className="an-selection-box__top">
+                  <div className="an-selection-box__slot">
+                    <span className="an-selection-box__label">Horario seleccionado</span>
+                    <strong>
+                      {selectedSlot.fullDateLabel} · {selectedSlot.startLabel} hrs
+                    </strong>
+                  </div>
+                  {pricingSummary && (
+                    <div className="an-selection-box__price an-tabular">
+                      {pricingSummary.discountAmount > 0 ? (
+                        <>
+                          <span className="an-selection-box__old">
+                            {formatClpAmount(
+                              pricingSummary.basePrice,
+                              pricingSummary.currency
+                            )}
+                          </span>
+                          <strong>
+                            {formatClpAmount(
+                              pricingSummary.finalPrice,
+                              pricingSummary.currency
+                            )}
+                          </strong>
+                        </>
+                      ) : (
                         <strong>
                           {formatClpAmount(
                             pricingSummary.finalPrice,
                             pricingSummary.currency
                           )}
                         </strong>
-                      </>
-                    ) : (
-                      <strong>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {pricingSummary &&
+                  pricingSummary.discountAmount > 0 &&
+                  pricingSummary.benefitLabel && (
+                    <div
+                      className={`an-selection-box__benefit ${pricingSummary.isHappyHour ? "is-happy" : ""}`}
+                    >
+                      <span>{pricingSummary.benefitLabel}</span>
+                      <strong className="an-tabular">
+                        −
                         {formatClpAmount(
-                          pricingSummary.finalPrice,
+                          pricingSummary.discountAmount,
                           pricingSummary.currency
                         )}
                       </strong>
-                    )}
-                  </div>
-                )}
+                    </div>
+                  )}
               </>
             ) : (
               <p className="an-selection-box__placeholder">
-                Selecciona un día y un horario disponible en el calendario para continuar.
+                {services.length > 0 && resolvedSelectedLines.length === 0
+                  ? "Agrega al menos un servicio y selecciona un horario disponible para continuar."
+                  : "Selecciona un día y un horario disponible en el calendario para continuar."}
               </p>
             )}
           </div>

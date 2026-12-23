@@ -5,12 +5,20 @@ export function normalizeWhatsappPhone(phone?: string): string {
   return digits.length >= 8 ? digits : FALLBACK_WHATSAPP_PHONE;
 }
 
+export interface BookingWhatsappServiceLine {
+  name: string;
+  durationLabel?: string;
+  quantity: number;
+}
+
 export interface BookingWhatsappParams {
   phone?: string;
   clientName?: string;
   notes?: string;
   serviceName: string;
   durationLabel?: string;
+  services?: BookingWhatsappServiceLine[];
+  totalDurationMinutes?: number;
   fullDateLabel?: string;
   timeLabel?: string;
   basePriceFormatted: string;
@@ -30,8 +38,34 @@ export function buildBookingWhatsappUrl(params: BookingWhatsappParams): string {
     trimmedName
       ? `¡Hola Anami! Soy ${trimmedName} y me gustaría reservar una sesión:`
       : "¡Hola Anami! Me gustaría reservar una sesión:",
-    `• Servicio: ${params.serviceName}${params.durationLabel ? ` (${params.durationLabel})` : ""}`,
   ];
+
+  const serviceList = params.services && params.services.length > 0 ? params.services : null;
+  const totalCount = serviceList
+    ? serviceList.reduce((acc, s) => acc + s.quantity, 0)
+    : 1;
+
+  if (serviceList && (serviceList.length > 1 || totalCount > 1)) {
+    const durationSuffix =
+      params.totalDurationMinutes && params.totalDurationMinutes > 0
+        ? ` · ${params.totalDurationMinutes} min total`
+        : "";
+    lines.push(`• Servicios (${totalCount} sesiones${durationSuffix}):`);
+    for (const item of serviceList) {
+      lines.push(
+        `  - ${item.quantity}× ${item.name}${item.durationLabel ? ` (${item.durationLabel})` : ""}`
+      );
+    }
+  } else if (serviceList && serviceList.length === 1) {
+    const only = serviceList[0];
+    lines.push(
+      `• Servicio: ${only.name}${only.durationLabel ? ` (${only.durationLabel})` : ""}`
+    );
+  } else {
+    lines.push(
+      `• Servicio: ${params.serviceName}${params.durationLabel ? ` (${params.durationLabel})` : ""}`
+    );
+  }
 
   if (params.fullDateLabel && params.timeLabel) {
     lines.push(`• Horario solicitado: ${params.fullDateLabel} a las ${params.timeLabel} hrs`);

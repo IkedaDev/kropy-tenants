@@ -107,8 +107,8 @@ const visibleTags = tags.slice(0, 3);
       box-shadow: $shadow-hover;
 
       .an-blog-card__image { transform: scale(1.04); }
-      .an-blog-card__title-link { color: clr('brand', 'primary'); }
-      .an-blog-card__link { color: clr('brand', 'primary'); }
+      .an-blog-card__title-link { color: var(--anami-brand-primary, #{clr('brand', 'primary')}); }
+      .an-blog-card__link { color: var(--anami-brand-primary, #{clr('brand', 'primary')}); }
       .an-blog-card__link svg { transform: translateX(4px); }
     }
 
@@ -147,7 +147,7 @@ const visibleTags = tags.slice(0, 3);
       font-weight: $font-weight-medium;
       text-transform: uppercase;
       letter-spacing: 1.6px;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
     }
 
     &__sep {
@@ -200,7 +200,7 @@ const visibleTags = tags.slice(0, 3);
 
     &__tag {
       font-size: 1.18rem;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
       background: clr('brand', 'blob');
       padding: 0.3rem 0.95rem;
       border-radius: $radius-pill;

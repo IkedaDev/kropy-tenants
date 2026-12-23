@@ -232,7 +232,7 @@ function formatShortDate(date: Date): string {
   @use "../../styles/abstracts/variables" as *;
 
   .an-post-premium {
-    background-color: clr('bg', 'body');
+    background-color: var(--anami-bg-body, #{clr('bg', 'body')});
     padding-bottom: 9.6rem;
 
     &__hero {
@@ -284,7 +284,7 @@ function formatShortDate(date: Date): string {
       }
 
       &:hover {
-        color: clr('brand', 'primary');
+        color: var(--anami-brand-primary, #{clr('brand', 'primary')});
 
         svg {
           transform: translateX(-3px);
@@ -302,7 +302,7 @@ function formatShortDate(date: Date): string {
       text-transform: uppercase;
       letter-spacing: 2px;
       font-weight: $font-weight-medium;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
       text-decoration: none;
       transition: opacity 0.25s ease;
 
@@ -357,7 +357,7 @@ function formatShortDate(date: Date): string {
     }
 
     &__dot {
-      color: clr('brand', 'primary');
+      color: var(--anami-brand-primary, #{clr('brand', 'primary')});
     }
 
     &__tags {
@@ -372,7 +372,7 @@ function formatShortDate(date: Date): string {
     &__tag-chip {
       display: inline-block;
       font-size: 1.24rem;
-      color: clr('brand', 'primary-dark');
+      color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
       background: clr('brand', 'blob');
       border: 1px solid transparent;
       padding: 0.4rem 1.2rem;
@@ -381,7 +381,7 @@ function formatShortDate(date: Date): string {
       transition: $transition-base;
 
       &:hover {
-        border-color: clr('brand', 'primary-dark');
+        border-color: var(--anami-brand-primary-dark, #{clr('brand', 'primary-dark')});
         background: clr('bg', 'surface');
       }
     }
@@ -446,7 +446,7 @@ function formatShortDate(date: Date): string {
       :global(h2) {
         font-family: $font-accent;
         font-size: 3.1rem;
-        color: clr('brand', 'primary');
+        color: var(--anami-brand-primary, #{clr('brand', 'primary')});
         margin: 4.4rem 0 1.8rem;
         font-weight: $font-weight-regular;
         border-bottom: 1px solid clr('brand', 'secondary');
@@ -520,7 +520,7 @@ function formatShortDate(date: Date): string {
       }
 
       :global(li::marker) {
-        color: clr('brand', 'primary');
+        color: var(--anami-brand-primary, #{clr('brand', 'primary')});
       }
 
       :global(li > p) {
@@ -532,7 +532,7 @@ function formatShortDate(date: Date): string {
       }
 
       :global(blockquote) {
-        border-left: 4px solid clr('brand', 'primary');
+        border-left: 4px solid var(--anami-brand-primary, #{clr('brand', 'primary')});
         padding: 1.8rem 2.4rem;
         margin: 3.6rem 0;
         background-color: clr('brand', 'blob');
@@ -553,7 +553,7 @@ function formatShortDate(date: Date): string {
       }
 
       :global(a) {
-        color: clr('brand', 'primary');
+        color: var(--anami-brand-primary, #{clr('brand', 'primary')});
         text-decoration: underline;
         text-underline-offset: 0.35rem;
         font-weight: $font-weight-regular;
@@ -681,7 +681,7 @@ function formatShortDate(date: Date): string {
       font-size: 1.2rem;
       text-transform: uppercase;
       letter-spacing: 2px;
-      color: clr('brand', 'primary');
+      color: var(--anami-brand-primary, #{clr('brand', 'primary')});
       font-weight: $font-weight-medium;
       margin-bottom: 0.8rem;
     }

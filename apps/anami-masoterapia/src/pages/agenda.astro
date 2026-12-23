@@ -5,20 +5,22 @@ import {
   getActiveOffers,
   getActiveServices,
   getPublishedSections,
+  getSiteSettingsBundle,
 } from "../lib/ikeda";
 
-const [sections, services, offers] = await Promise.all([
+const [sections, services, offers, { globalSeo }] = await Promise.all([
   getPublishedSections(),
   getActiveServices(),
   getActiveOffers(),
+  getSiteSettingsBundle(),
 ]);
 
 const whatsappPhone = sections.contact.phone;
 ---
 
 <Layout
-  title="Agenda de Disponibilidad | Anami Masoterapia Temuco"
-  description="Elige tu servicio, revisa horarios disponibles en tiempo real en Anami Masoterapia (Temuco y Padre las Casas) y reserva por WhatsApp."
+  title="Agenda de Disponibilidad"
+  description={`Elige tu servicio, revisa horarios disponibles en tiempo real en ${globalSeo.siteName} y reserva por WhatsApp.`}
   contactPhone={whatsappPhone}
   hideFloatingWhatsapp={true}
 >
@@ -37,6 +39,7 @@ const whatsappPhone = sections.contact.phone;
 
       <AgendaCalendar
         client:load
+        siteName={globalSeo.siteName}
         whatsappPhone={whatsappPhone}
         services={services}
         offers={offers}
