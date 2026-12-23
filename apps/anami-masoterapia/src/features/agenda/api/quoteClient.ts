@@ -1,6 +1,13 @@
-export interface PublicQuoteRequestPayload {
+export interface PublicQuoteLinePayload {
   item_id: string;
+  variant_id?: string | null;
   quantity?: number;
+}
+
+export interface PublicQuoteRequestPayload {
+  item_id?: string;
+  quantity?: number;
+  lines?: PublicQuoteLinePayload[];
   schedule_at?: string | null;
   coupon_code: string;
 }
@@ -54,8 +61,12 @@ export async function requestOfferQuote(
         Accept: "application/json",
       },
       body: JSON.stringify({
-        item_id: payload.item_id,
-        quantity: payload.quantity ?? 1,
+        ...(payload.lines && payload.lines.length > 0
+          ? { lines: payload.lines }
+          : {
+              item_id: payload.item_id,
+              quantity: payload.quantity ?? 1,
+            }),
         ...(payload.schedule_at ? { schedule_at: payload.schedule_at } : {}),
         coupon_code: payload.coupon_code.trim().toUpperCase(),
       }),

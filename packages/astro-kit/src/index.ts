@@ -58,6 +58,7 @@ export {
   type OfferQuoteClient,
   type PublicAppliedOfferItem,
   type PublicOfferQuoteData,
+  type PublicOfferQuoteLineInput,
   type PublicOfferQuoteOptions,
   type PublicOfferQuoteRequest,
   type PublicOfferQuoteResponse,

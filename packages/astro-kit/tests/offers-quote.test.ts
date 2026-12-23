@@ -231,4 +231,114 @@ describe('handlePublicOfferQuote', () => {
     );
     expect(getRes.status).toBe(405);
   });
+
+  it('evaluates multi-line carts in a single offers.evaluate call preserving category_id per line', async () => {
+    const SECOND_ITEM_UUID = '55555555-5555-4555-8555-555555555555';
+    const SECOND_CATEGORY_UUID = '66666666-6666-4666-8666-666666666666';
+
+    const SECOND_SERVICE = {
+      ...SAMPLE_SERVICE,
+      id: SECOND_ITEM_UUID,
+      category_id: SECOND_CATEGORY_UUID,
+      name: 'Reflexología Podal',
+      base_price: 25000,
+    } as unknown as CatalogItem;
+
+    const getItemById = vi.fn().mockImplementation(async (id: string) => {
+      if (id === ITEM_UUID) return SAMPLE_SERVICE;
+      if (id === SECOND_ITEM_UUID) return SECOND_SERVICE;
+      throw new IkedaApiError({ status: 404, code: 'NOT_FOUND', message: 'Not found' });
+    });
+
+    const evaluateSpy = vi.fn().mockResolvedValue({
+      currency: 'CLP',
+      subtotal: 95000,
+      discount_total: 10000,
+      final_total: 85000,
+      evaluated_at: '2026-12-22T19:00:00Z',
+      schedule_at: '2026-12-23T12:00:00.000Z',
+      coupon_status: 'APPLIED',
+      applied_offers: [
+        {
+          offer_id: OFFER_UUID,
+          offer_type: 'COUPON',
+          name: 'Domicilio TEST',
+          code: 'TEST',
+          discount_type: 'FIXED_AMOUNT',
+          discount_value: 10000,
+          discount_amount: 10000,
+          priority: 10,
+          is_stackable: true,
+        },
+      ],
+      lines: [],
+    } satisfies OfferEvaluationResult);
+
+    const client = makeMockClient({ getItemById, evaluate: evaluateSpy });
+
+    const res = await handlePublicOfferQuote(
+      client,
+      makePostRequest({
+        lines: [
+          { item_id: ITEM_UUID, quantity: 2 },
+          { item_id: SECOND_ITEM_UUID, quantity: 1 },
+        ],
+        schedule_at: '2026-12-23T09:00:00-03:00',
+        coupon_code: 'test',
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(evaluateSpy).toHaveBeenCalledTimes(1);
+    const callArg = evaluateSpy.mock.calls[0]?.[0];
+    expect(callArg.lines).toEqual([
+      {
+        item_id: ITEM_UUID,
+        variant_id: null,
+        category_id: CATEGORY_UUID,
+        unit_price: 35000,
+        quantity: 2,
+        currency: 'CLP',
+      },
+      {
+        item_id: SECOND_ITEM_UUID,
+        variant_id: null,
+        category_id: SECOND_CATEGORY_UUID,
+        unit_price: 25000,
+        quantity: 1,
+        currency: 'CLP',
+      },
+    ]);
+
+    const payload = (await res.json()) as PublicOfferQuoteResponse;
+    expect(payload.mode).toBe('live');
+    expect(payload.coupon_applied).toBe(true);
+    expect(payload.coupon_code).toBe('TEST');
+    expect(payload.quote?.subtotal).toBe(95000);
+    expect(payload.quote?.final_total).toBe(85000);
+    expect(payload.quote?.quantity).toBe(3);
+  });
+
+  it('returns live neutral rejection (not fallback) when offers-api responds 422', async () => {
+    const err422 = new IkedaApiError({
+      status: 422,
+      code: 'VALIDATION_ERROR',
+      message: 'Invalid coupon format',
+    });
+    const client = makeMockClient({ evaluate: vi.fn().mockRejectedValue(err422) });
+
+    const res = await handlePublicOfferQuote(
+      client,
+      makePostRequest({ item_id: ITEM_UUID, coupon_code: '!!!' }),
+    );
+
+    expect(res.status).toBe(200);
+    const payload = (await res.json()) as PublicOfferQuoteResponse;
+    expect(payload.ok).toBe(true);
+    expect(payload.mode).toBe('live');
+    expect(payload.coupon_applied).toBe(false);
+    expect(payload.coupon_code).toBeNull();
+    expect(payload.message).toBe(NEUTRAL_COUPON_REJECTED_MESSAGE);
+    expect(payload.quote?.subtotal).toBe(35000);
+  });
 });
