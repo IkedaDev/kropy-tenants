@@ -33,6 +33,11 @@ export function createTenantClient(config: TenantClientConfig): TenantClient {
     };
   }
 
+  // En Cloudflare Workers (`workerd`), pasar `globalThis.fetch` sin enlazar a `globalThis`
+  // lanza `TypeError: Illegal invocation` cuando el SDK lo llama como `this.fetchImpl(...)`.
+  const safeFetch: typeof globalThis.fetch =
+    config.fetch ?? ((input, init) => globalThis.fetch(input, init));
+
   const sdk = createIkedaClient({
     routing,
     auth: {
@@ -40,7 +45,7 @@ export function createTenantClient(config: TenantClientConfig): TenantClient {
       apiKey,
     },
     timeoutMs: config.timeoutMs,
-    fetch: config.fetch,
+    fetch: safeFetch,
   });
 
   const tenantId = config.tenantId?.trim() || undefined;
