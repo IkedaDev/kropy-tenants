@@ -301,15 +301,32 @@ function buildDemo(demo) {
     stdio: 'inherit',
   });
 
-  const srcDist = path.join(repoRoot, demo.packageDir, 'dist');
+  const relativeTarget = routePath.replace(/^\/+|\/+$/g, '');
+  const pkgDir = path.join(repoRoot, demo.packageDir);
+  const cfAssetsDist = path.join(pkgDir, '.cloudflare', 'output', 'v1', 'workers', 'default', 'assets');
+  const nestedCfAssetsDist = path.join(cfAssetsDist, relativeTarget);
+  const rawDist = path.join(pkgDir, 'dist');
+  const clientDist = path.join(rawDist, 'client');
+  const srcDist = fs.existsSync(nestedCfAssetsDist)
+    ? nestedCfAssetsDist
+    : fs.existsSync(cfAssetsDist)
+      ? cfAssetsDist
+      : fs.existsSync(clientDist)
+        ? clientDist
+        : rawDist;
   if (!fs.existsSync(srcDist)) {
     throw new Error(`[build-demos] Expected build output at ${srcDist} not found.`);
   }
 
-  const relativeTarget = routePath.replace(/^\/+|\/+$/g, '');
   const targetDir = path.join(outDir, relativeTarget);
   fs.mkdirSync(targetDir, { recursive: true });
-  fs.cpSync(srcDist, targetDir, { recursive: true });
+  fs.cpSync(srcDist, targetDir, {
+    recursive: true,
+    filter: (source) => {
+      const base = path.basename(source);
+      return base !== '_worker.js' && base !== 'server' && base !== 'wrangler.json';
+    },
+  });
 
   const demoIndexHtmlPath = path.join(targetDir, 'index.html');
   if (!fs.existsSync(demoIndexHtmlPath)) {

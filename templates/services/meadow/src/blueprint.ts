@@ -442,6 +442,14 @@ export const blueprint: SiteSectionBlueprint = {
         default: true,
       },
       {
+        key: 'show_booking',
+        label: 'Mostrar agenda de reservas en línea',
+        type: 'boolean',
+        group: 'funcionalidades',
+        default: true,
+        help_text: 'Activa o desactiva la página /agendar y los accesos de reserva cuando el módulo de calendario esté disponible.',
+      },
+      {
         key: 'favicon_url',
         label: 'Favicon personalizado',
         type: 'image',
@@ -456,6 +464,7 @@ export const blueprint: SiteSectionBlueprint = {
       accent_color: '#C95222',
       show_theme_toggle: true,
       enable_organic_shapes: true,
+      show_booking: true,
       ...createSeoSettingsValues(MEADOW_SEO_DEFAULTS),
     },
   },

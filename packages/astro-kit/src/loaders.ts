@@ -1,4 +1,4 @@
-import { IkedaApiError, criteria } from '@ikedadev/sdk';
+import { IkedaApiError, criteria, type PublicActiveOffer } from '@ikedadev/sdk';
 import type {
   Article,
   BlogArticleDetail,
@@ -578,6 +578,25 @@ export async function fetchPublicCalendarsModule(
             ? (cal.working_hours as Record<string, unknown>)
             : null,
       }));
+  });
+}
+
+/**
+ * Fetches active public promotions from the `offers` module.
+ * Tolerates `401` (suspended) and `403 MODULE_DISABLED` without throwing.
+ */
+export async function fetchActiveOffersModule(
+  client: TenantClient | null,
+  options: LoaderOptions = {},
+): Promise<ModuleCollectionResult<PublicActiveOffer>> {
+  return fetchModuleCollection(client, options, async (activeClient) => {
+    const res = await activeClient.sdk.offers.getActiveOffers({
+      onModuleDisabled: 'throw',
+    });
+    if (res.notModified || !Array.isArray(res.data)) {
+      return [];
+    }
+    return res.data;
   });
 }
 

@@ -10,3 +10,10 @@ export {
   normalizeWhatsAppPhone,
   type WhatsAppSubmitAdapterOptions,
 } from './whatsappSubmit.js';
+export {
+  createDemoAvailabilitySource,
+  createDemoOffersPreset,
+  type DemoAvailabilitySourceOptions,
+  type DemoOffersPresetOptions,
+  type DemoOffersPreset,
+} from './demoPreset.js';

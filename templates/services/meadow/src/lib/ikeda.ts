@@ -1,7 +1,9 @@
+import type { PublicActiveOffer } from '@ikedadev/sdk';
 import {
   buildSafeCssVarsRule,
   createTenantClient,
   extractGlobalSeoSettings,
+  fetchActiveOffersModule,
   fetchBlogArticleBySlug,
   fetchBlogModule,
   fetchCatalogModule,
@@ -125,6 +127,7 @@ export interface ResolvedMeadowDesign {
   faviconHref: string;
   showThemeToggle: boolean;
   enableOrganicShapes: boolean;
+  showBooking: boolean;
   customCss: string | null;
 }
 
@@ -155,6 +158,8 @@ export interface LoadedMeadowBundle {
   catalogStatus: ModuleAvailability;
   serviceItems: MeadowServiceItem[];
   productItems: CatalogItemView[];
+  offers: PublicActiveOffer[];
+  offersStatus: ModuleAvailability;
   booking: ResolvedBookingConfig;
   navItems: MeadowNavItem[];
 }
@@ -203,6 +208,7 @@ function buildMeadowSettings(
         faviconHref: defaultFavicon,
         showThemeToggle: true,
         enableOrganicShapes: true,
+        showBooking: true,
         customCss: null,
       },
       globalSeo: extractGlobalSeoSettings(null, MEADOW_SEO_DEFAULTS, {
@@ -228,6 +234,8 @@ function buildMeadowSettings(
     typeof resolved.show_theme_toggle === 'boolean' ? resolved.show_theme_toggle : true;
   const enableOrganicShapes =
     typeof resolved.enable_organic_shapes === 'boolean' ? resolved.enable_organic_shapes : true;
+  const showBooking =
+    typeof resolved.show_booking === 'boolean' ? resolved.show_booking : true;
   const faviconHref =
     typeof resolved.favicon_url === 'string' ? resolved.favicon_url : defaultFavicon;
 
@@ -259,6 +267,7 @@ function buildMeadowSettings(
       faviconHref,
       showThemeToggle,
       enableOrganicShapes,
+      showBooking,
       customCss,
     },
     globalSeo,
@@ -301,6 +310,9 @@ function mapCatalogServices(items: CatalogItemView[]): MeadowServiceItem[] {
         durationMinutes: item.duration_minutes,
         durationLabel: item.duration_minutes ? `${item.duration_minutes} min` : '',
         priceLabel: item.base_price > 0 ? formatMoney(item.base_price, item.currency) : '',
+        basePrice: item.base_price,
+        currency: item.currency || 'CLP',
+        categoryId: null,
         tone,
       };
     });
@@ -365,6 +377,8 @@ export async function loadMeadowBundle(
       catalogStatus: 'SUSPENDED',
       serviceItems: [],
       productItems: [],
+      offers: [],
+      offersStatus: 'SUSPENDED',
       booking: {
         enabled: false,
         status: 'SUSPENDED',
@@ -389,6 +403,8 @@ export async function loadMeadowBundle(
   let catalogStatus: ModuleAvailability;
   let calendars: PublicCalendarSummary[];
   let calendarStatus: ModuleAvailability;
+  let offers: PublicActiveOffer[];
+  let offersStatus: ModuleAvailability;
   let remoteSettings: SiteSettings | null = null;
 
   if (!context.client && siteStatus.isDemoMode) {
@@ -401,17 +417,27 @@ export async function loadMeadowBundle(
     catalogStatus = catalogItems.length > 0 ? 'ENABLED' : 'EMPTY';
     calendars = DEMO_MEADOW_CALENDARS;
     calendarStatus = 'ENABLED';
+    offers = [];
+    offersStatus = 'ENABLED';
   } else {
     const loaderOptions = { siteStatus, allowHttpUrls: context.allowHttpUrls };
-    const [loadedSections, loadedSettings, galleryMod, blogMod, catalogMod, calendarMod] =
-      await Promise.all([
-        fetchSiteSections(context.client, loaderOptions),
-        getCachedSiteSettings(context, siteStatus),
-        fetchGalleriesModule(context.client, loaderOptions),
-        fetchBlogModule(context.client, { ...loaderOptions, limit: 24 }),
-        fetchCatalogModule(context.client, { ...loaderOptions, limit: 48 }),
-        fetchPublicCalendarsModule(context.client, loaderOptions),
-      ]);
+    const [
+      loadedSections,
+      loadedSettings,
+      galleryMod,
+      blogMod,
+      catalogMod,
+      calendarMod,
+      offersMod,
+    ] = await Promise.all([
+      fetchSiteSections(context.client, loaderOptions),
+      getCachedSiteSettings(context, siteStatus),
+      fetchGalleriesModule(context.client, loaderOptions),
+      fetchBlogModule(context.client, { ...loaderOptions, limit: 24 }),
+      fetchCatalogModule(context.client, { ...loaderOptions, limit: 48 }),
+      fetchPublicCalendarsModule(context.client, loaderOptions),
+      fetchActiveOffersModule(context.client, loaderOptions),
+    ]);
 
     sections = loadedSections;
     remoteSettings = loadedSettings;
@@ -423,6 +449,8 @@ export async function loadMeadowBundle(
     catalogStatus = catalogMod.status;
     calendars = calendarMod.items;
     calendarStatus = calendarMod.status;
+    offers = offersMod.items;
+    offersStatus = offersMod.status;
   }
 
   const content = extractMeadowContent(sections, { allowHttpUrls: context.allowHttpUrls });
@@ -447,18 +475,20 @@ export async function loadMeadowBundle(
 
   const resolvedCalendarId = explicitCalendarId ?? matchedCalendar?.id ?? null;
   const publicApiUrl = readPublicApiUrl(context.allowHttpUrls === true);
+  const isStrictDemoMode = Boolean(!context.client && siteStatus.isDemoMode);
   const bookingEnabled =
+    design.showBooking &&
     calendarStatus !== 'DISABLED' &&
     Boolean(
-      siteStatus.isDemoMode ||
+      isStrictDemoMode ||
         (calendarStatus === 'ENABLED' && resolvedCalendarId) ||
-        (explicitCalendarId && publicApiUrl),
+        explicitCalendarId,
     );
 
   const booking: ResolvedBookingConfig = {
     enabled: bookingEnabled,
     status: bookingEnabled ? 'ENABLED' : calendarStatus,
-    isDemoMode: Boolean(siteStatus.isDemoMode || !publicApiUrl),
+    isDemoMode: isStrictDemoMode,
     publicApiUrl,
     calendarId: resolvedCalendarId,
     calendarName: matchedCalendar?.name ?? 'Agenda de disponibilidad',
@@ -491,6 +521,8 @@ export async function loadMeadowBundle(
     catalogStatus,
     serviceItems,
     productItems,
+    offers,
+    offersStatus,
     booking,
     navItems,
   };

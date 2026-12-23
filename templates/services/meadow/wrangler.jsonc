@@ -1,10 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kropy-tpl-services-meadow",
+  "main": "./.cloudflare/output/v1/workers/default/bundle/entry.mjs",
   "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
   "preview_urls": false,
   "assets": {
-    "directory": "./dist",
+    "binding": "ASSETS",
+    "directory": "./.cloudflare/output/v1/workers/default/assets",
     "not_found_handling": "404-page"
   },
   "observability": {

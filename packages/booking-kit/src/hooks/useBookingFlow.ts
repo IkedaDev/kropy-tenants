@@ -34,7 +34,16 @@ import {
   isOfferCurrentlyValid,
   isOfferTargetingService,
 } from '../core/offers.js';
-import { requestOfferQuote } from '../core/quoteClient.js';
+import {
+  requestOfferQuote,
+  type PublicQuoteRequestPayload,
+  type PublicQuoteResult,
+} from '../core/quoteClient.js';
+
+export type OfferQuoteEvaluator = (
+  payload: PublicQuoteRequestPayload,
+  signal?: AbortSignal,
+) => Promise<PublicQuoteResult>;
 
 interface SelectedServiceEntry {
   serviceId: string;
@@ -55,8 +64,10 @@ export interface UseBookingFlowOptions {
   availabilitySource: AvailabilitySource;
   services?: BookingServiceItem[];
   offers?: PublicActiveOffer[];
-  /** Endpoint POST para validar cupones (ej. `/api/offers/quote`). Si se omite, el bloque de cupón se oculta. */
+  /** Endpoint POST para validar cupones (ej. `/api/offers/quote`). Si se omite (y no hay `quoteEvaluator`), el bloque de cupón se oculta. */
   offersQuoteUrl?: string;
+  /** Evaluador local opcional de cupones (alternativa pura a `offersQuoteUrl` para modo demo o tests, 0 llamadas HTTP). */
+  quoteEvaluator?: OfferQuoteEvaluator;
   /** Habilita evaluación de promociones y cupones. Default: `Boolean(offersQuoteUrl) || offers.length > 0` para promos locales; cupón requiere además `offersQuoteUrl`. */
   enableOffers?: boolean;
   /** Permite seleccionar múltiples servicios y cantidades. Cuando es `false`, seleccionar reemplaza el servicio actual con cantidad fija `1`. */
@@ -200,6 +211,7 @@ export function useBookingFlow(
     services = EMPTY_SERVICES,
     offers = EMPTY_OFFERS,
     offersQuoteUrl,
+    quoteEvaluator,
     enableOffers,
     allowMultipleServices = true,
     maxQuantityPerService = 10,
@@ -222,7 +234,9 @@ export function useBookingFlow(
 
   const safeDefaultTz = resolveTimezone(defaultTimezone);
   const offersEnabled = enableOffers !== false;
-  const couponEnabled = Boolean(offersEnabled && offersQuoteUrl?.trim());
+  const couponEnabled = Boolean(
+    offersEnabled && (quoteEvaluator || offersQuoteUrl?.trim()),
+  );
   const effectiveOffers = offersEnabled ? offers : EMPTY_OFFERS;
 
   const labels = useMemo<BookingLabels>(
@@ -692,7 +706,7 @@ export function useBookingFlow(
     async (codeOverride?: string) => {
       if (
         !couponEnabled ||
-        !offersQuoteUrl ||
+        (!quoteEvaluator && !offersQuoteUrl) ||
         selectedLines.length === 0 ||
         couponState.status === 'loading'
       ) {
@@ -724,25 +738,26 @@ export function useBookingFlow(
       });
 
       try {
-        const result = await requestOfferQuote(
-          {
-            lines: selectedLines.map((line) => ({
-              item_id: line.service.id,
-              ...(line.service.variantId
-                ? { variant_id: line.service.variantId }
-                : {}),
-              quantity: line.quantity,
-            })),
-            schedule_at: selectedSlot?.scheduleAtIso ?? null,
-            coupon_code: normalizedCode,
-          },
-          {
-            endpointUrl: offersQuoteUrl,
-            signal: controller.signal,
-            fallbackMessage: labels.couponNetworkFallback,
-            fetchImpl: quoteFetchImpl,
-          },
-        );
+        const quotePayload: PublicQuoteRequestPayload = {
+          lines: selectedLines.map((line) => ({
+            item_id: line.service.id,
+            ...(line.service.variantId
+              ? { variant_id: line.service.variantId }
+              : {}),
+            quantity: line.quantity,
+          })),
+          schedule_at: selectedSlot?.scheduleAtIso ?? null,
+          coupon_code: normalizedCode,
+        };
+
+        const result = quoteEvaluator
+          ? await quoteEvaluator(quotePayload, controller.signal)
+          : await requestOfferQuote(quotePayload, {
+              endpointUrl: offersQuoteUrl!,
+              signal: controller.signal,
+              fallbackMessage: labels.couponNetworkFallback,
+              fetchImpl: quoteFetchImpl,
+            });
 
         if (controller.signal.aborted) return;
 
@@ -803,6 +818,7 @@ export function useBookingFlow(
     [
       couponEnabled,
       offersQuoteUrl,
+      quoteEvaluator,
       selectedLines,
       couponState.status,
       couponInput,

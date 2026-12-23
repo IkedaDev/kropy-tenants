@@ -50,6 +50,9 @@ export interface MeadowServiceItem {
   durationMinutes?: number;
   durationLabel: string;
   priceLabel: string;
+  basePrice?: number;
+  currency?: string;
+  categoryId?: string | null;
   tone: MeadowTone;
 }
 

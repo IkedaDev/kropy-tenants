@@ -290,4 +290,61 @@ describe('useBookingFlow', () => {
     expect(mountedContainer.querySelector('.bk-qty-stepper')).toBeNull();
     expect(mountedContainer.querySelectorAll('.bk-cal-slot').length).toBeGreaterThan(0);
   });
+
+  it('usa quoteEvaluator local sin hacer llamadas fetch cuando se inyecta', async () => {
+    const quoteFetch = vi.fn();
+    const source: AvailabilitySource = {
+      fetchWeek: vi.fn(async () => SAMPLE_SCHEDULE),
+    };
+    const evaluator = vi.fn(async (payload) => ({
+      ok: true,
+      mode: 'live' as const,
+      coupon_applied: payload.coupon_code === 'DEMO',
+      coupon_code: payload.coupon_code === 'DEMO' ? 'DEMO' : null,
+      message: 'Código DEMO aplicado.',
+      quote: {
+        item_id: SERVICES[0]!.id,
+        variant_id: null,
+        quantity: 1,
+        unit_price: 25_000,
+        currency: 'CLP',
+        subtotal: 25_000,
+        discount_total: 3_750,
+        final_total: 21_250,
+        schedule_at: payload.schedule_at ?? null,
+        applied_offers: [
+          {
+            offer_id: 'demo-coupon',
+            offer_type: 'COUPON' as const,
+            name: 'Cupón DEMO',
+            code: 'DEMO',
+            discount_type: 'PERCENTAGE_BPS' as const,
+            discount_value: 1500,
+            discount_amount: 3_750,
+          },
+        ],
+      },
+    }));
+
+    const hook = await mountHook({
+      availabilitySource: source,
+      services: SERVICES,
+      quoteEvaluator: evaluator,
+      initialNow: FIXED_NOW,
+      clockRefreshMs: 0,
+      readServiceFromUrlParam: false,
+      quoteFetchImpl: quoteFetch as unknown as typeof globalThis.fetch,
+    });
+
+    expect(hook.current.couponEnabled).toBe(true);
+
+    await act(async () => {
+      await hook.current.applyCoupon('demo');
+    });
+
+    expect(quoteFetch).not.toHaveBeenCalled();
+    expect(evaluator).toHaveBeenCalledTimes(1);
+    expect(hook.current.couponState.status).toBe('applied');
+    expect(hook.current.pricingSummary?.finalPrice).toBe(21_250);
+  });
 });

@@ -12,6 +12,7 @@ export {
   fetchBlogModule,
   fetchGalleriesModule,
   fetchPublicCalendarsModule,
+  fetchActiveOffersModule,
   isModuleDisabledError,
   getPublishedSections,
   getActiveCatalogItems,
@@ -63,6 +64,14 @@ export {
   type PublicOfferQuoteRequest,
   type PublicOfferQuoteResponse,
 } from './offers-quote.js';
+export {
+  AVAILABILITY_SECURITY_HEADERS,
+  handleBookingAvailabilityRequest,
+  type BookingAvailabilityClient,
+  type BookingAvailabilityOptions,
+  type BookingAvailabilityResponse,
+  type NormalizedAvailabilitySchedule,
+} from './booking-availability.js';
 export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
 export { formatMoney } from './utils/money.js';
 export {

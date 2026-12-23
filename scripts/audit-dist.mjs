@@ -24,9 +24,18 @@ const FORBIDDEN_PATTERNS = [
 
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.css', '.json', '.html', '.map', '.txt']);
 
+function resolvePublicDist(siteDir) {
+  const cfAssetsDist = path.join(siteDir, '.cloudflare', 'output', 'v1', 'workers', 'default', 'assets');
+  if (fs.existsSync(cfAssetsDist)) return cfAssetsDist;
+  const rawDist = path.join(siteDir, 'dist');
+  const clientDist = path.join(rawDist, 'client');
+  if (fs.existsSync(clientDist)) return clientDist;
+  return fs.existsSync(rawDist) ? rawDist : null;
+}
+
 function collectSiteDirs() {
   const dirs = [];
-  const IGNORED_DIRS = new Set(['node_modules', '.astro', '.wrangler', 'dist']);
+  const IGNORED_DIRS = new Set(['node_modules', '.astro', '.wrangler', '.cloudflare', 'dist']);
 
   for (const group of ['templates', 'apps']) {
     const groupPath = path.join(repoRoot, group);
@@ -36,12 +45,12 @@ function collectSiteDirs() {
       if (!entry.isDirectory() || IGNORED_DIRS.has(entry.name)) continue;
 
       const level1Path = path.join(groupPath, entry.name);
-      const level1Dist = path.join(level1Path, 'dist');
-      if (fs.existsSync(level1Dist)) {
+      const level1Public = resolvePublicDist(level1Path);
+      if (level1Public) {
         dirs.push({
           label: `${group}/${entry.name}`,
-          distDir: level1Dist,
-          astroDir: path.join(level1Dist, '_astro'),
+          distDir: level1Public,
+          astroDir: path.join(level1Public, '_astro'),
         });
         continue;
       }
@@ -49,12 +58,13 @@ function collectSiteDirs() {
       // Support 2-level categorized templates (e.g. templates/portfolios/minimal)
       for (const subEntry of fs.readdirSync(level1Path, { withFileTypes: true })) {
         if (!subEntry.isDirectory() || IGNORED_DIRS.has(subEntry.name)) continue;
-        const level2Dist = path.join(level1Path, subEntry.name, 'dist');
-        if (fs.existsSync(level2Dist)) {
+        const level2Path = path.join(level1Path, subEntry.name);
+        const level2Public = resolvePublicDist(level2Path);
+        if (level2Public) {
           dirs.push({
             label: `${group}/${entry.name}/${subEntry.name}`,
-            distDir: level2Dist,
-            astroDir: path.join(level2Dist, '_astro'),
+            distDir: level2Public,
+            astroDir: path.join(level2Public, '_astro'),
           });
         }
       }

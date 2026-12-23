@@ -1,7 +1,8 @@
 ---
 import { resolveSiteSeo } from '@kropy/astro-kit';
+import type { BookingServiceItem } from '@kropy/booking-kit/headless';
 import ServicesLayout from '../../layouts/ServicesLayout.astro';
-import BookingCalendar from '../../components/BookingCalendar.astro';
+import MeadowBookingIsland from '../../components/MeadowBookingIsland';
 import { loadMeadowBundle } from '../../lib/ikeda';
 import { withBase } from '../../lib/base';
 
@@ -22,9 +23,32 @@ const {
   globalSeo,
   content,
   serviceItems,
+  offers,
+  offersStatus,
   booking,
   navItems,
 } = bundle;
+
+function parseNumericPrice(priceLabel: string): number {
+  const digits = priceLabel.replace(/[^\d]/g, '');
+  const parsed = Number(digits);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const bookingServices: BookingServiceItem[] = serviceItems.map((svc) => ({
+  id: svc.id,
+  name: svc.title,
+  duration: svc.durationLabel || `${svc.durationMinutes ?? 30} min`,
+  durationMinutes: svc.durationMinutes ?? 30,
+  description: svc.description,
+  price: svc.priceLabel,
+  basePrice:
+    typeof svc.basePrice === 'number'
+      ? svc.basePrice
+      : parseNumericPrice(svc.priceLabel),
+  currency: svc.currency || 'CLP',
+  categoryId: svc.categoryId ?? null,
+}));
 
 const seo = resolveSiteSeo({
   siteStatus,
@@ -32,7 +56,8 @@ const seo = resolveSiteSeo({
   siteUrl: context.siteUrl,
   route: {
     title: 'Agendar Hora',
-    description: 'Consulta nuestra disponibilidad en tiempo real y solicita tu próxima atención.',
+    description:
+      'Consulta nuestra disponibilidad en tiempo real y solicita tu próxima atención.',
     canonicalPath: '/agendar/',
   },
   allowHttpUrls: context.allowHttpUrls,
@@ -66,12 +91,17 @@ const seo = resolveSiteSeo({
         </p>
       </div>
 
-      <BookingCalendar
-        booking={booking}
-        services={serviceItems}
+      <MeadowBookingIsland
+        client:load
         brandName={siteName}
+        isDemoMode={booking.isDemoMode}
+        calendarId={booking.calendarId}
+        timezone={booking.timezone}
+        slotDurationMinutes={booking.slotDurationMinutes}
         whatsappNumber={content.contact?.whatsappNumber ?? ''}
-        contactEmail={content.contact?.email ?? ''}
+        services={bookingServices}
+        offers={offers}
+        offersEnabled={offersStatus !== 'DISABLED'}
       />
     </div>
   </section>
