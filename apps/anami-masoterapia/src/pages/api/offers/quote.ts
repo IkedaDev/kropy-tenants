@@ -54,6 +54,9 @@ function buildRuntimeClient(locals: unknown): IkedaClient | null {
       type: "apiKey",
       apiKey,
     },
+    // En Cloudflare Workers (`workerd`), invocar `globalThis.fetch` como método de otra instancia
+    // (`this.fetchImpl(...)` en el SDK) lanza `TypeError: Illegal invocation`.
+    fetch: (input, init) => globalThis.fetch(input, init),
     timeoutMs: 8_000,
   });
 }
