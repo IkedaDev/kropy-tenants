@@ -500,80 +500,49 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
       });
 
       try {
-        const results = await Promise.all(
-          resolvedSelectedLines.map((line) =>
-            requestOfferQuote(
-              {
-                item_id: line.service.id,
-                quantity: line.quantity,
-                schedule_at: selectedSlot?.scheduleAtIso ?? null,
-                coupon_code: normalizedCode,
-              },
-              controller.signal
-            )
-          )
+        const result = await requestOfferQuote(
+          {
+            lines: resolvedSelectedLines.map((line) => ({
+              item_id: line.service.id,
+              quantity: line.quantity,
+            })),
+            schedule_at: selectedSlot?.scheduleAtIso ?? null,
+            coupon_code: normalizedCode,
+          },
+          controller.signal
         );
 
         if (controller.signal.aborted) return;
 
-        const hasFallback = results.some((r) => r.mode === "fallback");
-        const appliedResults = results.filter((r) => r.coupon_applied && r.quote);
-
-        if (appliedResults.length > 0) {
-          let subtotal = 0;
-          let discountTotal = 0;
-          let finalTotal = 0;
-          const offerLabels = new Set<string>();
-          const currency =
-            appliedResults[0].quote?.currency ||
-            resolvedSelectedLines[0].service.currency;
-
-          resolvedSelectedLines.forEach((line, idx) => {
-            const res = results[idx];
-            if (res?.coupon_applied && res.quote) {
-              subtotal += res.quote.subtotal;
-              discountTotal += res.quote.discount_total;
-              finalTotal += res.quote.final_total;
-              for (const o of res.quote.applied_offers) {
-                offerLabels.add(o.code ? `${o.name} (${o.code})` : o.name);
-              }
-            } else {
-              const localEval = evaluateServiceOffersAt(line.service, offers, {
-                now,
-                scheduleAt: selectedSlot?.scheduleAtDate ?? null,
-              });
-              subtotal += localEval.basePrice * line.quantity;
-              discountTotal += localEval.discountAmount * line.quantity;
-              finalTotal += localEval.finalPrice * line.quantity;
-              if (localEval.discountAmount > 0 && localEval.appliedOffer) {
-                offerLabels.add(localEval.appliedOffer.name);
-              }
-            }
-          });
-
-          setCouponState({
-            status: "applied",
-            code: appliedResults[0].coupon_code ?? normalizedCode,
-            message: "Código de descuento aplicado.",
-            quote: {
-              currency,
-              subtotal,
-              discountTotal,
-              finalTotal,
-              benefitLabel:
-                Array.from(offerLabels).join(" + ") || `Cupón ${normalizedCode}`,
-            },
-          });
-          return;
-        }
-
-        if (hasFallback) {
+        if (result.mode === "fallback") {
           setCouponState({
             status: "fallback",
             code: normalizedCode,
             message:
+              result.message ||
               "No fue posible validar el código en línea. Lo incluiremos en tu mensaje de WhatsApp.",
             quote: null,
+          });
+          return;
+        }
+
+        if (result.coupon_applied && result.quote) {
+          const q = result.quote;
+          const offerLabels = q.applied_offers
+            .map((o) => (o.code ? `${o.name} (${o.code})` : o.name))
+            .join(" + ");
+
+          setCouponState({
+            status: "applied",
+            code: result.coupon_code ?? normalizedCode,
+            message: result.message || "Código de descuento aplicado.",
+            quote: {
+              currency: q.currency || resolvedSelectedLines[0].service.currency,
+              subtotal: q.subtotal,
+              discountTotal: q.discount_total,
+              finalTotal: q.final_total,
+              benefitLabel: offerLabels || `Cupón ${normalizedCode}`,
+            },
           });
           return;
         }
@@ -582,7 +551,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
           status: "rejected",
           code: null,
           message:
-            results[0]?.message ||
+            result.message ||
             "El código no es válido o no aplica para los servicios y horario elegidos.",
           quote: null,
         });
@@ -597,7 +566,7 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
         });
       }
     },
-    [resolvedSelectedLines, selectedSlot, couponInput, couponState.status, offers, now]
+    [resolvedSelectedLines, selectedSlot, couponInput, couponState.status]
   );
 
   const handleRemoveCoupon = useCallback(() => {
