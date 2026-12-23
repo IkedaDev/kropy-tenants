@@ -91,6 +91,7 @@ function formatLongDate(date: Date): string {
             fetchpriority="high"
             referrerpolicy={/^https?:\/\//i.test(featuredPost.image) ? 'no-referrer' : undefined}
             class="an-blog-featured__img"
+            transition:name={`blog-cover-${featuredPost.slug}`}
           />
         </a>
 
@@ -195,6 +196,11 @@ function formatLongDate(date: Date): string {
             author={post.author}
             tags={post.tags}
             readingTimeMinutes={post.readingTimeMinutes}
+            transitionName={
+              featuredPost && post.slug === featuredPost.slug
+                ? undefined
+                : `blog-cover-${post.slug}`
+            }
           />
         </div>
       ))}
@@ -212,100 +218,108 @@ function formatLongDate(date: Date): string {
 </Layout>
 
 <script>
-  const categoryButtons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-filter-category]')
-  );
-  const tagButtons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]')
-  );
-  const items = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-blog-item]')
-  );
-  const featuredEl = document.querySelector<HTMLElement>('[data-blog-featured]');
-  const emptyEl = document.querySelector<HTMLElement>('[data-blog-empty]');
-  const resetBtn = document.querySelector<HTMLButtonElement>('[data-filter-reset]');
+  const initBlogFilters = () => {
+    const grid = document.querySelector<HTMLElement>('[data-blog-grid]');
+    if (!grid || grid.dataset.filtersBound === 'true') return;
+    grid.dataset.filtersBound = 'true';
 
-  let activeCategory = 'all';
-  let activeTag = '';
+    const categoryButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-filter-category]')
+    );
+    const tagButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]')
+    );
+    const items = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-blog-item]')
+    );
+    const featuredEl = document.querySelector<HTMLElement>('[data-blog-featured]');
+    const emptyEl = document.querySelector<HTMLElement>('[data-blog-empty]');
+    const resetBtn = document.querySelector<HTMLButtonElement>('[data-filter-reset]');
 
-  const applyFilters = () => {
-    const isDefaultView = activeCategory === 'all' && activeTag === '';
+    let activeCategory = 'all';
+    let activeTag = '';
 
-    if (featuredEl) {
-      featuredEl.hidden = !isDefaultView;
-    }
+    const applyFilters = () => {
+      const isDefaultView = activeCategory === 'all' && activeTag === '';
 
-    let visibleCount = 0;
+      if (featuredEl) {
+        featuredEl.hidden = !isDefaultView;
+      }
 
-    for (const item of items) {
-      const itemCategory = item.dataset.category || '';
-      const itemTags = (item.dataset.tags || '').split('|').filter(Boolean);
-      const isFeaturedItem = item.dataset.isFeatured === 'true';
+      let visibleCount = 0;
 
-      const matchesCategory =
-        activeCategory === 'all' || itemCategory === activeCategory;
-      const matchesTag = !activeTag || itemTags.includes(activeTag);
+      for (const item of items) {
+        const itemCategory = item.dataset.category || '';
+        const itemTags = (item.dataset.tags || '').split('|').filter(Boolean);
+        const isFeaturedItem = item.dataset.isFeatured === 'true';
 
-      const shouldShow =
-        matchesCategory && matchesTag && !(isDefaultView && isFeaturedItem && featuredEl);
+        const matchesCategory =
+          activeCategory === 'all' || itemCategory === activeCategory;
+        const matchesTag = !activeTag || itemTags.includes(activeTag);
 
-      item.hidden = !shouldShow;
-      if (shouldShow) visibleCount += 1;
-    }
+        const shouldShow =
+          matchesCategory && matchesTag && !(isDefaultView && isFeaturedItem && featuredEl);
 
-    if (emptyEl) {
-      emptyEl.hidden = visibleCount > 0 || (isDefaultView && Boolean(featuredEl));
-    }
+        item.hidden = !shouldShow;
+        if (shouldShow) visibleCount += 1;
+      }
+
+      if (emptyEl) {
+        emptyEl.hidden = visibleCount > 0 || (isDefaultView && Boolean(featuredEl));
+      }
+
+      for (const btn of categoryButtons) {
+        const isSelected = (btn.dataset.filterCategory || 'all') === activeCategory;
+        btn.classList.toggle('is-active', isSelected);
+        btn.setAttribute('aria-pressed', String(isSelected));
+      }
+
+      for (const btn of tagButtons) {
+        const isSelected = (btn.dataset.filterTag || '') === activeTag;
+        btn.classList.toggle('is-active', isSelected);
+        btn.setAttribute('aria-pressed', String(isSelected));
+      }
+    };
 
     for (const btn of categoryButtons) {
-      const isSelected = (btn.dataset.filterCategory || 'all') === activeCategory;
-      btn.classList.toggle('is-active', isSelected);
-      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.filterCategory || 'all';
+        applyFilters();
+      });
     }
 
     for (const btn of tagButtons) {
-      const isSelected = (btn.dataset.filterTag || '') === activeTag;
-      btn.classList.toggle('is-active', isSelected);
-      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.addEventListener('click', () => {
+        const clicked = btn.dataset.filterTag || '';
+        activeTag = activeTag === clicked ? '' : clicked;
+        applyFilters();
+      });
     }
+
+    resetBtn?.addEventListener('click', () => {
+      activeCategory = 'all';
+      activeTag = '';
+      applyFilters();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCategory = params.get('category')?.trim().toLowerCase();
+    const initialTag = params.get('tag')?.trim().toLowerCase();
+
+    if (
+      initialCategory &&
+      categoryButtons.some((b) => b.dataset.filterCategory === initialCategory)
+    ) {
+      activeCategory = initialCategory;
+    }
+    if (initialTag && tagButtons.some((b) => b.dataset.filterTag === initialTag)) {
+      activeTag = initialTag;
+    }
+
+    applyFilters();
   };
 
-  for (const btn of categoryButtons) {
-    btn.addEventListener('click', () => {
-      activeCategory = btn.dataset.filterCategory || 'all';
-      applyFilters();
-    });
-  }
-
-  for (const btn of tagButtons) {
-    btn.addEventListener('click', () => {
-      const clicked = btn.dataset.filterTag || '';
-      activeTag = activeTag === clicked ? '' : clicked;
-      applyFilters();
-    });
-  }
-
-  resetBtn?.addEventListener('click', () => {
-    activeCategory = 'all';
-    activeTag = '';
-    applyFilters();
-  });
-
-  const params = new URLSearchParams(window.location.search);
-  const initialCategory = params.get('category')?.trim().toLowerCase();
-  const initialTag = params.get('tag')?.trim().toLowerCase();
-
-  if (
-    initialCategory &&
-    categoryButtons.some((b) => b.dataset.filterCategory === initialCategory)
-  ) {
-    activeCategory = initialCategory;
-  }
-  if (initialTag && tagButtons.some((b) => b.dataset.filterTag === initialTag)) {
-    activeTag = initialTag;
-  }
-
-  applyFilters();
+  document.addEventListener('astro:page-load', initBlogFilters);
 </script>
 
 <style lang="scss">

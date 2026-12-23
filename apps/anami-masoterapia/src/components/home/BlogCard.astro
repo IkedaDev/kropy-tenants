@@ -10,6 +10,7 @@ interface Props {
   author?: string;
   tags?: string[];
   readingTimeMinutes?: number;
+  transitionName?: string;
 }
 
 const {
@@ -22,6 +23,7 @@ const {
   author = "Anette Lagos",
   tags = [],
   readingTimeMinutes,
+  transitionName,
 } = Astro.props;
 
 const visibleTags = tags.slice(0, 3);
@@ -41,6 +43,7 @@ const visibleTags = tags.slice(0, 3);
       decoding="async"
       referrerpolicy={/^https?:\/\//i.test(imageUrl) ? "no-referrer" : undefined}
       class="an-blog-card__image"
+      transition:name={transitionName}
     />
   </a>
 

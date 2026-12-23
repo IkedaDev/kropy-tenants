@@ -11,10 +11,7 @@ import {
   getCachedWeekSchedule,
 } from "../api/scheduleClient";
 import { requestOfferQuote, type PublicQuoteResult } from "../api/quoteClient";
-import {
-  buildWeekSchedule,
-  formatMinutesToHHMM,
-} from "../utils/scheduleEngine";
+import { buildWeekSchedule } from "../utils/scheduleEngine";
 import {
   DEFAULT_TIMEZONE,
   addDaysToDateKey,
@@ -73,16 +70,12 @@ const INITIAL_COUPON_STATE: CouponState = {
 
 function buildDayTimeSlots(
   day: DaySchedule,
-  intervalMinutes: number,
   timezone: string,
   selectedService: AgendaServiceItem | null,
   offers: PublicActiveOffer[],
   now: Date
 ): DayTimeSlotPill[] {
-  const step = Math.max(15, intervalMinutes || 30);
-  const byStart = new Map<number, DayTimeSlotPill>();
-
-  for (const slot of day.availableSlots) {
+  return day.availableSlots.map((slot) => {
     let isHappyHour = false;
     if (selectedService && offers.length > 0) {
       const ts = buildZonedSlotTimestamp(day.dateKey, slot.startMin, timezone);
@@ -93,7 +86,7 @@ function buildDayTimeSlots(
       isHappyHour = evaluation.isHappyHour && evaluation.discountAmount > 0;
     }
 
-    byStart.set(slot.startMin, {
+    return {
       id: slot.id,
       startMin: slot.startMin,
       endMin: slot.endMin,
@@ -101,27 +94,8 @@ function buildDayTimeSlots(
       endLabel: slot.endLabel,
       available: true,
       isHappyHour,
-    });
-  }
-
-  for (const seg of day.segments) {
-    if (seg.kind !== "busy" && seg.kind !== "past") continue;
-    for (let cursor = seg.startMin; cursor + step <= seg.endMin; cursor += step) {
-      if (byStart.has(cursor)) continue;
-      const endMin = cursor + step;
-      byStart.set(cursor, {
-        id: `${day.dateKey}-${cursor}-${seg.kind}`,
-        startMin: cursor,
-        endMin,
-        startLabel: formatMinutesToHHMM(cursor),
-        endLabel: formatMinutesToHHMM(endMin),
-        available: false,
-        isHappyHour: false,
-      });
-    }
-  }
-
-  return Array.from(byStart.values()).sort((a, b) => a.startMin - b.startMin);
+    };
+  });
 }
 
 export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
@@ -283,7 +257,6 @@ export const AgendaCalendar: React.FC<AgendaCalendarProps> = ({
     if (!activeDay || !model) return [];
     return buildDayTimeSlots(
       activeDay,
-      model.slotIntervalMinutes,
       model.timezone,
       selectedService,
       offers,
