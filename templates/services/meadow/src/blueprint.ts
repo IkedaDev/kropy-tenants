@@ -274,7 +274,6 @@ export const blueprint: SiteSectionBlueprint = {
         { key: 'image_url', label: 'Fotografía del banner', type: 'image', required: false },
         { key: 'image_alt', label: 'Texto alternativo', type: 'text', required: false },
         { key: 'slot_duration_minutes', label: 'Duración base de bloques (min)', type: 'number', required: false },
-        { key: 'calendar_id', label: 'ID de calendario público (opcional)', type: 'text', required: false },
       ],
       content: {
         eyebrow: 'Agenda en línea',
@@ -286,7 +285,6 @@ export const blueprint: SiteSectionBlueprint = {
         image_url: '',
         image_alt: 'Tutor sonriendo junto a su perro golden retriever en Clínica Brisa',
         slot_duration_minutes: 30,
-        calendar_id: '',
       },
     },
     {
@@ -442,6 +440,14 @@ export const blueprint: SiteSectionBlueprint = {
         default: true,
       },
       {
+        key: 'show_booking',
+        label: 'Mostrar agenda de reservas en línea',
+        type: 'boolean',
+        group: 'funcionalidades',
+        default: true,
+        help_text: 'Activa o desactiva la página /agendar y los accesos de reserva cuando el módulo de calendario esté disponible.',
+      },
+      {
         key: 'favicon_url',
         label: 'Favicon personalizado',
         type: 'image',
@@ -456,6 +462,7 @@ export const blueprint: SiteSectionBlueprint = {
       accent_color: '#C95222',
       show_theme_toggle: true,
       enable_organic_shapes: true,
+      show_booking: true,
       ...createSeoSettingsValues(MEADOW_SEO_DEFAULTS),
     },
   },

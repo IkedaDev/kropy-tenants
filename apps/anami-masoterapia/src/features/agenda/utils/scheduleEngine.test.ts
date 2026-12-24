@@ -1,13 +1,13 @@
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
   buildWeekSchedule,
+  buildZonedSlotTimestamp,
   computeVisibleHourRange,
   DEFAULT_SLOT_INTERVAL_MINUTES,
   mergeRanges,
-} from "./scheduleEngine.ts";
-import { buildZonedSlotTimestamp } from "./timezone.ts";
-import type { PublicScheduleData } from "../types.ts";
+  type PublicScheduleData,
+} from "@kropy/booking-kit/headless";
 
 describe("scheduleEngine", () => {
   it("calcula dinámicamente el rango horario vertical y expande si un bloque ocupado lo excede", () => {

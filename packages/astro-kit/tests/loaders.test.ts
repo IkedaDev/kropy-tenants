@@ -7,6 +7,7 @@ import {
   fetchGalleries,
   fetchGalleryBySlug,
   fetchPublicCalendarsModule,
+  fetchPublicWebCalendarsModule,
   fetchSiteSections,
   type SiteStatus,
 } from '../src/index.js';
@@ -465,5 +466,99 @@ describe('astro-kit loaders resilience & multi-tenant isolation', () => {
     const disabled = await fetchPublicCalendarsModule(disabledClient);
     expect(disabled.status).toBe('DISABLED');
     expect(disabled.items).toEqual([]);
+  });
+
+  it('fetchPublicWebCalendarsModule resolves calendars + whatsappMode and degrades cleanly on empty, 403 and suspended', async () => {
+    const multiClient = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_events_public',
+      fetch: async () =>
+        jsonResponse({
+          success: true,
+          data: {
+            whatsapp_mode: 'PER_CALENDAR',
+            calendars: [
+              {
+                id: 'cal-1',
+                name: 'Agenda Dra. Sofía',
+                public_label: 'Dra. Sofía Morales',
+                timezone: 'America/Santiago',
+                slot_interval_minutes: 30,
+                contact_phone: '+56911111111',
+                display_order: 0,
+              },
+              {
+                id: 'cal-2',
+                name: 'Dr. Nicolás Herrera',
+                public_label: null,
+                timezone: 'America/Santiago',
+                slot_interval_minutes: 45,
+                contact_phone: null,
+                display_order: 1,
+              },
+            ],
+          },
+          timestamp: new Date().toISOString(),
+        }),
+    });
+
+    const loaded = await fetchPublicWebCalendarsModule(multiClient);
+    expect(loaded.status).toBe('ENABLED');
+    expect(loaded.whatsappMode).toBe('PER_CALENDAR');
+    expect(loaded.items).toHaveLength(2);
+    expect(loaded.items[0]).toMatchObject({
+      id: 'cal-1',
+      label: 'Dra. Sofía Morales',
+      contact_phone: '+56911111111',
+      slot_interval_minutes: 30,
+    });
+    expect(loaded.items[1]).toMatchObject({
+      id: 'cal-2',
+      label: 'Dr. Nicolás Herrera',
+      contact_phone: null,
+      slot_interval_minutes: 45,
+    });
+
+    const emptyClient = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_events_empty',
+      fetch: async () =>
+        jsonResponse({
+          success: true,
+          data: {
+            whatsapp_mode: 'GENERAL',
+            calendars: [],
+          },
+          timestamp: new Date().toISOString(),
+        }),
+    });
+    const emptyRes = await fetchPublicWebCalendarsModule(emptyClient);
+    expect(emptyRes.status).toBe('EMPTY');
+    expect(emptyRes.whatsappMode).toBe('GENERAL');
+    expect(emptyRes.items).toEqual([]);
+
+    const disabledClient = createTenantClient({
+      baseUrl: 'https://api.example.test',
+      apiKey: 'sk_events_disabled',
+      fetch: async () =>
+        jsonResponse(
+          {
+            success: false,
+            message: 'Module events is disabled',
+            data: { code: 'MODULE_DISABLED' },
+            timestamp: new Date().toISOString(),
+          },
+          403,
+        ),
+    });
+    const disabledRes = await fetchPublicWebCalendarsModule(disabledClient);
+    expect(disabledRes.status).toBe('DISABLED');
+    expect(disabledRes.items).toEqual([]);
+
+    const suspendedRes = await fetchPublicWebCalendarsModule(multiClient, {
+      siteStatus: { status: 'SUSPENDED', suspended: true, reason: 'UNAVAILABLE' },
+    });
+    expect(suspendedRes.status).toBe('SUSPENDED');
+    expect(suspendedRes.items).toEqual([]);
   });
 });

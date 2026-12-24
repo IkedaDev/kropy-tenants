@@ -50,6 +50,9 @@ export interface MeadowServiceItem {
   durationMinutes?: number;
   durationLabel: string;
   priceLabel: string;
+  basePrice?: number;
+  currency?: string;
+  categoryId?: string | null;
   tone: MeadowTone;
 }
 
@@ -77,7 +80,6 @@ export interface MeadowBookingBanner {
   imageUrl: string | null;
   imageAlt: string;
   slotDurationMinutes: number;
-  calendarId: string | null;
 }
 
 export interface MeadowTestimonialItem {
@@ -294,7 +296,6 @@ export function extractMeadowContent(
             240,
             Math.max(10, Math.round(readNumber(bookingRaw.slot_duration_minutes, 30))),
           ),
-          calendarId: readString(bookingRaw.calendar_id, '') || null,
         }
       : null;
 

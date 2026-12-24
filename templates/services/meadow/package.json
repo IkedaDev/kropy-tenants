@@ -12,14 +12,21 @@
     "deploy:dry-run": "wrangler deploy --config wrangler.jsonc --dry-run"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.11",
     "@astrojs/sitemap": "catalog:",
     "@ikedadev/sdk": "catalog:",
     "@kropy/astro-kit": "workspace:*",
+    "@kropy/booking-kit": "workspace:*",
     "@kropy/ui-blocks": "workspace:*",
-    "astro": "catalog:"
+    "astro": "catalog:",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
   },
   "devDependencies": {
     "@astrojs/check": "catalog:",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
     "typescript": "catalog:",
     "wrangler": "catalog:"
   }

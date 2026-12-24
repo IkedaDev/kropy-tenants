@@ -867,12 +867,71 @@ textarea {
   margin-top: auto;
   padding-top: 0.45rem;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
+  justify-content: center;
+  gap: 0.45rem;
   font-size: 0.84rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--primary);
+}
+
+.mw-service-item__pricing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.mw-offer-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0.22rem 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mw-offer-badge--automatic {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.mw-offer-badge--happy-hour {
+  background: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  border: 1px solid color-mix(in srgb, var(--tone-amber-ink) 28%, transparent);
+}
+
+.mw-price-old {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.mw-price-promo {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.mw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ============================================================================
@@ -944,8 +1003,13 @@ textarea {
   flex: 1;
 }
 
+.mw-product-card__body .mw-offer-badge {
+  align-self: flex-start;
+}
+
 .mw-product-card__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -954,12 +1018,24 @@ textarea {
   border-top: 1px solid var(--border-subtle);
 }
 
+.mw-product-card__pricing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .mw-product-card__price {
   font-family: var(--font-display);
   font-size: 1.08rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+}
+
+.mw-product-card__price.mw-price-promo {
+  color: var(--accent);
 }
 
 .mw-product-card__action {

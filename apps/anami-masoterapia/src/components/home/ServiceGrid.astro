@@ -3,9 +3,9 @@
 import type { PublicActiveOffer } from "@ikedadev/sdk";
 import type { ServiceCardItem } from "../../lib/ikeda";
 import {
-  formatClpAmount,
+  formatMoneyAmount,
   getServiceCardOfferBadge,
-} from "../../features/agenda/utils/offers";
+} from "@kropy/booking-kit/headless";
 
 interface Props {
   services: ServiceCardItem[];
@@ -69,15 +69,15 @@ const now = new Date();
                 {badge && badge.kind === "automatic" ? (
                   <>
                     <span class="an-service-card__price-old">
-                      {formatClpAmount(service.basePrice, service.currency)}
+                      {formatMoneyAmount(service.basePrice, service.currency)}
                     </span>
                     <span class="an-service-card__price">
-                      {formatClpAmount(badge.finalPrice, service.currency)}
+                      {formatMoneyAmount(badge.finalPrice, service.currency)}
                     </span>
                   </>
                 ) : (
                   <span class="an-service-card__price">
-                    {formatClpAmount(service.basePrice, service.currency)}
+                    {formatMoneyAmount(service.basePrice, service.currency)}
                   </span>
                 )}
               </div>

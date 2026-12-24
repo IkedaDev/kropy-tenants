@@ -1,5 +1,10 @@
 ---
 import { formatMoney, sanitizeSafeUrl, type CatalogItemView } from '@kropy/astro-kit';
+import {
+  formatMoneyAmount,
+  resolveCatalogItemOffer,
+  type PublicActiveOffer,
+} from '@kropy/astro-kit/offers';
 
 export interface Props {
   id?: string;
@@ -7,6 +12,7 @@ export interface Props {
   title?: string;
   subtitle?: string | null;
   items: CatalogItemView[];
+  offers?: readonly PublicActiveOffer[];
   locale?: string;
   allowHttpUrls?: boolean;
 }
@@ -17,9 +23,12 @@ const {
   title = 'Servicios y Catálogo',
   subtitle,
   items,
+  offers = [],
   locale = 'es-CL',
   allowHttpUrls = false,
 } = Astro.props;
+
+const now = new Date();
 ---
 
 {
@@ -35,8 +44,20 @@ const {
         <div class="kropy-services__grid">
           {items.map((item) => {
             const safeImg = sanitizeSafeUrl(item.image_url, { allowHttp: allowHttpUrls });
+            const offer =
+              offers.length > 0 && item.base_price > 0
+                ? resolveCatalogItemOffer(item, offers, now, locale)
+                : null;
             const formattedPrice =
-              item.base_price > 0 ? formatMoney(item.base_price, item.currency, locale) : null;
+              item.base_price > 0
+                ? offer
+                  ? formatMoneyAmount(item.base_price, item.currency, locale)
+                  : formatMoney(item.base_price, item.currency, locale)
+                : null;
+            const formattedFinalPrice =
+              offer && offer.kind === 'automatic'
+                ? formatMoneyAmount(offer.finalPrice, offer.currency, locale)
+                : null;
             return (
               <article class="kropy-service-card">
                 {safeImg && (
@@ -52,11 +73,42 @@ const {
                   </div>
                 )}
                 <div class="kropy-service-card__body">
+                  {offer && (
+                    <span
+                      class={`kropy-service-card__badge kropy-service-card__badge--${offer.kind}`}
+                      title={
+                        offer.kind === 'happy_hour' && offer.scheduleLabel
+                          ? `${offer.offerName} (${offer.scheduleLabel})`
+                          : offer.offerName
+                      }
+                    >
+                      {offer.kind === 'happy_hour'
+                        ? `Happy Hour · ${offer.badgeLabel}`
+                        : offer.badgeLabel}
+                    </span>
+                  )}
                   <h3 class="kropy-service-card__title">{item.name}</h3>
                   {item.description && <p class="kropy-service-card__desc">{item.description}</p>}
                   {(formattedPrice || item.duration_minutes) && (
                     <div class="kropy-service-card__meta">
-                      {formattedPrice && <span class="kropy-service-card__price">{formattedPrice}</span>}
+                      {formattedPrice && (
+                        <div class="kropy-service-card__pricing">
+                          {formattedFinalPrice ? (
+                            <>
+                              <del class="kropy-service-card__price-old">
+                                <span class="kropy-sr-only">Precio anterior: </span>
+                                {formattedPrice}
+                              </del>
+                              <span class="kropy-service-card__price">
+                                <span class="kropy-sr-only">Precio promocional: </span>
+                                {formattedFinalPrice}
+                              </span>
+                            </>
+                          ) : (
+                            <span class="kropy-service-card__price">{formattedPrice}</span>
+                          )}
+                        </div>
+                      )}
                       {item.duration_minutes && (
                         <span class="kropy-service-card__duration">{item.duration_minutes} min</span>
                       )}
@@ -109,6 +161,31 @@ const {
     gap: 0.5rem;
   }
 
+  .kropy-service-card__badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--kropy-radius-pill);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kropy-service-card__badge--automatic {
+    background-color: var(--kropy-color-primary);
+    color: var(--kropy-color-primary-contrast);
+  }
+
+  .kropy-service-card__badge--happy_hour {
+    background-color: var(--kropy-color-warning-bg);
+    color: var(--kropy-color-warning-text);
+    border: 1px solid var(--kropy-color-warning-border);
+  }
+
   .kropy-service-card__title {
     margin: 0;
     font-size: 1.125rem;
@@ -123,6 +200,7 @@ const {
 
   .kropy-service-card__meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
@@ -131,10 +209,36 @@ const {
     border-top: 1px solid var(--kropy-color-border);
   }
 
+  .kropy-service-card__pricing {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kropy-service-card__price-old {
+    font-size: 0.88rem;
+    color: var(--kropy-color-text-muted);
+    text-decoration: line-through;
+  }
+
   .kropy-service-card__price {
     font-weight: 700;
     color: var(--kropy-color-primary);
     font-size: 1.05rem;
+  }
+
+  .kropy-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .kropy-service-card__duration {

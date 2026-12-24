@@ -8,6 +8,7 @@ dist-demos/
 blueprints/
 .astro/
 .wrangler/
+.cloudflare/
 
 # Environment files (never commit secrets)
 .env

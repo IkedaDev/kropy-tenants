@@ -1,0 +1,42 @@
+/* Bridge automático entre tokens de Meadow (`meadow.css` + `site_settings` Light/Dark) y @kropy/booking-kit (--bk-*) */
+.mw-booking-theme {
+  --bk-font-family: var(--font-sans);
+  --bk-font-size: 16px;
+  --bk-primary: var(--accent);
+  --bk-primary-hover: var(--accent-hover);
+  --bk-primary-accent: var(--primary);
+  --bk-primary-soft: var(--accent-soft);
+  --bk-primary-ring: var(--accent-soft);
+  --bk-primary-shadow: rgba(16, 42, 51, 0.22);
+  --bk-surface: var(--surface-card);
+  --bk-surface-muted: var(--surface);
+  --bk-surface-subtle: var(--surface);
+  --bk-border: var(--border-subtle);
+  --bk-border-soft: var(--border-subtle);
+  --bk-text: var(--ink);
+  --bk-text-muted: var(--ink-muted);
+  --bk-text-inverse: var(--accent-contrast);
+  --bk-success: var(--primary);
+  --bk-danger: #c53030;
+  --bk-danger-soft: rgba(197, 48, 48, 0.12);
+  --bk-danger-border: rgba(197, 48, 48, 0.3);
+  --bk-offer-bg: var(--accent-soft);
+  --bk-offer-text: var(--accent);
+  --bk-happy-bg: var(--primary-soft);
+  --bk-happy-text: var(--primary);
+  --bk-radius-sm: 10px;
+  --bk-radius-md: 14px;
+  --bk-radius-lg: 22px;
+  --bk-radius-pill: 999px;
+  --bk-shadow-card: 0 12px 32px -12px rgba(16, 42, 51, 0.12);
+  --bk-shadow-popover: 0 16px 36px -10px rgba(16, 42, 51, 0.2);
+  --bk-sticky-top: 96px;
+}
+
+:root[data-color-mode='dark'] .mw-booking-theme {
+  --bk-danger: #fc8181;
+  --bk-danger-soft: rgba(252, 129, 129, 0.14);
+  --bk-danger-border: rgba(252, 129, 129, 0.32);
+  --bk-shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  --bk-shadow-popover: 0 16px 36px -10px rgba(0, 0, 0, 0.55);
+}
