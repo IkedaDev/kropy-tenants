@@ -14,11 +14,17 @@ El monorepo puede compilar y desplegar un **único proyecto estático unificado*
 | **Builder unificado** | [scripts/build-demos.mjs](../scripts/build-demos.mjs) | Limpia `dist-demos/`, genera `index.html`, `404.html` y `_headers`, compila cada demo con su `SITE_BASE` y `SITE_THEME`, copia cada `dist/` a `dist-demos/<routePath>/`, verifica el prefijo `<routePath>_astro/` y corre auditoría Zero-Leak. |
 | **Worker único** | [wrangler.demos.jsonc](../wrangler.demos.jsonc) | `name: "kropy-templates"`, `assets.directory: "./dist-demos"`, `not_found_handling: "404-page"`, `observability` habilitado. |
 
-### Demos registradas actualmente en `demos.config.mjs`
+### Demos registradas actualmente en `demos.config.mjs` (10 variantes)
 - `/templates/base/` — `@kropy/site-base` (`theme: default`)
 - `/templates/portfolio/minimal/` — `@kropy/tpl-portfolio-minimal` (`theme: minimal-light`)
 - `/templates/portfolio/minimal-dark/` — `@kropy/tpl-portfolio-minimal` (`theme: minimal-dark`)
 - `/templates/portfolio/minimal-classic/` — `@kropy/tpl-portfolio-minimal` (`theme: minimal-classic`)
+- `/templates/portfolio/darkroom/` — `@kropy/tpl-portfolio-darkroom` (`theme: darkroom-dark`)
+- `/templates/portfolio/darkroom-light/` — `@kropy/tpl-portfolio-darkroom` (`theme: darkroom-light`)
+- `/templates/portfolio/terracotta/` — `@kropy/tpl-portfolio-terracotta` (`theme: terracotta-warm`)
+- `/templates/portfolio/terracotta-espresso/` — `@kropy/tpl-portfolio-terracotta` (`theme: terracotta-espresso`)
+- `/templates/services/meadow/` — `@kropy/tpl-services-meadow` (`theme: meadow-light`)
+- `/templates/services/meadow-dark/` — `@kropy/tpl-services-meadow` (`theme: meadow-dark`)
 
 ---
 
@@ -59,7 +65,7 @@ El monorepo puede compilar y desplegar un **único proyecto estático unificado*
 | **Deploy command** | `npx wrangler deploy --config wrangler.demos.jsonc` |
 | **Build Watch Paths (Include)** | `templates/**`, `packages/**`, `demos.config.mjs`, `scripts/build-demos.mjs`, `wrangler.demos.jsonc`, `pnpm-workspace.yaml` |
 | **Build Watch Paths (Exclude)** | `pnpm-lock.yaml`, `apps/**`, `docs/**` |
-| **Build Variables** | `GITHUB_TOKEN` *(Secret con `read:packages`)* y `SITE_URL` *(Plain, ej. `https://kropy-templates.ikedadev.com`)* |
+| **Build Variables** | `GITHUB_TOKEN` *(Secret con `read:packages`)*. **No** definir `SITE_URL`: `scripts/build-demos.mjs` fija siempre `DEMOS_ORIGIN` (`https://kropy-templates.ikedadev.com`) para evitar canonicals apuntando a `*.workers.dev`. |
 
 > **Nota sobre Custom Domain (`kropy-templates.ikedadev.com`):** En Cloudflare, un Custom Domain solo puede conectarse directamente a un Worker que viva en la **misma cuenta de Cloudflare** donde reside la zona DNS `ikedadev.com`. Si el Worker se despliega en una cuenta separada (ej. cuenta `kropy-templates`), operará bajo su subdominio `*.workers.dev`.
 

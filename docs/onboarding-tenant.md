@@ -48,13 +48,17 @@ Esta guía consolida la regla de decisión arquitectónica para elegir el carril
 > **Nunca** crees un `wrangler.<cliente>.jsonc` por tenant en `templates/`. El flag `--name <worker-name>` sobrescribe el nombre en cada despliegue.
 > **Por qué excluir `pnpm-lock.yaml`:** `@ikedadev/sdk` y el toolchain viven en `pnpm-workspace.yaml` (`catalog:`); así actualizar el SDK dispara rebuilds de tenants, mientras que agregar dependencias a una app en `apps/*` solo modifica `pnpm-lock.yaml` sin reconstruir todos los tenants.
 
-### Paso 3 — Configurar Build Variables (Sin prefijo `PUBLIC_`)
+### Paso 3 — Configurar Variables y Secretos (Build vs. Runtime, sin prefijo `PUBLIC_`)
+
+Distinguir siempre entre **Build Variables** (usadas durante `pnpm install` y `astro build`) y **Worker Runtime Variables/Secrets** (usadas en ejecución por endpoints SSR con `export const prerender = false`):
+
+#### 3.1 Build Variables (Todas las plantillas)
 En **Settings → Build → Variables and secrets**:
 
 | Variable | Tipo | Requerida | Ejemplo / Notas |
 | :--- | :--- | :---: | :--- |
 | `GITHUB_TOKEN` | Secret | Sí | PAT con `read:packages` para `@ikedadev/sdk`. |
-| `IKEDA_API_URL` | Plain / Secret | Sí | `https://api.ikedadev.com` |
+| `IKEDA_API_URL` | Plain | Sí | `https://api.ikedadev.com` |
 | `IKEDA_API_KEY` | Secret | Sí | API Key del tenant emitida en `portal/web`. |
 | `IKEDA_TENANT_ID` | Plain | Recomendada | UUID del tenant para `getAstroSiteStatus`. |
 | `IKEDA_API_MODE` | Plain | No | `monolith` *(default)* o `microservices`. |
@@ -62,6 +66,14 @@ En **Settings → Build → Variables and secrets**:
 | `SITE_URL` | Plain | Recomendada | `https://dominio-del-cliente.cl` (habilita `@astrojs/sitemap` y canonicals). |
 
 *(No definas `SITE_BASE`: para clientes reales la web siempre se compila en `'/'`.)*
+
+#### 3.2 Worker Runtime Variables / Secrets (Solo plantillas híbridas con SSR)
+En **Settings → Variables and Secrets**:
+
+- **Plantillas 100% estáticas** (`templates/base`, `templates/portfolios/*`): **dejar Runtime vacío** (no copiar secretos de build al runtime del Worker).
+- **Plantillas híbridas con endpoints `prerender = false`** (ej. `templates/services/meadow` con `/api/booking/availability` y `/api/offers/quote`, o `apps/anami-masoterapia` con `/api/offers/quote`): configurar obligatoriamente en Runtime:
+  - `IKEDA_API_URL` *(Plain o Secret)*
+  - `IKEDA_API_KEY` *(Secret — `secret_text`)*
 
 ### Paso 4 — Custom Domain y Deploy Hooks
 1. **Custom Domain:** En el Worker del tenant → **Settings → Domains & Routes → Add → Custom Domain** → ingresa el dominio del cliente (debe residir en la misma cuenta de Cloudflare del Worker).

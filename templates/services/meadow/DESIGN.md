@@ -83,7 +83,7 @@ Precedencia en `src/lib/ikeda.ts` (`buildMeadowDesign`): `site_settings.values` 
 - Banda de servicios/especialidades en medallones circulares con línea conectora punteada sutil en desktop, conectada al módulo `catalog` (`item_type === 'SERVICE'`) con enlace directo a `/agendar/?service=<id>`.
 - Vitrina comercial de productos (`catalog`, `item_type !== 'SERVICE'`) en grilla de 4 columnas limpias con precio en `tabular-nums` y acción de consulta rápida.
 - Banner CTA tipo cápsula (`border-radius: 28px`) en `--primary` con fotografía circular a la derecha invitando al calendario de disponibilidad.
-- Calendario interactivo de disponibilidad (`/agendar/[...slug].astro`) consumiendo el endpoint público zero-PII `GET ${PUBLIC_API_URL}/events/v1/public/calendars/{id}/schedule` (sin `IKEDA_API_KEY` en cliente), con degradación limpia en modo demo.
+- Calendario interactivo de disponibilidad (`/agendar/[...slug].astro`) consumiendo el endpoint proxy SSR local `GET /api/booking/availability` (sin `PUBLIC_API_URL` ni `IKEDA_API_KEY` en cliente), con degradación limpia en modo demo.
 - Galería (`/galeria/[...slug].astro`) con lightbox accesible sobre `<dialog>` nativo y Blog (`/blog/[...slug].astro`).
 
 ### Anti-Patrones a Evitar

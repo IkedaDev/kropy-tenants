@@ -31,3 +31,8 @@
   - Para `templates/base`: `pnpm-workspace.yaml`, `packages/**`, `templates/base/**`
   - Para `templates/portfolios/minimal`: `pnpm-workspace.yaml`, `packages/**`, `templates/portfolios/minimal/**`
 - **NO** incluir `pnpm-lock.yaml` en los Build Watch Paths para evitar rebuilds masivos de todos los tenants cuando se modifica otra plantilla o una app en `apps/*`.
+
+## 4. Higiene de Variables: Build vs. Runtime
+
+- **Sitios 100% estáticos** (`templates/base`, `templates/portfolios/*`, `kropy-templates`): **cero** variables o secretos en Worker Runtime. Todas las variables (`GITHUB_TOKEN`, `IKEDA_API_URL`, `IKEDA_API_KEY`, etc.) viven exclusivamente en **Workers Builds → Variables and secrets**.
+- **Sitios híbridos con endpoints `prerender = false`** (`templates/services/meadow`, `apps/anami-masoterapia`): configurar en **Worker Runtime** únicamente las credenciales que leen los endpoints SSR (`IKEDA_API_URL` e `IKEDA_API_KEY` como `secret_text`), manteniendo `GITHUB_TOKEN` y variables exclusivas de SSG únicamente en Build.

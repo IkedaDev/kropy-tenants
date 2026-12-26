@@ -138,6 +138,11 @@ const jsonLd = {
     ...(blogPostingNode ? [blogPostingNode] : [])
   ]
 };
+
+const fullTitle =
+  title.includes("|") || title.toLowerCase().includes(siteName.toLowerCase())
+    ? title
+    : `${title} | ${siteName}`;
 ---
 
 <!-- Global Metadata -->
@@ -151,8 +156,8 @@ const jsonLd = {
 <link rel="canonical" href={canonicalURL} />
 
 <!-- Primary Meta Tags -->
-<title>{title} | {siteName}</title>
-<meta name="title" content={`${title} | ${siteName}`} />
+<title>{fullTitle}</title>
+<meta name="title" content={fullTitle} />
 <meta name="description" content={description} />
 
 <!-- Open Graph / Facebook -->
