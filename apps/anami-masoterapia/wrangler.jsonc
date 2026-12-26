@@ -6,10 +6,14 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    "IKEDA_TENANT_SLUG": "anami-masoterapia"
+  },
   "assets": {
     "binding": "ASSETS",
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "not_found_handling": "none"
   },
   "observability": {
     "enabled": true,
