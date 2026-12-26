@@ -1,0 +1,173 @@
+---
+import { criteria } from "@ikedadev/sdk";
+import Layout from "../../layouts/HomeLayout.astro";
+import CustomerAccountIsland from "../../features/portal/CustomerAccountIsland";
+import {
+  applyNoStoreHeaders,
+  buildRuntimeIkedaClient,
+  getRuntimeCustomerPortalState,
+  isModuleDisabledApiError,
+} from "../../lib/customer-runtime";
+import {
+  getAuthenticatedCustomer,
+  toSafeCustomerBooking,
+  toSafeCustomerInvoice,
+  toSafeCustomerProfile,
+  toSafeCustomerSubscription,
+  type SafeCustomerBooking,
+  type SafeCustomerInvoice,
+  type SafeCustomerSubscription,
+} from "../../lib/customer-session";
+import { defaultLandingSections, toWhatsappPhone } from "../../utils/data";
+
+export const prerender = false;
+
+applyNoStoreHeaders(Astro.response.headers);
+
+const client = buildRuntimeIkedaClient(Astro.locals);
+const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
+
+if (!client || !portalState.available) {
+  return Astro.redirect("/", 302);
+}
+
+const session = await getAuthenticatedCustomer(client, Astro.cookies, Astro.url);
+if (!session) {
+  return Astro.redirect("/ingresar", 302);
+}
+
+const safeProfile = toSafeCustomerProfile(session.customer);
+const crmClientId = session.customer.crm_client_id;
+
+let bookingsEnabled = false;
+let bookings: SafeCustomerBooking[] = [];
+
+let billingEnabled = false;
+let invoices: SafeCustomerInvoice[] = [];
+let subscriptions: SafeCustomerSubscription[] = [];
+
+if (crmClientId) {
+  const [bookingsResult, billingResult] = await Promise.all([
+    (async () => {
+      try {
+        const res = await client.bookings.searchBookings(
+          criteria()
+            .eq("client_id", crmClientId)
+            .orderBy("starts_at", "desc")
+            .paginate(1, 50)
+        );
+        return {
+          enabled: true,
+          items: res.data
+            .filter((b) => b.client_id === crmClientId)
+            .map(toSafeCustomerBooking),
+        };
+      } catch (error) {
+        if (isModuleDisabledApiError(error)) {
+          return { enabled: false, items: [] as SafeCustomerBooking[] };
+        }
+        console.warn("[mi-cuenta] Error consultando bookings:", {
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return { enabled: false, items: [] as SafeCustomerBooking[] };
+      }
+    })(),
+    (async () => {
+      try {
+        const [invRes, subRes, plansRes] = await Promise.all([
+          client.billing.searchInvoices(
+            criteria()
+              .eq("client_id", crmClientId)
+              .orderBy("created_at", "desc")
+              .paginate(1, 50)
+          ),
+          client.billing
+            .searchSubscriptions(
+              criteria()
+                .eq("client_id", crmClientId)
+                .orderBy("created_at", "desc")
+                .paginate(1, 20)
+            )
+            .catch(() => ({ data: [] })),
+          client.billing.listPlans().catch(() => []),
+        ]);
+
+        const planNameById = new Map<
+          string,
+          { name: string; billingInterval: string | null }
+        >();
+        for (const plan of plansRes) {
+          planNameById.set(plan.id, {
+            name: plan.name,
+            billingInterval: plan.billing_interval ?? null,
+          });
+        }
+
+        const safeInvoices = invRes.data
+          .filter((inv) => inv.client_id === crmClientId)
+          .map(toSafeCustomerInvoice);
+        const safeSubscriptions = subRes.data
+          .filter((sub) => sub.client_id === crmClientId)
+          .map((sub) => toSafeCustomerSubscription(sub, planNameById));
+
+        return {
+          enabled: true,
+          invoices: safeInvoices,
+          subscriptions: safeSubscriptions,
+        };
+      } catch (error) {
+        if (isModuleDisabledApiError(error)) {
+          return {
+            enabled: false,
+            invoices: [] as SafeCustomerInvoice[],
+            subscriptions: [] as SafeCustomerSubscription[],
+          };
+        }
+        console.warn("[mi-cuenta] Error consultando billing:", {
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return {
+          enabled: false,
+          invoices: [] as SafeCustomerInvoice[],
+          subscriptions: [] as SafeCustomerSubscription[],
+        };
+      }
+    })(),
+  ]);
+
+  bookingsEnabled = bookingsResult.enabled;
+  bookings = bookingsResult.items;
+  billingEnabled = billingResult.enabled;
+  invoices = billingResult.invoices;
+  subscriptions = billingResult.subscriptions;
+}
+
+const siteName = portalState.config?.tenant_name || "Anami Masoterapia";
+const whatsappPhone = toWhatsappPhone(defaultLandingSections.contact.phone);
+const whatsappHref = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+  `Hola, escribo desde mi portal de clientes de ${siteName}.`
+)}`;
+---
+
+<Layout
+  title="Mi cuenta"
+  description={`Portal de clientes de ${siteName}.`}
+  noindex={true}
+  showCustomerPortal={true}
+>
+  <section class="an-portal">
+    <div class="an-portal__shell an-portal__shell--wide">
+      <CustomerAccountIsland
+        client:load
+        initialProfile={safeProfile}
+        bookingsEnabled={bookingsEnabled}
+        bookings={bookings}
+        billingEnabled={billingEnabled}
+        invoices={invoices}
+        subscriptions={subscriptions}
+        whatsappHref={whatsappHref}
+        siteName={siteName}
+      />
+    </div>
+  </section>
+</Layout>

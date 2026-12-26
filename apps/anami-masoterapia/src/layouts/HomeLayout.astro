@@ -7,7 +7,11 @@ import Navbar from '../components/home/Navbar.astro';
 import Footer from '../components/home/Footer.astro';
 import WhatsappButton from '../components/home/WhatsappButton.astro';
 import ServiceUnavailable from '../components/ServiceUnavailable.astro';
-import { getSiteSettingsBundle, getSiteStatus } from '../lib/ikeda';
+import {
+    getCustomerPortalPublicConfig,
+    getSiteSettingsBundle,
+    getSiteStatus,
+} from '../lib/ikeda';
 
 // Sistema de diseño internalizado
 import '../styles/main.scss';
@@ -27,6 +31,7 @@ interface Props {
     noindex?: boolean;
     contactPhone?: string;
     hideFloatingWhatsapp?: boolean;
+    showCustomerPortal?: boolean;
     article?: ArticleSeoMeta;
 }
 
@@ -39,13 +44,21 @@ const {
     noindex,
     contactPhone = defaultLandingSections.contact.phone,
     hideFloatingWhatsapp = false,
+    showCustomerPortal,
     article,
 } = Astro.props;
 
-const [siteStatus, { design, globalSeo }] = await Promise.all([
+const [siteStatus, { design, globalSeo }, buildCustomerPortalConfig] = await Promise.all([
     getSiteStatus(),
     getSiteSettingsBundle(),
+    showCustomerPortal === undefined
+        ? getCustomerPortalPublicConfig()
+        : Promise.resolve(null),
 ]);
+const resolvedShowCustomerPortal =
+    showCustomerPortal !== undefined
+        ? showCustomerPortal
+        : Boolean(buildCustomerPortalConfig);
 const isSuspended = siteStatus.suspended === true;
 const suspendedTitle =
     siteStatus.reason === 'MAINTENANCE'
@@ -104,7 +117,11 @@ const navLinks = [
 				{design.customCss && <style is:inline set:html={design.customCss} />}
 			</head>
 			<body>
-				<Navbar logo={resolvedSiteName} links={navLinks} />
+				<Navbar
+					logo={resolvedSiteName}
+					links={navLinks}
+					showCustomerPortal={resolvedShowCustomerPortal}
+				/>
 
 				<main id="main-content">
 					<slot />

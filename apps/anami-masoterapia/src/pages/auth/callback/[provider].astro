@@ -1,0 +1,107 @@
+---
+import Layout from "../../../layouts/HomeLayout.astro";
+import {
+  applyNoStoreHeaders,
+  buildRuntimeIkedaClient,
+  getRuntimeCustomerPortalState,
+  isAllowedOAuthProvider,
+  mapCustomerAuthErrorToSpanish,
+} from "../../../lib/customer-runtime";
+import { setSessionCookies } from "../../../lib/customer-session";
+import { defaultLandingSections, toWhatsappPhone } from "../../../utils/data";
+
+export const prerender = false;
+
+applyNoStoreHeaders(Astro.response.headers);
+
+const provider = Astro.params.provider?.trim().toLowerCase();
+const code = Astro.url.searchParams.get("code")?.trim() ?? "";
+const state = Astro.url.searchParams.get("state")?.trim() ?? "";
+const providerError = Astro.url.searchParams.get("error")?.trim() ?? "";
+
+const client = buildRuntimeIkedaClient(Astro.locals);
+const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
+
+let errorTitle = "No pudimos completar tu acceso";
+let errorMessage =
+  "El enlace de acceso social no es válido o expiró. Intenta ingresar nuevamente.";
+let errorCode = "";
+
+if (!isAllowedOAuthProvider(provider)) {
+  errorMessage = "El proveedor de inicio de sesión seleccionado no está soportado.";
+} else if (!client || !portalState.available || !portalState.tenantSlug) {
+  errorMessage = "El portal de clientes no se encuentra disponible en este momento.";
+} else if (providerError) {
+  errorMessage =
+    "Cancelaste o no completaste el acceso con el proveedor externo. Puedes intentar nuevamente cuando gustes.";
+} else if (!code || !state) {
+  errorMessage = "Faltan parámetros de verificación del proveedor externo.";
+} else {
+  try {
+    const tokens = await client.customerAuth.oauthExchange(
+      portalState.tenantSlug,
+      provider,
+      { code, state }
+    );
+    setSessionCookies(Astro.cookies, tokens, Astro.url);
+    return Astro.redirect("/mi-cuenta", 302);
+  } catch (error) {
+    const mapped = mapCustomerAuthErrorToSpanish(error);
+    errorMessage = mapped.message;
+    errorCode = mapped.code;
+    if (mapped.code === "ACCOUNT_LINK_REQUIRED") {
+      errorTitle = "Cuenta ya registrada";
+    } else if (mapped.code === "SELF_REGISTRATION_DISABLED") {
+      errorTitle = "Acceso solo por invitación";
+    } else if (mapped.code === "OAUTH_EMAIL_REQUIRED") {
+      errorTitle = "Correo electrónico requerido";
+    }
+  }
+}
+
+const whatsappPhone = toWhatsappPhone(defaultLandingSections.contact.phone);
+const whatsappHref = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+  "Hola, tuve un inconveniente al ingresar a mi cuenta de Anami Masoterapia."
+)}`;
+---
+
+<Layout
+  title="Acceso a tu cuenta"
+  description="Resultado de inicio de sesión en Anami Masoterapia."
+  noindex={true}
+  showCustomerPortal={portalState.available}
+>
+  <section class="an-portal" aria-labelledby="oauth-error-title">
+    <div class="an-portal__shell">
+      <header class="an-portal__header">
+        <span class="an-portal__eyebrow">Portal de clientes</span>
+        <h1 id="oauth-error-title" class="an-portal__title">{errorTitle}</h1>
+      </header>
+
+      <div class="an-portal__card an-portal__stack">
+        <div class="an-alert an-alert--error" role="alert">
+          {errorMessage}
+        </div>
+
+        <div class="an-portal__actions">
+          <a href="/ingresar" class="an-button">Volver a ingresar</a>
+          {errorCode === "SELF_REGISTRATION_DISABLED" && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="an-button an-button--outline-success"
+            >
+              Escribir por WhatsApp
+            </a>
+          )}
+          {errorCode === "ACCOUNT_LINK_REQUIRED" && (
+            <a href="/activar-cuenta" class="an-button an-button--outline">
+              Activar o recuperar contraseña
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

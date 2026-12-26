@@ -1,0 +1,97 @@
+---
+import Layout from "../layouts/HomeLayout.astro";
+import CustomerAuthIsland, {
+  type PublicPortalConfigView,
+} from "../features/portal/CustomerAuthIsland";
+import {
+  applyNoStoreHeaders,
+  buildRuntimeIkedaClient,
+  getRuntimeCustomerPortalState,
+  isAllowedOAuthProvider,
+} from "../lib/customer-runtime";
+import { getAuthenticatedCustomer } from "../lib/customer-session";
+import { defaultLandingSections, toWhatsappPhone } from "../utils/data";
+
+export const prerender = false;
+
+applyNoStoreHeaders(Astro.response.headers);
+
+const client = buildRuntimeIkedaClient(Astro.locals);
+const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
+
+if (client && portalState.available) {
+  const existingSession = await getAuthenticatedCustomer(
+    client,
+    Astro.cookies,
+    Astro.url
+  );
+  if (existingSession) {
+    return Astro.redirect("/mi-cuenta", 302);
+  }
+}
+
+const whatsappPhone = toWhatsappPhone(defaultLandingSections.contact.phone);
+const whatsappHref = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+  "Hola, quisiera solicitar acceso al portal de clientes de Anami Masoterapia."
+)}`;
+
+const publicConfig: PublicPortalConfigView | null = portalState.config
+  ? {
+      tenantName: portalState.config.tenant_name || "Anami Masoterapia",
+      allowSelfRegistration: portalState.config.allow_self_registration,
+      passwordEnabled: portalState.config.password_enabled,
+      otpEnabled: portalState.config.otp_enabled,
+      requireEmailVerification: portalState.config.require_email_verification,
+      oauthProviders: portalState.config.oauth_providers
+        .filter((p) => p.is_enabled && isAllowedOAuthProvider(p.provider))
+        .map((p) => p.provider as "google" | "facebook"),
+    }
+  : null;
+---
+
+<Layout
+  title={
+    publicConfig?.allowSelfRegistration
+      ? "Crear cuenta"
+      : "Acceso por invitación"
+  }
+  description="Portal de clientes de Anami Masoterapia."
+  noindex={true}
+  showCustomerPortal={portalState.available}
+>
+  <section class="an-portal" aria-labelledby="portal-register-title">
+    <div class="an-portal__shell">
+      <header class="an-portal__header">
+        <span class="an-portal__eyebrow">Portal de clientes</span>
+        <h1 id="portal-register-title" class="an-portal__title">
+          {publicConfig?.allowSelfRegistration
+            ? "Crea tu cuenta"
+            : "Acceso habilitado por nuestro equipo"}
+        </h1>
+        <p class="an-portal__lead">
+          {publicConfig?.allowSelfRegistration
+            ? "Regístrate para llevar el registro de tus sesiones y comprobantes en Anami Masoterapia."
+            : "Para resguardar tu historial de atención, creamos tu acceso directamente desde nuestra consulta."}
+        </p>
+      </header>
+
+      {publicConfig ? (
+        <CustomerAuthIsland
+          client:load
+          mode="register"
+          config={publicConfig}
+          whatsappHref={whatsappHref}
+        />
+      ) : (
+        <div class="an-portal__card an-portal__stack" style="text-align: center;">
+          <p class="an-portal__note">
+            El portal de clientes no se encuentra disponible en este momento.
+          </p>
+          <div class="an-portal__actions" style="justify-content: center;">
+            <a href="/" class="an-button">Volver al inicio</a>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>
