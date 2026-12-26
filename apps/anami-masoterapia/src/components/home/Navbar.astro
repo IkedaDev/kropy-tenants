@@ -2,9 +2,10 @@
 interface Props {
   logo: string;
   links: { text: string; href: string }[];
+  showCustomerPortal?: boolean;
 }
 
-const { logo, links } = Astro.props;
+const { logo, links, showCustomerPortal = false } = Astro.props;
 ---
 
 <header class="an-navbar">
@@ -17,6 +18,11 @@ const { logo, links } = Astro.props;
           {link.text}
         </a>
       ))}
+      {showCustomerPortal && (
+        <a href="/mi-cuenta" class="an-navbar__link">
+          Mi cuenta
+        </a>
+      )}
       <a href="/agenda" class="an-navbar__cta">
         Agendar hora
       </a>

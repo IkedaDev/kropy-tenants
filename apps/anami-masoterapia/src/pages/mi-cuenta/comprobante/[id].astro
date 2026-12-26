@@ -1,0 +1,413 @@
+---
+import { formatMoney } from "@kropy/astro-kit";
+import Layout from "../../../layouts/HomeLayout.astro";
+import {
+  applyNoStoreHeaders,
+  buildRuntimeIkedaClient,
+  getRuntimeCustomerPortalState,
+  isModuleDisabledApiError,
+} from "../../../lib/customer-runtime";
+import {
+  getAuthenticatedCustomer,
+  toSafeCustomerPayment,
+  type SafeCustomerPayment,
+} from "../../../lib/customer-session";
+import {
+  assertInvoiceOwnership,
+  computeInvoiceTaxBreakdown,
+} from "../../../lib/customer-billing";
+
+export const prerender = false;
+
+applyNoStoreHeaders(Astro.response.headers);
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const invoiceId = Astro.params.id?.trim() ?? "";
+const client = buildRuntimeIkedaClient(Astro.locals);
+const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
+
+if (!client || !portalState.available) {
+  return Astro.redirect("/", 302);
+}
+
+const session = await getAuthenticatedCustomer(client, Astro.cookies, Astro.url);
+if (!session) {
+  return Astro.redirect("/ingresar", 302);
+}
+
+let invoice = null;
+let payments: SafeCustomerPayment[] = [];
+let unavailableReason: string | null = null;
+
+if (!UUID_REGEX.test(invoiceId) || !session.customer.crm_client_id) {
+  Astro.response.status = 404;
+  unavailableReason = "No encontramos el comprobante solicitado en tu cuenta.";
+} else {
+  try {
+    const candidate = await client.billing.getInvoice(invoiceId);
+    if (!assertInvoiceOwnership(candidate, session.customer.crm_client_id)) {
+      Astro.response.status = 404;
+      unavailableReason =
+        "No encontramos el comprobante solicitado en tu cuenta.";
+    } else {
+      invoice = candidate;
+      const rawPayments = await client.billing
+        .listInvoicePayments(invoiceId)
+        .catch(() => []);
+      payments = rawPayments.map(toSafeCustomerPayment);
+    }
+  } catch (error) {
+    if (isModuleDisabledApiError(error)) {
+      Astro.response.status = 403;
+      unavailableReason =
+        "El módulo de comprobantes no se encuentra habilitado en este momento.";
+    } else {
+      Astro.response.status = 404;
+      unavailableReason =
+        "No encontramos el comprobante solicitado en tu cuenta.";
+    }
+  }
+}
+
+const siteName = portalState.config?.tenant_name || "Anami Masoterapia";
+const breakdown = invoice ? computeInvoiceTaxBreakdown(invoice) : null;
+const canPayOnline = Boolean(
+  invoice &&
+    breakdown &&
+    (invoice.status === "OPEN" || invoice.status === "PARTIALLY_PAID") &&
+    breakdown.amountDue > 0
+);
+const paymentReturnStatus = Astro.url.searchParams.get("pago")?.trim() ?? "";
+
+function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.valueOf())) return "—";
+  return d.toLocaleDateString("es-CL", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function statusBadge(status: string): { label: string; tone: string } {
+  switch (status) {
+    case "PAID":
+    case "APPROVED":
+      return { label: "Pagado", tone: "success" };
+    case "PARTIALLY_PAID":
+      return { label: "Abono registrado", tone: "warning" };
+    case "OPEN":
+    case "PENDING":
+      return { label: "Pendiente", tone: "warning" };
+    case "REJECTED":
+    case "CANCELED":
+      return { label: "Rechazado", tone: "danger" };
+    default:
+      return { label: status, tone: "neutral" };
+  }
+}
+
+function paymentSourceLabel(source: SafeCustomerPayment["paymentSource"]): string {
+  switch (source) {
+    case "GATEWAY":
+      return "Pago en línea";
+    case "MANUAL":
+      return "Pago en consulta / transferencia";
+    case "VOUCHER":
+      return "Voucher";
+    case "GIFTCARD":
+      return "Gift card";
+    case "CREDIT":
+      return "Saldo a favor";
+    default:
+      return source;
+  }
+}
+---
+
+<Layout
+  title={invoice ? `Comprobante ${invoice.invoice_number}` : "Comprobante"}
+  description={`Comprobante interno de pago — ${siteName}.`}
+  noindex={true}
+  hideFloatingWhatsapp={true}
+  showCustomerPortal={true}
+>
+  <section class="an-receipt-page">
+    <div class="an-receipt-page__toolbar an-print-hide">
+      <a href="/mi-cuenta" class="an-button an-button--outline an-button--sm">
+        ← Volver a mi cuenta
+      </a>
+      {invoice && (
+        <div class="an-portal__actions">
+          {canPayOnline && (
+            <button
+              type="button"
+              class="an-button an-button--sm"
+              id="receipt-pay-btn"
+              data-invoice-id={invoice.id}
+            >
+              Pagar saldo en línea
+            </button>
+          )}
+          <button
+            type="button"
+            class="an-button an-button--outline an-button--sm"
+            id="receipt-print-btn"
+          >
+            Imprimir / Guardar PDF
+          </button>
+        </div>
+      )}
+    </div>
+
+    {paymentReturnStatus === "aprobado" && (
+      <div class="an-receipt-page__toolbar an-print-hide">
+        <div class="an-alert an-alert--success" style="width: 100%;">
+          Tu pago fue recibido. Si el saldo aún se está actualizando, recarga en unos segundos.
+        </div>
+      </div>
+    )}
+    {paymentReturnStatus === "pendiente" && (
+      <div class="an-receipt-page__toolbar an-print-hide">
+        <div class="an-alert an-alert--info" style="width: 100%;">
+          Tu pago está en proceso de confirmación.
+        </div>
+      </div>
+    )}
+    {paymentReturnStatus === "rechazado" && (
+      <div class="an-receipt-page__toolbar an-print-hide">
+        <div class="an-alert an-alert--error" style="width: 100%;">
+          El pago en línea no pudo completarse. Puedes volver a intentarlo o coordinar con nuestro equipo.
+        </div>
+      </div>
+    )}
+
+    <div
+      id="receipt-checkout-error"
+      class="an-receipt-page__toolbar an-print-hide"
+      hidden
+    >
+      <div class="an-alert an-alert--error" style="width: 100%;" role="alert"></div>
+    </div>
+
+    {invoice && breakdown ? (
+      <article class="an-receipt" aria-label={`Comprobante ${invoice.invoice_number}`}>
+        <header class="an-receipt__header">
+          <div>
+            <h1 class="an-receipt__brand">{siteName}</h1>
+            <p class="an-receipt__brand-sub">
+              Masoterapia terapéutica y bienestar<br />
+              Temuco y Padre las Casas, Chile
+            </p>
+          </div>
+          <div class="an-receipt__doc">
+            <span class="an-receipt__doc-label">Comprobante interno</span>
+            <p class="an-receipt__doc-number">{invoice.invoice_number}</p>
+            <span class={`an-badge an-badge--${statusBadge(invoice.status).tone}`}>
+              {statusBadge(invoice.status).label}
+            </span>
+          </div>
+        </header>
+
+        <div class="an-receipt__meta-grid">
+          <div>
+            <span class="an-receipt__meta-label">Clienta</span>
+            <span class="an-receipt__meta-value">
+              {session.customer.full_name?.trim() || session.customer.email}
+            </span>
+          </div>
+          <div>
+            <span class="an-receipt__meta-label">Correo</span>
+            <span class="an-receipt__meta-value">{session.customer.email}</span>
+          </div>
+          <div>
+            <span class="an-receipt__meta-label">Fecha de emisión</span>
+            <span class="an-receipt__meta-value">{formatDate(invoice.created_at)}</span>
+          </div>
+          {invoice.paid_at && (
+            <div>
+              <span class="an-receipt__meta-label">Fecha de pago</span>
+              <span class="an-receipt__meta-value">{formatDate(invoice.paid_at)}</span>
+            </div>
+          )}
+        </div>
+
+        <h2 class="an-receipt__section-title">Detalle de servicios</h2>
+        <div class="an-receipt__table-wrap">
+          <table class="an-receipt__table">
+            <thead>
+              <tr>
+                <th>Descripción</th>
+                <th class="is-num">Cant.</th>
+                <th class="is-num">Unitario</th>
+                <th class="is-num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoice.items.map((item) => (
+                <tr>
+                  <td>{item.description_snapshot}</td>
+                  <td class="is-num">{item.quantity}</td>
+                  <td class="is-num">
+                    {formatMoney(item.unit_price_snapshot, invoice.currency)}
+                  </td>
+                  <td class="is-num">
+                    {formatMoney(item.line_total, invoice.currency)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="an-receipt__totals">
+          <div class="an-receipt__total-row">
+            <span>Neto</span>
+            <strong>{formatMoney(breakdown.netAmount, invoice.currency)}</strong>
+          </div>
+          {breakdown.discountTotal > 0 && (
+            <div class="an-receipt__total-row">
+              <span>Descuento</span>
+              <strong>-{formatMoney(breakdown.discountTotal, invoice.currency)}</strong>
+            </div>
+          )}
+          <div class="an-receipt__total-row">
+            <span>
+              IVA ({breakdown.taxRatePercentLabel}
+              {breakdown.taxRateBps > 0
+                ? breakdown.taxIncluded
+                  ? ", incluido"
+                  : ", adicional"
+                : ""}
+              )
+            </span>
+            <strong>{formatMoney(breakdown.taxAmount, invoice.currency)}</strong>
+          </div>
+          <div class="an-receipt__total-row an-receipt__total-row--grand">
+            <span>Total</span>
+            <span>{formatMoney(breakdown.totalAmount, invoice.currency)}</span>
+          </div>
+          <div class="an-receipt__total-row">
+            <span>Total abonado</span>
+            <strong>{formatMoney(breakdown.amountPaid, invoice.currency)}</strong>
+          </div>
+          {breakdown.amountRefunded > 0 && (
+            <div class="an-receipt__total-row">
+              <span>Reembolsado</span>
+              <strong>{formatMoney(breakdown.amountRefunded, invoice.currency)}</strong>
+            </div>
+          )}
+          <div class="an-receipt__total-row an-receipt__total-row--due">
+            <span>Saldo pendiente</span>
+            <span>{formatMoney(breakdown.amountDue, invoice.currency)}</span>
+          </div>
+        </div>
+
+        <h2 class="an-receipt__section-title">Historial de abonos</h2>
+        {payments.length === 0 ? (
+          <p class="an-portal__note">Aún no se registran abonos para este comprobante.</p>
+        ) : (
+          <div class="an-receipt__table-wrap">
+            <table class="an-receipt__table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Medio</th>
+                  <th>Estado</th>
+                  <th class="is-num">Monto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((payment) => (
+                  <tr>
+                    <td>{formatDate(payment.processedAt ?? payment.createdAt)}</td>
+                    <td>
+                      {paymentSourceLabel(payment.paymentSource)}
+                      {payment.paymentMethodType ? ` · ${payment.paymentMethodType}` : ""}
+                    </td>
+                    <td>
+                      <span class={`an-badge an-badge--${statusBadge(payment.status).tone}`}>
+                        {statusBadge(payment.status).label}
+                      </span>
+                    </td>
+                    <td class="is-num">
+                      {formatMoney(payment.amount, payment.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <p class="an-receipt__legal">
+          Comprobante interno de pago — no válido como documento tributario.
+        </p>
+      </article>
+    ) : (
+      <div class="an-portal__shell">
+        <div class="an-portal__card an-portal__stack" style="text-align: center;">
+          <p class="an-portal__note">{unavailableReason}</p>
+          <div class="an-portal__actions" style="justify-content: center;">
+            <a href="/mi-cuenta" class="an-button">Volver a mi cuenta</a>
+          </div>
+        </div>
+      </div>
+    )}
+  </section>
+</Layout>
+
+<script>
+  const bindReceiptActions = () => {
+    const printBtn = document.getElementById("receipt-print-btn");
+    if (printBtn && printBtn.dataset.bound !== "true") {
+      printBtn.dataset.bound = "true";
+      printBtn.addEventListener("click", () => window.print());
+    }
+
+    const payBtn = document.getElementById("receipt-pay-btn") as HTMLButtonElement | null;
+    if (payBtn && payBtn.dataset.bound !== "true") {
+      payBtn.dataset.bound = "true";
+      payBtn.addEventListener("click", async () => {
+        const id = payBtn.dataset.invoiceId;
+        if (!id) return;
+        const errWrap = document.getElementById("receipt-checkout-error");
+        const errAlert = errWrap?.querySelector(".an-alert");
+        if (errWrap) errWrap.hidden = true;
+        payBtn.disabled = true;
+        const prevText = payBtn.textContent;
+        payBtn.textContent = "Abriendo pago...";
+
+        try {
+          const res = await fetch(`/api/account/invoices/${encodeURIComponent(id)}/checkout`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data?.checkoutUrl) {
+            if (errWrap && errAlert) {
+              errAlert.textContent =
+                data?.error || "No pudimos iniciar el pago en línea en este momento.";
+              errWrap.hidden = false;
+            }
+            return;
+          }
+          window.location.assign(data.checkoutUrl);
+        } catch {
+          if (errWrap && errAlert) {
+            errAlert.textContent = "Error de conexión al iniciar el pago en línea.";
+            errWrap.hidden = false;
+          }
+        } finally {
+          payBtn.disabled = false;
+          payBtn.textContent = prevText || "Pagar saldo en línea";
+        }
+      });
+    }
+  };
+
+  document.addEventListener("astro:page-load", bindReceiptActions);
+</script>

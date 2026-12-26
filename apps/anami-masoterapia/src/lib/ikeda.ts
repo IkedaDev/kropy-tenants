@@ -4,6 +4,7 @@ import {
   criteria,
   IkedaApiError,
   type Article,
+  type CustomerAuthPublicConfig,
   type IkedaClient,
   type PublicActiveOffer,
   type ServiceCatalogItem,
@@ -82,8 +83,9 @@ let clientInstance: IkedaClient | null = null;
 let hasLoggedMissingCreds = false;
 let mergedBlogCache: Promise<MergedBlogPost[]> | null = null;
 let siteSettingsCache: Promise<SiteSettings | null> | null = null;
+let customerPortalConfigCache: Promise<CustomerAuthPublicConfig | null> | null = null;
 
-function getIkedaEnv(): { baseUrl?: string; apiKey?: string } {
+function getIkedaEnv(): { baseUrl?: string; apiKey?: string; tenantSlug?: string } {
   const baseUrl = (
     import.meta.env.IKEDA_API_URL ??
     (typeof process !== "undefined" ? process.env.IKEDA_API_URL : undefined)
@@ -92,7 +94,11 @@ function getIkedaEnv(): { baseUrl?: string; apiKey?: string } {
     import.meta.env.IKEDA_API_KEY ??
     (typeof process !== "undefined" ? process.env.IKEDA_API_KEY : undefined)
   )?.trim();
-  return { baseUrl, apiKey };
+  const tenantSlug = (
+    import.meta.env.IKEDA_TENANT_SLUG ??
+    (typeof process !== "undefined" ? process.env.IKEDA_TENANT_SLUG : undefined)
+  )?.trim();
+  return { baseUrl, apiKey, tenantSlug };
 }
 
 function getIkedaClient(): IkedaClient | null {
@@ -854,4 +860,49 @@ export async function getBlogPostBySlug(
 ): Promise<MergedBlogPost | undefined> {
   const posts = await getMergedBlogPosts();
   return posts.find((post) => post.slug === slug);
+}
+
+/**
+ * Consulta la configuración pública del Portal de Clientes (`customer_auth`) en build-time
+ * para decidir si el header de páginas SSG muestra el acceso "Mi cuenta".
+ * Degrada limpiamente a `null` cuando `customer_auth` está desactivado (`403 MODULE_DISABLED`),
+ * el sitio está suspendido o faltan credenciales en dev local.
+ */
+export async function getCustomerPortalPublicConfig(): Promise<CustomerAuthPublicConfig | null> {
+  const siteStatus = await getSiteStatus();
+  if (siteStatus.suspended) return null;
+
+  const client = getIkedaClient();
+  const { tenantSlug } = getIkedaEnv();
+  if (!client || !tenantSlug) return null;
+
+  const load = async (): Promise<CustomerAuthPublicConfig | null> => {
+    try {
+      return await client.customerAuth.getPublicConfig(tenantSlug);
+    } catch (error) {
+      if (
+        error instanceof IkedaApiError &&
+        (error.status === 401 || error.status === 403 || error.status === 404)
+      ) {
+        console.warn(
+          `[ikeda] Portal de clientes desactivado u omitido (${error.status} ${error.code})`
+        );
+        return null;
+      }
+      console.warn("[ikeda] No se pudo consultar customerAuth.getPublicConfig en build-time:", {
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+  };
+
+  if (!import.meta.env.PROD) {
+    return load();
+  }
+
+  if (!customerPortalConfigCache) {
+    customerPortalConfigCache = load();
+  }
+
+  return customerPortalConfigCache;
 }
