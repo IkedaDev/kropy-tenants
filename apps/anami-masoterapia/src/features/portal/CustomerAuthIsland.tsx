@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 export interface PublicPortalConfigView {
   tenantName: string;
@@ -15,6 +15,8 @@ export interface CustomerAuthIslandProps {
   whatsappHref: string;
   initialEmail?: string;
   initialToken?: string;
+  initialVerifyStep?: boolean;
+  initialVerifyCode?: string;
   initialNotice?: string;
   initialError?: string;
 }
@@ -31,6 +33,8 @@ export default function CustomerAuthIsland({
   whatsappHref,
   initialEmail = "",
   initialToken = "",
+  initialVerifyStep = false,
+  initialVerifyCode = "",
   initialNotice = "",
   initialError = "",
 }: CustomerAuthIslandProps) {
@@ -51,8 +55,19 @@ export default function CustomerAuthIsland({
   const [otpCode, setOtpCode] = useState("");
 
   // Registro + verificación de correo por código de 6 dígitos
-  const [verifyStep, setVerifyStep] = useState(false);
-  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyStep, setVerifyStep] = useState(Boolean(initialVerifyStep));
+  const [verifyCode, setVerifyCode] = useState(normalizeCode(initialVerifyCode));
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.has("code")) {
+      currentUrl.searchParams.delete("code");
+      const nextSearch = currentUrl.searchParams.toString();
+      const nextUrl = `${currentUrl.pathname}${nextSearch ? `?${nextSearch}` : ""}${currentUrl.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, []);
 
   // Estado general
   const [loading, setLoading] = useState(false);
@@ -678,6 +693,23 @@ export default function CustomerAuthIsland({
 
       {verifyStep ? (
         <form className="an-portal__stack" onSubmit={handleVerifyEmailCode}>
+          {!initialEmail && (
+            <div className="an-field">
+              <label htmlFor="login-verify-email" className="an-field__label">
+                Correo electrónico
+              </label>
+              <input
+                id="login-verify-email"
+                type="email"
+                required
+                autoComplete="email"
+                className="an-field__input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.cl"
+              />
+            </div>
+          )}
           <div className="an-field">
             <label htmlFor="login-verify-code" className="an-field__label">
               Código de verificación (6 dígitos)
@@ -698,6 +730,11 @@ export default function CustomerAuthIsland({
               }}
               placeholder="000000"
             />
+            {email.trim() && (
+              <p className="an-field__hint">
+                Verificando correo <strong>{email.trim()}</strong>
+              </p>
+            )}
           </div>
           <button
             type="submit"

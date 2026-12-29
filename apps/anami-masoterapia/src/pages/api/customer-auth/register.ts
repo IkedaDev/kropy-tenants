@@ -10,7 +10,10 @@ import {
   setSessionCookies,
   toSafeCustomerProfile,
 } from "../../../lib/customer-session";
-import { dispatchCustomerAuthEmail } from "../../../lib/customer-email";
+import {
+  dispatchCustomerAuthEmail,
+  dispatchCustomerWelcomeEmail,
+} from "../../../lib/customer-email";
 
 export const prerender = false;
 
@@ -102,6 +105,15 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
     }
 
     setSessionCookies(cookies, tokens, url);
+
+    await dispatchCustomerWelcomeEmail(client, {
+      customerAccountId: tokens.customer.id,
+      email: tokens.customer.email,
+      fullName: tokens.customer.full_name,
+      origin: url.origin,
+      siteName: portalState.config.tenant_name || "Anami Masoterapia",
+    });
+
     return jsonNoStore({
       ok: true,
       requiresEmailVerification: false,
