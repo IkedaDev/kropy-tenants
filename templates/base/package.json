@@ -15,6 +15,7 @@
     "@astrojs/sitemap": "catalog:",
     "@ikedadev/sdk": "catalog:",
     "@kropy/astro-kit": "workspace:*",
+    "@kropy/engine": "workspace:*",
     "@kropy/ui-blocks": "workspace:*",
     "astro": "catalog:"
   },

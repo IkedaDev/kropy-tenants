@@ -190,6 +190,9 @@ importers:
       '@kropy/astro-kit':
         specifier: workspace:*
         version: link:../../packages/astro-kit
+      '@kropy/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@kropy/ui-blocks':
         specifier: workspace:*
         version: link:../../packages/ui-blocks
@@ -294,10 +297,10 @@ importers:
   templates/services/meadow:
     dependencies:
       '@astrojs/cloudflare':
-        specifier: ^15.0.0
+        specifier: 'catalog:'
         version: 15.0.0(@types/node@26.6.12)(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(workerd@1.20261217.1)(yaml@2.9.1)
       '@astrojs/react':
-        specifier: ^7.1.11
+        specifier: 'catalog:'
         version: 7.1.11(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(astro@7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
       '@astrojs/sitemap':
         specifier: 'catalog:'
@@ -311,6 +314,9 @@ importers:
       '@kropy/booking-kit':
         specifier: workspace:*
         version: link:../../../packages/booking-kit
+      '@kropy/engine':
+        specifier: workspace:*
+        version: link:../../../packages/engine
       '@kropy/ui-blocks':
         specifier: workspace:*
         version: link:../../../packages/ui-blocks

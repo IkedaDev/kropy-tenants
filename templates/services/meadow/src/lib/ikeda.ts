@@ -1,39 +1,13 @@
-import type { PublicActiveOffer } from '@ikedadev/sdk';
 import {
-  buildSafeCssVarsRule,
   createDemoPublicOffers,
-  createTenantClient,
-  extractGlobalSeoSettings,
-  fetchActiveOffersModule,
-  fetchBlogArticleBySlug,
-  fetchBlogModule,
-  fetchCatalogModule,
-  fetchGalleriesModule,
-  fetchGalleryBySlug,
-  fetchPublicWebCalendarsModule,
-  fetchSiteSections,
-  fetchSiteSettings,
   formatMoney,
-  resolveSiteSettings,
-  resolveSiteStatus,
-  sanitizeHexColor,
-  type BlogArticleDetail,
-  type BlogArticleSummary,
-  type CalendarWhatsappMode,
   type CatalogItemView,
-  type GalleryDetail,
-  type GallerySummary,
-  type ModuleAvailability,
-  type PublicWebCalendarSummary,
-  type ResolvedGlobalSeo,
-  type SiteSectionsMap,
-  type SiteSettings,
-  type SiteStatus,
-  type SiteTheme,
-  type TenantRuntimeContext,
+  type PublicActiveOffer,
+  type SiteNavigationItem,
+  type TenantCapabilities,
 } from '@kropy/astro-kit';
-import { MEADOW_SEO_DEFAULTS, blueprint } from '../blueprint';
-import { withBase } from './base';
+import { createSiteLoader } from '@kropy/engine/site-loader';
+import { MEADOW_SEO_DEFAULTS, blueprint, manifest } from '../blueprint';
 import {
   extractMeadowContent,
   type MeadowContent,
@@ -49,227 +23,10 @@ import {
   DEMO_MEADOW_SECTIONS,
 } from './demo-data';
 
-const VALID_MEADOW_THEMES = new Set(['meadow-light', 'meadow-dark']);
+export type MeadowNavItem = SiteNavigationItem;
+
 const SERVICE_TONES: MeadowTone[] = ['mint', 'coral', 'amber', 'sky'];
 const SERVICE_ICONS = ['heart', 'syringe', 'tooth', 'bowl', 'paw', 'stethoscope'];
-
-let cachedSettingsKey: string | null = null;
-let cachedSettingsPromise: Promise<SiteSettings | null> | null = null;
-
-function readEnvTheme(): string | undefined {
-  const raw =
-    import.meta.env.SITE_THEME?.trim().toLowerCase() ||
-    process.env.SITE_THEME?.trim().toLowerCase() ||
-    '';
-  return VALID_MEADOW_THEMES.has(raw) ? raw : undefined;
-}
-
-/**
- * Single point in `@kropy/tpl-services-meadow` where build-time env vars are read.
- * Never import this file from client-side scripts or interactive islands.
- */
-export function getTenantContext(): TenantRuntimeContext {
-  const apiUrl = import.meta.env.IKEDA_API_URL?.trim() || process.env.IKEDA_API_URL?.trim() || '';
-  const apiKey = import.meta.env.IKEDA_API_KEY?.trim() || process.env.IKEDA_API_KEY?.trim() || '';
-  const tenantId =
-    import.meta.env.IKEDA_TENANT_ID?.trim() || process.env.IKEDA_TENANT_ID?.trim() || undefined;
-  const rawMode =
-    import.meta.env.IKEDA_API_MODE?.trim() || process.env.IKEDA_API_MODE?.trim() || 'monolith';
-  const envTheme = readEnvTheme();
-  const siteUrl = import.meta.env.SITE_URL?.trim() || process.env.SITE_URL?.trim() || undefined;
-  const allowHttpUrls =
-    (import.meta.env.ALLOW_HTTP_URLS ?? process.env.ALLOW_HTTP_URLS) === 'true';
-
-  const theme: SiteTheme = envTheme ?? 'meadow-light';
-  const hasCredentials = Boolean(apiUrl && apiKey);
-
-  const client = hasCredentials
-    ? createTenantClient({
-        baseUrl: apiUrl,
-        apiKey,
-        tenantId,
-        mode: rawMode === 'microservices' ? 'microservices' : 'monolith',
-      })
-    : null;
-
-  return {
-    client,
-    tenantId,
-    theme,
-    siteUrl,
-    isProd: Boolean(import.meta.env.PROD),
-    allowHttpUrls,
-  };
-}
-
-export interface MeadowNavItem {
-  label: string;
-  href: string;
-}
-
-export interface ResolvedMeadowDesign {
-  theme: SiteTheme;
-  primaryColor: string | null;
-  accentColor: string | null;
-  faviconHref: string;
-  showThemeToggle: boolean;
-  enableOrganicShapes: boolean;
-  showBooking: boolean;
-  customCss: string | null;
-}
-
-export interface ResolvedBookingConfig {
-  enabled: boolean;
-  status: ModuleAvailability;
-  isDemoMode: boolean;
-  whatsappMode: CalendarWhatsappMode;
-  calendars: PublicWebCalendarSummary[];
-  timezone: string;
-  slotDurationMinutes: number;
-}
-
-export interface LoadedMeadowBundle {
-  context: TenantRuntimeContext;
-  siteStatus: SiteStatus;
-  siteName: string;
-  design: ResolvedMeadowDesign;
-  globalSeo: ResolvedGlobalSeo;
-  content: MeadowContent;
-  galleries: GallerySummary[];
-  galleryStatus: ModuleAvailability;
-  articles: BlogArticleSummary[];
-  blogStatus: ModuleAvailability;
-  catalogItems: CatalogItemView[];
-  catalogStatus: ModuleAvailability;
-  serviceItems: MeadowServiceItem[];
-  productItems: CatalogItemView[];
-  offers: PublicActiveOffer[];
-  offersStatus: ModuleAvailability;
-  booking: ResolvedBookingConfig;
-  navItems: MeadowNavItem[];
-}
-
-async function getCachedSiteSettings(
-  context: TenantRuntimeContext,
-  siteStatus: SiteStatus,
-): Promise<SiteSettings | null> {
-  if (!context.client || siteStatus.suspended) {
-    return null;
-  }
-
-  if (!context.isProd) {
-    return fetchSiteSettings(context.client, {
-      siteStatus,
-      allowHttpUrls: context.allowHttpUrls,
-    });
-  }
-
-  const key = `${context.tenantId ?? 'default'}|${context.siteUrl ?? ''}`;
-  if (cachedSettingsKey !== key || !cachedSettingsPromise) {
-    cachedSettingsKey = key;
-    cachedSettingsPromise = fetchSiteSettings(context.client, {
-      siteStatus,
-      allowHttpUrls: context.allowHttpUrls,
-    });
-  }
-
-  return cachedSettingsPromise;
-}
-
-function buildMeadowSettings(
-  context: TenantRuntimeContext,
-  siteStatus: SiteStatus,
-  remoteSettings: SiteSettings | null,
-): { design: ResolvedMeadowDesign; globalSeo: ResolvedGlobalSeo } {
-  const defaultFavicon = withBase('/favicon.svg');
-  const envTheme = readEnvTheme();
-
-  if (!blueprint.settings) {
-    return {
-      design: {
-        theme: envTheme ?? 'meadow-light',
-        primaryColor: null,
-        accentColor: null,
-        faviconHref: defaultFavicon,
-        showThemeToggle: true,
-        enableOrganicShapes: true,
-        showBooking: true,
-        customCss: null,
-      },
-      globalSeo: extractGlobalSeoSettings(null, MEADOW_SEO_DEFAULTS, {
-        allowHttpUrls: context.allowHttpUrls,
-      }),
-    };
-  }
-
-  const resolved = resolveSiteSettings(blueprint.settings, remoteSettings, {
-    envFallbacks: envTheme ? { theme_preset: envTheme } : {},
-    allowHttpUrls: context.allowHttpUrls,
-    allowRelativeUrls: true,
-  });
-
-  const theme: SiteTheme =
-    typeof resolved.theme_preset === 'string' && VALID_MEADOW_THEMES.has(resolved.theme_preset)
-      ? resolved.theme_preset
-      : 'meadow-light';
-
-  const remotePrimary = sanitizeHexColor(remoteSettings?.values?.primary_color);
-  const remoteAccent = sanitizeHexColor(remoteSettings?.values?.accent_color);
-  const showThemeToggle =
-    typeof resolved.show_theme_toggle === 'boolean' ? resolved.show_theme_toggle : true;
-  const enableOrganicShapes =
-    typeof resolved.enable_organic_shapes === 'boolean' ? resolved.enable_organic_shapes : true;
-  const showBooking =
-    typeof resolved.show_booking === 'boolean' ? resolved.show_booking : true;
-  const faviconHref =
-    typeof resolved.favicon_url === 'string' ? resolved.favicon_url : defaultFavicon;
-
-  const cssVars: Record<string, string> = {};
-  if (!siteStatus.suspended && remotePrimary) {
-    cssVars['--primary'] = remotePrimary;
-    cssVars['--primary-hover'] = `color-mix(in srgb, ${remotePrimary} 84%, #000000)`;
-    cssVars['--primary-soft'] = `color-mix(in srgb, ${remotePrimary} 14%, transparent)`;
-  }
-  if (!siteStatus.suspended && remoteAccent) {
-    cssVars['--accent'] = remoteAccent;
-    cssVars['--accent-hover'] = `color-mix(in srgb, ${remoteAccent} 84%, #000000)`;
-    cssVars['--accent-soft'] = `color-mix(in srgb, ${remoteAccent} 14%, transparent)`;
-  }
-
-  const customCss =
-    Object.keys(cssVars).length > 0 ? buildSafeCssVarsRule(cssVars) : null;
-
-  const globalSeo = extractGlobalSeoSettings(resolved, MEADOW_SEO_DEFAULTS, {
-    allowHttpUrls: context.allowHttpUrls,
-    allowRelativeUrls: false,
-  });
-
-  return {
-    design: {
-      theme,
-      primaryColor: remotePrimary,
-      accentColor: remoteAccent,
-      faviconHref,
-      showThemeToggle,
-      enableOrganicShapes,
-      showBooking,
-      customCss,
-    },
-    globalSeo,
-  };
-}
-
-export async function loadMeadowStatus(): Promise<{
-  context: TenantRuntimeContext;
-  siteStatus: SiteStatus;
-}> {
-  const context = getTenantContext();
-  const siteStatus = await resolveSiteStatus(context.client, {
-    tenantId: context.tenantId,
-    isProd: context.client ? context.isProd : false,
-  });
-  return { context, siteStatus };
-}
 
 function mapCatalogServices(items: CatalogItemView[]): MeadowServiceItem[] {
   return items
@@ -303,249 +60,122 @@ function mapCatalogServices(items: CatalogItemView[]): MeadowServiceItem[] {
     });
 }
 
-function buildNavItems(
-  content: MeadowContent,
-  options: {
-    hasServices: boolean;
-    hasProducts: boolean;
-    hasGalleries: boolean;
-    hasBlog: boolean;
-    hasBooking: boolean;
-    isHome?: boolean;
-  },
-): MeadowNavItem[] {
-  const prefix = options.isHome ? '' : withBase('/');
-  const items: MeadowNavItem[] = [];
-
-  if (options.hasServices) {
-    items.push({ label: 'Servicios', href: `${prefix}#servicios` });
-  }
-  if (options.hasProducts) {
-    items.push({ label: 'Tienda', href: `${prefix}#catalogo` });
-  }
-  if (content.about) {
-    items.push({ label: 'Nosotros', href: `${prefix}#nosotros` });
-  }
-  if (options.hasGalleries) {
-    items.push({ label: 'Galería', href: withBase('/galeria/') });
-  }
-  if (options.hasBlog) {
-    items.push({ label: 'Recursos', href: withBase('/blog/') });
-  }
-  if (content.contact) {
-    items.push({ label: 'Contacto', href: `${prefix}#contacto` });
-  }
-
-  return items;
+export interface MeadowViewModel {
+  content: MeadowContent;
+  serviceItems: MeadowServiceItem[];
+  productItems: CatalogItemView[];
+  offers: PublicActiveOffer[];
+  enableOrganicShapes: boolean;
 }
 
-export async function loadMeadowBundle(
-  options: { isHome?: boolean } = {},
-): Promise<LoadedMeadowBundle> {
-  const { context, siteStatus } = await loadMeadowStatus();
-
-  if (siteStatus.suspended) {
-    const emptyContent = extractMeadowContent({}, { allowHttpUrls: context.allowHttpUrls });
-    const { design, globalSeo } = buildMeadowSettings(context, siteStatus, null);
-    return {
-      context,
-      siteStatus,
-      siteName: 'Clínica Brisa',
-      design,
-      globalSeo,
-      content: emptyContent,
-      galleries: [],
-      galleryStatus: 'SUSPENDED',
-      articles: [],
-      blogStatus: 'SUSPENDED',
-      catalogItems: [],
-      catalogStatus: 'SUSPENDED',
-      serviceItems: [],
-      productItems: [],
-      offers: [],
-      offersStatus: 'SUSPENDED',
-      booking: {
-        enabled: false,
-        status: 'SUSPENDED',
-        isDemoMode: false,
-        whatsappMode: 'GENERAL',
-        calendars: [],
-        timezone: 'America/Santiago',
-        slotDurationMinutes: 30,
-      },
-      navItems: [],
-    };
-  }
-
-  let sections: SiteSectionsMap;
-  let galleries: GallerySummary[];
-  let galleryStatus: ModuleAvailability;
-  let articles: BlogArticleSummary[];
-  let blogStatus: ModuleAvailability;
-  let catalogItems: CatalogItemView[];
-  let catalogStatus: ModuleAvailability;
-  let calendars: PublicWebCalendarSummary[];
-  let calendarStatus: ModuleAvailability;
-  let whatsappMode: CalendarWhatsappMode;
-  let offers: PublicActiveOffer[];
-  let offersStatus: ModuleAvailability;
-  let remoteSettings: SiteSettings | null = null;
-
-  if (!context.client && siteStatus.isDemoMode) {
-    sections = DEMO_MEADOW_SECTIONS;
-    galleries = DEMO_MEADOW_GALLERIES;
-    galleryStatus = galleries.length > 0 ? 'ENABLED' : 'EMPTY';
-    articles = DEMO_MEADOW_ARTICLE_SUMMARIES;
-    blogStatus = articles.length > 0 ? 'ENABLED' : 'EMPTY';
-    catalogItems = DEMO_MEADOW_CATALOG_ITEMS;
-    catalogStatus = catalogItems.length > 0 ? 'ENABLED' : 'EMPTY';
-    calendars = DEMO_MEADOW_CALENDARS;
-    calendarStatus = 'ENABLED';
-    whatsappMode = 'GENERAL';
-    offers = [];
-    offersStatus = 'ENABLED';
-  } else {
-    const loaderOptions = { siteStatus, allowHttpUrls: context.allowHttpUrls };
-    const [
-      loadedSections,
-      loadedSettings,
-      galleryMod,
-      blogMod,
-      catalogMod,
-      calendarMod,
-      offersMod,
-    ] = await Promise.all([
-      fetchSiteSections(context.client, loaderOptions),
-      getCachedSiteSettings(context, siteStatus),
-      fetchGalleriesModule(context.client, loaderOptions),
-      fetchBlogModule(context.client, { ...loaderOptions, limit: 24 }),
-      fetchCatalogModule(context.client, { ...loaderOptions, limit: 48 }),
-      fetchPublicWebCalendarsModule(context.client, loaderOptions),
-      fetchActiveOffersModule(context.client, loaderOptions),
-    ]);
-
-    sections = loadedSections;
-    remoteSettings = loadedSettings;
-    galleries = galleryMod.items;
-    galleryStatus = galleryMod.status;
-    articles = blogMod.items;
-    blogStatus = blogMod.status;
-    catalogItems = catalogMod.items;
-    catalogStatus = catalogMod.status;
-    calendars = calendarMod.items;
-    calendarStatus = calendarMod.status;
-    whatsappMode = calendarMod.whatsappMode;
-    offers = offersMod.items;
-    offersStatus = offersMod.status;
-  }
-
-  const content = extractMeadowContent(sections, { allowHttpUrls: context.allowHttpUrls });
-  const { design, globalSeo } = buildMeadowSettings(context, siteStatus, remoteSettings);
-  const siteName = content.hero.brandName;
+export function deriveMeadowView(capabilities: TenantCapabilities): MeadowViewModel {
+  const { context, isDemoMode, design, modules } = capabilities;
+  const content = extractMeadowContent(modules.sections.data, {
+    allowHttpUrls: context.allowHttpUrls,
+  });
 
   const catalogServices =
-    catalogStatus === 'ENABLED' ? mapCatalogServices(catalogItems) : [];
+    modules.catalog.status === 'ENABLED' ? mapCatalogServices(modules.catalog.items) : [];
   const serviceItems =
     catalogServices.length > 0 ? catalogServices : content.servicesIntro.fallbackItems;
 
   const productItems =
-    catalogStatus === 'ENABLED'
-      ? catalogItems.filter((item) => item.item_type !== 'SERVICE').slice(0, 8)
+    modules.catalog.status === 'ENABLED'
+      ? modules.catalog.items.filter((item) => item.item_type !== 'SERVICE').slice(0, 8)
       : [];
 
-  // Resolve public web calendars strictly from `events.listPublicCalendars()` (zero env var overrides)
-  const primaryCalendar = calendars[0] ?? null;
-  const isStrictDemoMode = Boolean(!context.client && siteStatus.isDemoMode);
-  const bookingEnabled =
-    design.showBooking &&
-    calendarStatus !== 'DISABLED' &&
-    calendars.length > 0 &&
-    Boolean(isStrictDemoMode || calendarStatus === 'ENABLED');
+  const offers = isDemoMode
+    ? createDemoPublicOffers({
+        items: serviceItems,
+        timezone: modules.booking.timezone,
+        currency: serviceItems[0]?.currency ?? 'CLP',
+        happyHourTargetScope: 'ITEMS',
+      })
+    : modules.offers.items;
 
-  const booking: ResolvedBookingConfig = {
-    enabled: bookingEnabled,
-    status: bookingEnabled ? 'ENABLED' : calendarStatus,
-    isDemoMode: isStrictDemoMode,
-    whatsappMode,
-    calendars,
-    timezone: primaryCalendar?.timezone ?? 'America/Santiago',
-    slotDurationMinutes:
-      primaryCalendar?.slot_interval_minutes ??
-      content.bookingBanner?.slotDurationMinutes ??
-      30,
-  };
-
-  // Candado estricto Demo-Only:
-  // En modo demo (sin `IKEDA_API_KEY`), genera exactamente las mismas ofertas
-  // para Home (ServicesStrip) y `/agendar` (MeadowBookingIsland), restringiendo
-  // el Happy Hour únicamente a servicios (`happyHourTargetScope: 'ITEMS'`).
-  if (isStrictDemoMode) {
-    offers = createDemoPublicOffers({
-      items: serviceItems,
-      timezone: booking.timezone,
-      currency: serviceItems[0]?.currency ?? 'CLP',
-      happyHourTargetScope: 'ITEMS',
-    });
-    offersStatus = 'ENABLED';
-  }
-
-  const navItems = buildNavItems(content, {
-    hasServices: serviceItems.length > 0,
-    hasProducts: productItems.length > 0,
-    hasGalleries: galleryStatus === 'ENABLED' && galleries.length > 0,
-    hasBlog: blogStatus === 'ENABLED' && articles.length > 0,
-    hasBooking: booking.enabled,
-    isHome: options.isHome,
-  });
+  const enableOrganicShapes =
+    typeof design.resolvedSettings.enable_organic_shapes === 'boolean'
+      ? design.resolvedSettings.enable_organic_shapes
+      : true;
 
   return {
-    context,
-    siteStatus,
-    siteName,
-    design,
-    globalSeo,
     content,
-    galleries,
-    galleryStatus,
-    articles,
-    blogStatus,
-    catalogItems,
-    catalogStatus,
     serviceItems,
     productItems,
     offers,
-    offersStatus,
-    booking,
-    navItems,
+    enableOrganicShapes,
   };
 }
 
-export async function loadMeadowGalleryDetail(
-  context: TenantRuntimeContext,
-  siteStatus: SiteStatus,
-  slug: string,
-): Promise<GalleryDetail | null> {
-  if (siteStatus.suspended) return null;
-  if (!context.client && siteStatus.isDemoMode) {
-    return DEMO_MEADOW_GALLERIES.find((g) => g.slug === slug) ?? null;
-  }
-  return fetchGalleryBySlug(context.client, slug, {
-    siteStatus,
-    allowHttpUrls: context.allowHttpUrls,
-  });
-}
+const siteLoader = createSiteLoader({
+  manifest,
+  blueprintSettings: blueprint.settings,
+  seoDefaults: MEADOW_SEO_DEFAULTS,
+  defaultSiteName: 'Clínica Brisa',
+  darkThemes: ['meadow-dark'],
+  demoData: {
+    sections: DEMO_MEADOW_SECTIONS,
+    catalog: DEMO_MEADOW_CATALOG_ITEMS,
+    articles: DEMO_MEADOW_ARTICLE_SUMMARIES,
+    galleries: DEMO_MEADOW_GALLERIES,
+    calendars: DEMO_MEADOW_CALENDARS,
+    whatsappMode: 'GENERAL',
+    timezone: 'America/Santiago',
+  },
+  demoDetails: {
+    getArticleBySlug: (slug) => DEMO_MEADOW_ARTICLES.find((a) => a.slug === slug) ?? null,
+    getGalleryBySlug: (slug) => DEMO_MEADOW_GALLERIES.find((g) => g.slug === slug) ?? null,
+  },
+  extraCssVars: ({ primaryColor, accentColor }) => ({
+    ...(primaryColor
+      ? {
+          '--primary': primaryColor,
+          '--primary-hover': `color-mix(in srgb, ${primaryColor} 84%, #000000)`,
+          '--primary-soft': `color-mix(in srgb, ${primaryColor} 14%, transparent)`,
+        }
+      : {}),
+    ...(accentColor
+      ? {
+          '--accent': accentColor,
+          '--accent-hover': `color-mix(in srgb, ${accentColor} 84%, #000000)`,
+          '--accent-soft': `color-mix(in srgb, ${accentColor} 14%, transparent)`,
+        }
+      : {}),
+  }),
+  buildNavItems: (cap) => {
+    if (cap.siteStatus.suspended) return [];
+    const content = extractMeadowContent(cap.modules.sections.data, {
+      allowHttpUrls: cap.context.allowHttpUrls,
+    });
+    const catalogServices =
+      cap.modules.catalog.status === 'ENABLED' ? mapCatalogServices(cap.modules.catalog.items) : [];
+    const hasServices =
+      catalogServices.length > 0 || content.servicesIntro.fallbackItems.length > 0;
+    const hasProducts =
+      cap.modules.catalog.status === 'ENABLED' &&
+      cap.modules.catalog.items.some((i) => i.item_type !== 'SERVICE');
 
-export async function loadMeadowArticleDetail(
-  context: TenantRuntimeContext,
-  siteStatus: SiteStatus,
-  slug: string,
-): Promise<BlogArticleDetail | null> {
-  if (siteStatus.suspended) return null;
-  if (!context.client && siteStatus.isDemoMode) {
-    return DEMO_MEADOW_ARTICLES.find((a) => a.slug === slug) ?? null;
-  }
-  return fetchBlogArticleBySlug(context.client, slug, {
-    siteStatus,
-    allowHttpUrls: context.allowHttpUrls,
-  });
-}
+    const home = siteLoader.withBase('/');
+    const items: SiteNavigationItem[] = [];
+    if (hasServices) items.push({ label: 'Servicios', href: `${home}#servicios`, module: 'catalog' });
+    if (hasProducts) items.push({ label: 'Tienda', href: `${home}#catalogo`, module: 'catalog' });
+    if (content.about) items.push({ label: 'Nosotros', href: `${home}#nosotros`, module: 'sections' });
+    if (cap.modules.gallery.status === 'ENABLED' && cap.modules.gallery.items.length > 0) {
+      items.push({ label: 'Galería', href: siteLoader.withBase('/galeria/'), module: 'gallery' });
+    }
+    if (cap.modules.blog.status === 'ENABLED' && cap.modules.blog.items.length > 0) {
+      items.push({ label: 'Recursos', href: siteLoader.withBase('/blog/'), module: 'blog' });
+    }
+    if (content.contact) items.push({ label: 'Contacto', href: `${home}#contacto`, module: 'sections' });
+    return items;
+  },
+});
+
+export const {
+  withBase,
+  getTenantContext,
+  loadSiteStatus,
+  loadCapabilities,
+  loadArticleBySlug,
+  loadGalleryBySlug,
+} = siteLoader;

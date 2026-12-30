@@ -12,6 +12,10 @@
       "types": "./src/seo-schema.ts",
       "default": "./src/seo-schema.ts"
     },
+    "./manifest": {
+      "types": "./src/manifest.ts",
+      "default": "./src/manifest.ts"
+    },
     "./offers": {
       "types": "./src/offers.ts",
       "default": "./src/offers.ts"

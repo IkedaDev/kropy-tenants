@@ -1,0 +1,78 @@
+---
+import type { TenantCapabilities } from '@kropy/astro-kit';
+import type {
+  BookingCalendarOption,
+  BookingServiceItem,
+} from '@kropy/booking-kit/headless';
+import MeadowBookingIsland from '../components/MeadowBookingIsland';
+import { deriveMeadowView, withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+}
+
+const { capabilities } = Astro.props;
+const { isDemoMode, siteName, modules } = capabilities;
+const { content, serviceItems, offers } = deriveMeadowView(capabilities);
+const booking = modules.booking;
+
+function parseNumericPrice(priceLabel: string): number {
+  const digits = priceLabel.replace(/[^\d]/g, '');
+  const parsed = Number(digits);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const bookingServices: BookingServiceItem[] = serviceItems.map((svc) => ({
+  id: svc.id,
+  name: svc.title,
+  duration: svc.durationLabel || `${svc.durationMinutes ?? 30} min`,
+  durationMinutes: svc.durationMinutes ?? 30,
+  description: svc.description,
+  price: svc.priceLabel,
+  basePrice:
+    typeof svc.basePrice === 'number'
+      ? svc.basePrice
+      : parseNumericPrice(svc.priceLabel),
+  currency: svc.currency || 'CLP',
+  categoryId: svc.categoryId ?? null,
+}));
+
+const bookingCalendars: BookingCalendarOption[] = booking.calendars.map((cal) => ({
+  id: cal.id,
+  label: cal.label,
+  timezone: cal.timezone,
+  contactPhone: cal.contact_phone,
+}));
+---
+
+<section class="mw-section">
+  <div class="mw-container">
+    <nav class="mw-breadcrumb" aria-label="Ruta de navegación">
+      <a href={withBase('/')}>Inicio</a>
+      <span aria-hidden="true">/</span>
+      <span>Agendar hora</span>
+    </nav>
+
+    <div class="mw-section-head">
+      <span class="mw-eyebrow">Disponibilidad en línea</span>
+      <h1 class="mw-section-title">Elige el día y horario que mejor te acomode</h1>
+      <p class="mw-section-subtitle">
+        Selecciona el servicio que necesitas, revisa los bloques disponibles de la semana y confirma tu solicitud en un paso.
+      </p>
+    </div>
+
+    <MeadowBookingIsland
+      client:load
+      brandName={siteName}
+      isDemoMode={isDemoMode}
+      calendars={bookingCalendars}
+      whatsappMode={booking.whatsappMode}
+      timezone={booking.timezone}
+      slotDurationMinutes={booking.slotDurationMinutes}
+      whatsappNumber={content.contact?.whatsappNumber ?? ''}
+      services={bookingServices}
+      offers={offers}
+      offersEnabled={modules.offers.status !== 'DISABLED'}
+    />
+  </div>
+</section>
