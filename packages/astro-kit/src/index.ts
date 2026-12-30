@@ -46,7 +46,9 @@ export {
   sanitizeSiteSettingValue,
   fetchSiteSettings,
   resolveSiteSettings,
+  buildCanonicalThemeVars,
   buildSafeCssVarsRule,
+  type CanonicalThemeVarsInput,
   type ResolveSiteSettingsOptions,
   type SiteSettingFieldDefinition,
   type SiteSettingFieldType,
@@ -54,6 +56,27 @@ export {
   type SiteSettings,
   type SiteSettingsBlueprint,
 } from './site-settings.js';
+export {
+  SITE_MANIFEST_SCHEMA_VERSION,
+  validateSiteManifest,
+  type SiteInjectableRoute,
+  type SiteManifest,
+  type SiteModuleId,
+  type SiteModulesManifest,
+  type SiteRuntimeManifest,
+  type SiteRuntimeMode,
+  type SiteThemesManifest,
+  type SiteTier,
+} from './manifest.js';
+export {
+  resolveTenantCapabilities,
+  type BookingCapabilityState,
+  type DemoCapabilitiesData,
+  type ResolvedSiteDesign,
+  type ResolveTenantCapabilitiesOptions,
+  type SiteNavigationItem,
+  type TenantCapabilities,
+} from './capabilities.js';
 export {
   NEUTRAL_COUPON_REJECTED_MESSAGE,
   QUOTE_FALLBACK_MESSAGE,
@@ -99,7 +122,12 @@ export {
   type PublicActiveOffer,
   type ServiceCardOfferBadge,
 } from './offers.js';
-export { sanitizeSafeUrl, normalizeHtmlContent, type SanitizeUrlOptions } from './utils/url.js';
+export {
+  sanitizeSafeUrl,
+  normalizeHtmlContent,
+  withBase,
+  type SanitizeUrlOptions,
+} from './utils/url.js';
 export { formatMoney } from './utils/money.js';
 export {
   SEO_SETTINGS_GROUP,

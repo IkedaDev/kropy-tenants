@@ -14,7 +14,6 @@ import type {
 } from '@kropy/booking-kit/headless';
 import { BookingWidget } from '@kropy/booking-kit/ui';
 import '@kropy/booking-kit/ui/styles.css';
-import './meadow-booking-theme.css';
 
 export interface MeadowBookingIslandProps {
   brandName: string;
@@ -106,7 +105,6 @@ export const MeadowBookingIsland: React.FC<MeadowBookingIslandProps> = ({
 
   return (
     <BookingWidget
-      className="mw-booking-theme"
       availabilitySource={availabilitySource}
       submitAdapter={submitAdapter}
       services={services}

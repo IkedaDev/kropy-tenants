@@ -1,4 +1,5 @@
 ---
+import { render } from 'astro:content';
 import Layout from '../../layouts/HomeLayout.astro';
 import BlogCard from '../../components/home/BlogCard.astro';
 import {
@@ -38,7 +39,7 @@ interface Props {
 const { post, relatedPosts } = Astro.props;
 const renderedLocal =
   post.source === 'local' && post.localEntry
-    ? await post.localEntry.render()
+    ? await render(post.localEntry)
     : null;
 const LocalContent = renderedLocal?.Content;
 

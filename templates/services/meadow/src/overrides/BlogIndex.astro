@@ -1,0 +1,59 @@
+---
+import type { BlogArticleSummary, TenantCapabilities } from '@kropy/astro-kit';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  articles: BlogArticleSummary[];
+}
+
+const { articles } = Astro.props;
+---
+
+<section class="mw-section">
+  <div class="mw-container">
+    <nav class="mw-breadcrumb" aria-label="Ruta de navegación">
+      <a href={withBase('/')}>Inicio</a>
+      <span aria-hidden="true">/</span>
+      <span>Recursos</span>
+    </nav>
+
+    <div class="mw-section-head">
+      <span class="mw-eyebrow">Recursos y cuidados</span>
+      <h1 class="mw-section-title">Guías y artículos recientes</h1>
+    </div>
+
+    <div class="mw-media-grid">
+      {articles.map((item) => {
+        const isRemote = Boolean(
+          item.cover_image_url && /^https?:\/\//i.test(item.cover_image_url),
+        );
+        return (
+          <a class="mw-editorial-card" href={withBase(`/blog/${item.slug}/`)}>
+            <div class="mw-editorial-card__media">
+              {item.cover_image_url ? (
+                <img
+                  src={item.cover_image_url}
+                  alt={item.title}
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                />
+              ) : (
+                <div class="mw-media-fallback">{item.title}</div>
+              )}
+            </div>
+            <div class="mw-editorial-card__body">
+              <div class="mw-editorial-card__meta">
+                {item.category_name && <span>{item.category_name}</span>}
+                <span>{item.reading_time_minutes} min de lectura</span>
+              </div>
+              <h2 class="mw-editorial-card__title">{item.title}</h2>
+              {item.excerpt && <p class="mw-editorial-card__excerpt">{item.excerpt}</p>}
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+</section>

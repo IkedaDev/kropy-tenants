@@ -7,6 +7,42 @@ import {
   createSeoSettingsValues,
   type GlobalSeoDefaults,
 } from '@kropy/astro-kit/seo-schema';
+import {
+  SITE_MANIFEST_SCHEMA_VERSION,
+  type SiteManifest,
+} from '@kropy/astro-kit/manifest';
+
+export const manifest: SiteManifest = {
+  schema_version: SITE_MANIFEST_SCHEMA_VERSION,
+  id: 'base',
+  tier: 'template',
+  package_name: '@kropy/site-base',
+  worker_name_default: 'kropy-site-base',
+  runtime: {
+    mode: 'static-only',
+    adapter: 'none',
+    compatibility_flags: [],
+    build_env: ['IKEDA_API_URL', 'IKEDA_API_KEY', 'IKEDA_TENANT_ID', 'SITE_URL', 'SITE_BASE', 'SITE_THEME'],
+    runtime_secrets: [],
+    ssr_endpoints: [],
+  },
+  modules: {
+    supported: ['sections', 'catalog', 'offers', 'blog', 'gallery'],
+    inject_routes: {
+      blog: true,
+      gallery: true,
+      notFound: true,
+    },
+  },
+  slots: {
+    'before-contact': ['gallery-preview', 'blog-preview'],
+  },
+  themes: {
+    default: 'default',
+    available: ['default', 'editorial', 'minimal'],
+    supports_color_mode_toggle: false,
+  },
+};
 
 export const BASE_SEO_DEFAULTS: GlobalSeoDefaults = {
   siteName: 'Sitio Base Kropy',

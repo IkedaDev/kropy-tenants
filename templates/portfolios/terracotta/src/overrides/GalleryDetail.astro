@@ -1,0 +1,65 @@
+---
+import type { GalleryDetail, TenantCapabilities } from '@kropy/astro-kit';
+import TerracottaLightbox from '../components/TerracottaLightbox.astro';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  gallery: GalleryDetail;
+}
+
+const { gallery } = Astro.props;
+---
+
+<section class="tc-subpage-hero">
+  <div class="tc-container">
+    <a class="tc-breadcrumb" href={withBase('/galeria/')}>
+      ← Volver al portafolio
+    </a>
+    {gallery.category && <p class="tc-eyebrow">{gallery.category}</p>}
+    <h1 class="tc-section-title">{gallery.title}</h1>
+    {gallery.description && (
+      <p class="tc-hero__summary" style="max-width: 62ch;">
+        {gallery.description}
+      </p>
+    )}
+  </div>
+</section>
+
+<section class="tc-section">
+  <div class="tc-container">
+    <div class="tc-gallery-photos">
+      {gallery.images.map((img, index) => {
+        const isRemote = /^https?:\/\//i.test(img.url);
+        return (
+          <button
+            type="button"
+            class="tc-photo-trigger"
+            data-tc-photo-index={index}
+            aria-label={`Ampliar imagen ${index + 1}: ${img.title ?? img.alt}`}
+          >
+            <img
+              src={img.url}
+              alt={img.alt}
+              width="800"
+              height="600"
+              loading={index < 2 ? 'eager' : 'lazy'}
+              decoding="async"
+              referrerpolicy={isRemote ? 'no-referrer' : undefined}
+            />
+            {(img.title || img.caption) && (
+              <div class="tc-photo-trigger__cap">
+                {img.title && (
+                  <strong style="display:block; color:var(--ink);">{img.title}</strong>
+                )}
+                {img.caption && <span>{img.caption}</span>}
+              </div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<TerracottaLightbox images={gallery.images} />

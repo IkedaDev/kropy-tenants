@@ -12,11 +12,31 @@ import {
 
 export const prerender = false;
 
+export const GET: APIRoute = async ({ locals, cookies, url }) => {
+  const client = await buildRuntimeIkedaClient(locals);
+  if (!client) {
+    return jsonNoStore({ authenticated: false, customer: null }, 200);
+  }
+
+  const session = await getAuthenticatedCustomer(client, cookies, url);
+  if (!session) {
+    return jsonNoStore({ authenticated: false, customer: null }, 200);
+  }
+
+  return jsonNoStore(
+    {
+      authenticated: true,
+      customer: toSafeCustomerProfile(session.customer),
+    },
+    200
+  );
+};
+
 export const PATCH: APIRoute = async ({ request, locals, cookies, url }) => {
   const csrfError = assertSameOriginOrResponse(request, url);
   if (csrfError) return csrfError;
 
-  const client = buildRuntimeIkedaClient(locals);
+  const client = await buildRuntimeIkedaClient(locals);
   if (!client) {
     return jsonNoStore(
       { error: "El portal de clientes no está disponible en este momento." },

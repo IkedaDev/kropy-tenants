@@ -62,22 +62,32 @@
   --duration-fast: 160ms;
   --duration-base: 240ms;
 
-  /* Bridge to @kropy/ui-blocks (ServiceUnavailable, NotFoundView) */
-  --kropy-color-bg: var(--bg);
+  /* Canonical @kropy/* token contract (consumed by @kropy/ui-blocks & @kropy/booking-kit) */
+  --kropy-color-bg: var(--surface-card);
   --kropy-color-surface: var(--surface);
   --kropy-color-surface-alt: var(--surface-card);
+  --kropy-color-surface-subtle: var(--surface);
   --kropy-color-border: var(--border-subtle);
+  --kropy-color-border-strong: var(--border-strong);
   --kropy-color-text: var(--ink);
   --kropy-color-text-muted: var(--ink-muted);
+  --kropy-color-text-inverse: var(--primary-contrast);
   --kropy-color-primary: var(--primary);
   --kropy-color-primary-hover: var(--primary-hover);
   --kropy-color-primary-contrast: var(--primary-contrast);
+  --kropy-color-primary-soft: var(--primary-soft);
   --kropy-color-accent: var(--accent);
+  --kropy-color-accent-hover: var(--accent-hover);
+  --kropy-color-accent-contrast: var(--accent-contrast);
+  --kropy-color-accent-soft: var(--accent-soft);
+  --kropy-color-success: var(--primary);
   --kropy-font-sans: var(--font-sans);
   --kropy-font-heading: var(--font-display);
   --kropy-radius-sm: var(--radius-sm);
   --kropy-radius-md: var(--radius-md);
   --kropy-radius-lg: var(--radius-lg);
+  --kropy-radius-pill: var(--radius-pill);
+  --kropy-shadow-md: var(--shadow-card);
 }
 
 :root[data-color-mode='dark'] {

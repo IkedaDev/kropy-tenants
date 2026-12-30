@@ -1,0 +1,62 @@
+---
+import type { GalleryDetail, TenantCapabilities } from '@kropy/astro-kit';
+import Lightbox from '../components/Lightbox.astro';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  gallery: GalleryDetail;
+}
+
+const { gallery } = Astro.props;
+---
+
+<section class="mw-section">
+  <div class="mw-container">
+    <nav class="mw-breadcrumb" aria-label="Ruta de navegación">
+      <a href={withBase('/')}>Inicio</a>
+      <span aria-hidden="true">/</span>
+      <a href={withBase('/galeria/')}>Galería</a>
+      <span aria-hidden="true">/</span>
+      <span>{gallery.title}</span>
+    </nav>
+
+    <div class="mw-section-head">
+      {gallery.category && <span class="mw-eyebrow">{gallery.category}</span>}
+      <h1 class="mw-section-title">{gallery.title}</h1>
+      {gallery.description && <p class="mw-section-subtitle">{gallery.description}</p>}
+    </div>
+
+    <div class="mw-gallery-photos">
+      {gallery.images.map((img) => {
+        const isRemote = /^https?:\/\//i.test(img.url);
+        return (
+          <button
+            type="button"
+            class="mw-gallery-thumb"
+            data-mw-photo-trigger
+            data-photo-src={img.url}
+            data-photo-alt={img.alt}
+            data-photo-title={img.title ?? img.alt}
+            data-photo-caption={img.caption ?? ''}
+          >
+            <img
+              src={img.url}
+              alt={img.alt}
+              loading="lazy"
+              decoding="async"
+              referrerpolicy={isRemote ? 'no-referrer' : undefined}
+            />
+            {(img.title || img.caption) && (
+              <span class="mw-gallery-thumb__cap">
+                {img.title && <span class="mw-gallery-thumb__title">{img.title}</span>}
+                {img.caption && <span class="mw-gallery-thumb__desc">{img.caption}</span>}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+    <Lightbox />
+  </div>
+</section>

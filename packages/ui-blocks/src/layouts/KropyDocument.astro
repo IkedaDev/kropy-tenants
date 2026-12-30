@@ -1,0 +1,140 @@
+---
+import '../styles/tokens.css';
+import type { SeoMeta, SiteStatus, SiteTheme } from '@kropy/astro-kit';
+import SeoHead from '../components/SeoHead.astro';
+import ServiceUnavailable from '../components/ServiceUnavailable.astro';
+
+export interface Props {
+  siteStatus: SiteStatus;
+  seo: SeoMeta;
+  theme?: SiteTheme;
+  colorMode?: 'light' | 'dark';
+  lang?: string;
+  siteName?: string;
+  faviconHref?: string;
+  /** Optional sanitized CSS custom properties rule injected in `<head>` when active. */
+  customCss?: string | null;
+  /** Optional `localStorage` key for anti-FOUC light/dark toggle restoration. */
+  colorModeStorageKey?: string;
+  /** Only injects the inline anti-FOUC script when both `showThemeToggle` and `colorModeStorageKey` are set. */
+  showThemeToggle?: boolean;
+  /** Optional extra attributes applied to `<html>` (e.g. `data-organic="on"`). */
+  htmlAttributes?: Record<string, string | undefined>;
+  /** Optional main element id. Defaults to `main-content`. */
+  mainId?: string;
+  /** Optional skip-link label. Omit or pass empty string to skip rendering it. */
+  skipLinkLabel?: string;
+  /** Optional CSS class for the `<main>` wrapper. */
+  mainClass?: string;
+}
+
+const {
+  siteStatus,
+  seo,
+  theme = 'default',
+  colorMode,
+  lang = 'es',
+  siteName,
+  faviconHref = '/favicon.svg',
+  customCss = null,
+  colorModeStorageKey,
+  showThemeToggle = false,
+  htmlAttributes = {},
+  mainId = 'main-content',
+  skipLinkLabel = '',
+  mainClass = 'kropy-main',
+} = Astro.props;
+
+const isSuspended = siteStatus?.suspended === true;
+const suspendedTitle =
+  siteStatus?.reason === 'MAINTENANCE'
+    ? 'Sitio en mantenimiento'
+    : 'Sitio web fuera de servicio';
+
+const safeStorageKey =
+  !isSuspended && showThemeToggle && colorModeStorageKey && /^[a-z0-9_-]+$/i.test(colorModeStorageKey)
+    ? colorModeStorageKey
+    : null;
+---
+
+<!doctype html>
+<html
+  lang={lang}
+  data-theme={theme}
+  data-color-mode={colorMode}
+  {...htmlAttributes}
+>
+  <head>
+    {
+      isSuspended ? (
+        <>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="robots" content="noindex, nofollow" />
+          <title>{suspendedTitle}</title>
+        </>
+      ) : (
+        <>
+          <SeoHead seo={seo} faviconHref={faviconHref} />
+          <slot name="head" />
+          {customCss && <style is:inline set:html={customCss} />}
+          {safeStorageKey && (
+            <script is:inline define:vars={{ storageKey: safeStorageKey }}>
+              (function () {
+                try {
+                  var stored = window.localStorage.getItem(storageKey);
+                  if (stored === 'light' || stored === 'dark') {
+                    document.documentElement.setAttribute('data-color-mode', stored);
+                  }
+                } catch (_err) {}
+              })();
+            </script>
+          )}
+        </>
+      )
+    }
+  </head>
+  <body>
+    {
+      isSuspended ? (
+        <ServiceUnavailable reason={siteStatus.reason} siteName={siteName} />
+      ) : (
+        <>
+          {skipLinkLabel && (
+            <a class="kropy-skip-link" href={`#${mainId}`}>
+              {skipLinkLabel}
+            </a>
+          )}
+          <slot name="header" />
+          <main class={mainClass} id={mainId}>
+            <slot />
+          </main>
+          <slot name="footer" />
+        </>
+      )
+    }
+  </body>
+</html>
+
+<style>
+  .kropy-main {
+    flex: 1;
+  }
+
+  .kropy-skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0.75rem;
+    z-index: 999;
+    padding: 0.5rem 1rem;
+    border-radius: var(--kropy-radius-sm, 0.375rem);
+    background-color: var(--kropy-color-primary, #0f766e);
+    color: var(--kropy-color-primary-contrast, #ffffff);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .kropy-skip-link:focus {
+    left: 0.75rem;
+  }
+</style>

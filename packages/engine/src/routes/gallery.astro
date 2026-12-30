@@ -1,0 +1,167 @@
+---
+import { resolveSiteSeo, withBase, type GalleryDetail } from '@kropy/astro-kit';
+import { GalleryGrid, NotFoundView } from '@kropy/ui-blocks';
+// @ts-ignore virtual module resolved by `@kropy/engine` Vite plugin
+import { SiteLayout, overrides, siteLoader } from 'virtual:kropy/site-config';
+
+export async function getStaticPaths() {
+  const capabilities = await siteLoader.loadCapabilities({ isHome: false });
+  if (
+    capabilities.siteStatus.suspended ||
+    capabilities.modules.gallery.status !== 'ENABLED' ||
+    capabilities.modules.gallery.items.length === 0
+  ) {
+    return [];
+  }
+
+  return [
+    { params: { slug: undefined } },
+    ...capabilities.modules.gallery.items.map((gallery: { slug: string }) => ({
+      params: { slug: gallery.slug },
+    })),
+  ];
+}
+
+const slugParam = Astro.params.slug;
+const isIndexRoute = !slugParam;
+const baseUrl = import.meta.env.BASE_URL || '/';
+
+const [capabilities, gallery] = await Promise.all([
+  siteLoader.loadCapabilities({ isHome: false }),
+  isIndexRoute ? Promise.resolve(null) : siteLoader.loadGalleryBySlug(slugParam),
+]);
+
+const { context, siteStatus, siteName, globalSeo, modules } = capabilities;
+const resolvedGallery: GalleryDetail | null = siteStatus.suspended ? null : gallery;
+
+const seo = isIndexRoute
+  ? resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: 'Galería',
+        description: `Galería visual de ${globalSeo.siteName || siteName}.`,
+        canonicalPath: '/galeria/',
+        noindex: modules.gallery.items.length === 0,
+      },
+      fallbackOgImage: modules.gallery.items[0]?.cover_image_url ?? null,
+      allowHttpUrls: context.allowHttpUrls,
+    })
+  : resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: resolvedGallery?.seo?.meta_title || resolvedGallery?.title || 'Galería no encontrada',
+        description:
+          resolvedGallery?.seo?.meta_description || resolvedGallery?.description || undefined,
+        canonicalUrl: resolvedGallery?.seo?.canonical_url,
+        canonicalPath: resolvedGallery
+          ? `/galeria/${encodeURIComponent(resolvedGallery.slug)}/`
+          : undefined,
+        ogImage:
+          resolvedGallery?.seo?.og_image_url || resolvedGallery?.cover_image_url || undefined,
+        noindex: !resolvedGallery || Boolean(resolvedGallery.seo?.noindex),
+      },
+      allowHttpUrls: context.allowHttpUrls,
+    });
+
+const OverrideGalleryIndex = overrides.GalleryIndex;
+const OverrideGalleryDetail = overrides.GalleryDetail;
+const OverrideNotFound = overrides.NotFound;
+---
+
+<SiteLayout capabilities={capabilities} seo={seo}>
+  {
+    isIndexRoute ? (
+      OverrideGalleryIndex ? (
+        <OverrideGalleryIndex capabilities={capabilities} galleries={modules.gallery.items} />
+      ) : (
+        <GalleryGrid
+          eyebrow="Galería"
+          title="Galería"
+          subtitle={`Explora las colecciones visuales de ${siteName}.`}
+          galleries={modules.gallery.items}
+          basePath={withBase('/galeria', baseUrl)}
+          allowHttpUrls={context.allowHttpUrls}
+        />
+      )
+    ) : resolvedGallery ? (
+      OverrideGalleryDetail ? (
+        <OverrideGalleryDetail capabilities={capabilities} gallery={resolvedGallery} />
+      ) : (
+        <section class="kropy-section">
+          <div class="kropy-container">
+            <a class="kropy-btn kropy-btn--secondary" href={withBase('/galeria', baseUrl)}>
+              ← Volver a la galería
+            </a>
+            <header class="kropy-section__header" style="margin-top: 1.5rem;">
+              <h1 class="kropy-section__title">{resolvedGallery.title}</h1>
+              {resolvedGallery.description && (
+                <p class="kropy-section__subtitle">{resolvedGallery.description}</p>
+              )}
+            </header>
+            <div class="kropy-gallery-detail-grid">
+              {resolvedGallery.images.map((img) => {
+                const isRemote = /^https?:\/\//i.test(img.url);
+                return (
+                  <figure class="kropy-gallery-detail-card">
+                    <img
+                      src={img.url}
+                      alt={img.alt || resolvedGallery.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                    />
+                    {img.caption && <figcaption>{img.caption}</figcaption>}
+                  </figure>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )
+    ) : OverrideNotFound ? (
+      <OverrideNotFound
+        capabilities={capabilities}
+        title="Galería no encontrada"
+        description="La colección que buscas no existe o fue retirada."
+        homeHref={withBase('/galeria', baseUrl)}
+        homeLabel="Volver a la galería"
+      />
+    ) : (
+      <NotFoundView
+        title="Galería no encontrada"
+        description="La colección que buscas no existe o fue retirada."
+        homeHref={withBase('/galeria', baseUrl)}
+        homeLabel="Volver a la galería"
+      />
+    )
+  }
+</SiteLayout>
+
+<style>
+  .kropy-gallery-detail-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+  .kropy-gallery-detail-card {
+    margin: 0;
+    border: 1px solid var(--kropy-color-border);
+    border-radius: var(--kropy-radius-md);
+    overflow: hidden;
+    background: var(--kropy-color-surface);
+  }
+  .kropy-gallery-detail-card img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .kropy-gallery-detail-card figcaption {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: var(--kropy-color-text-muted);
+  }
+</style>

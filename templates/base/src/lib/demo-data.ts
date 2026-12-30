@@ -1,12 +1,14 @@
-import type {
-  BlogArticleDetail,
-  BlogArticleSummary,
-  CatalogItemView,
-  GallerySummary,
-  SiteSectionsMap,
+import {
+  withBase as kitWithBase,
+  type BlogArticleDetail,
+  type BlogArticleSummary,
+  type CatalogItemView,
+  type GallerySummary,
+  type SiteSectionsMap,
 } from '@kropy/astro-kit';
 import { blueprint } from '../blueprint';
-import { withBase } from './base';
+
+const withBase = (path: string) => kitWithBase(path, import.meta.env.BASE_URL);
 
 /**
  * Local-only image overrides applied exclusively in demo fallback mode so

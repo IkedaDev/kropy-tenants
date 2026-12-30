@@ -19,7 +19,7 @@ const code = Astro.url.searchParams.get("code")?.trim() ?? "";
 const state = Astro.url.searchParams.get("state")?.trim() ?? "";
 const providerError = Astro.url.searchParams.get("error")?.trim() ?? "";
 
-const client = buildRuntimeIkedaClient(Astro.locals);
+const client = await buildRuntimeIkedaClient(Astro.locals);
 const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
 
 let errorTitle = "No pudimos completar tu acceso";

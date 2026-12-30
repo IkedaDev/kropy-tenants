@@ -10,29 +10,15 @@ import BookingBanner from '../components/BookingBanner.astro';
 import GalleryPreview from '../components/GalleryPreview.astro';
 import BlogPreview from '../components/BlogPreview.astro';
 import Testimonials from '../components/Testimonials.astro';
-import { loadMeadowBundle } from '../lib/ikeda';
+import { deriveMeadowView, loadCapabilities } from '../lib/ikeda';
 
-const bundle = await loadMeadowBundle({ isHome: true });
-const {
-  context,
-  siteStatus,
-  siteName,
-  design,
-  globalSeo,
-  content,
-  galleries,
-  galleryStatus,
-  articles,
-  blogStatus,
-  serviceItems,
-  productItems,
-  offers,
-  booking,
-  navItems,
-} = bundle;
+const capabilities = await loadCapabilities({ isHome: true });
+const { context, siteStatus, globalSeo, modules } = capabilities;
+const { content, serviceItems, productItems, offers } = deriveMeadowView(capabilities);
 
-const hasGalleries = galleryStatus === 'ENABLED' && galleries.length > 0;
-const hasBlog = blogStatus === 'ENABLED' && articles.length > 0;
+const hasGalleries =
+  modules.gallery.status === 'ENABLED' && modules.gallery.items.length > 0;
+const hasBlog = modules.blog.status === 'ENABLED' && modules.blog.items.length > 0;
 
 const seo = resolveSiteSeo({
   siteStatus,
@@ -43,28 +29,18 @@ const seo = resolveSiteSeo({
 });
 ---
 
-<ServicesLayout
-  seo={seo}
-  siteName={siteName}
-  siteStatus={siteStatus}
-  design={design}
-  hero={content.hero}
-  contact={content.contact}
-  navItems={navItems}
-  serviceItems={serviceItems}
-  bookingEnabled={booking.enabled}
->
-  <Hero hero={content.hero} bookingEnabled={booking.enabled} />
+<ServicesLayout capabilities={capabilities} seo={seo}>
+  <Hero hero={content.hero} bookingEnabled={modules.booking.enabled} />
 
   <HighlightsBar items={content.highlights} />
 
-  {content.about && <AboutSection about={content.about} bookingEnabled={booking.enabled} />}
+  {content.about && <AboutSection about={content.about} bookingEnabled={modules.booking.enabled} />}
 
   <ServicesStrip
     intro={content.servicesIntro}
     services={serviceItems}
     offers={offers}
-    bookingEnabled={booking.enabled}
+    bookingEnabled={modules.booking.enabled}
   />
 
   <CatalogGrid
@@ -75,12 +51,12 @@ const seo = resolveSiteSeo({
   />
 
   {content.bookingBanner && (
-    <BookingBanner banner={content.bookingBanner} bookingEnabled={booking.enabled} />
+    <BookingBanner banner={content.bookingBanner} bookingEnabled={modules.booking.enabled} />
   )}
 
-  {hasGalleries && <GalleryPreview galleries={galleries} />}
+  {hasGalleries && <GalleryPreview galleries={modules.gallery.items} />}
 
-  {hasBlog && <BlogPreview articles={articles} />}
+  {hasBlog && <BlogPreview articles={modules.blog.items} />}
 
   {content.testimonials && <Testimonials testimonials={content.testimonials} />}
 </ServicesLayout>

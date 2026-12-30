@@ -1,0 +1,27 @@
+---
+import type { SeoMeta, TenantCapabilities } from '@kropy/astro-kit';
+import { KropyDocument } from '@kropy/ui-blocks';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  seo: SeoMeta;
+}
+
+const { capabilities, seo } = Astro.props;
+const { siteStatus, siteName, design, navItems } = capabilities;
+---
+
+<KropyDocument
+  siteStatus={siteStatus}
+  seo={seo}
+  theme={design.theme}
+  siteName={siteName}
+  faviconHref={design.faviconHref}
+  customCss={design.customCss}
+>
+  <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
+  <slot />
+  <SiteFooter slot="footer" siteName={siteName} />
+</KropyDocument>

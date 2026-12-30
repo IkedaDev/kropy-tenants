@@ -2,20 +2,22 @@
 import { resolveSiteSeo } from '@kropy/astro-kit';
 import {
   AboutSection,
-  BaseLayout,
   BlogList,
   ContactSection,
   GalleryGrid,
   HeroSection,
   ServicesGrid,
 } from '@kropy/ui-blocks';
-import SiteFooter from '../components/SiteFooter.astro';
-import SiteHeader from '../components/SiteHeader.astro';
-import { withBase } from '../lib/base';
-import { loadSiteBundle } from '../lib/ikeda';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { loadCapabilities, withBase } from '../lib/ikeda';
 
-const bundle = await loadSiteBundle();
-const { context, siteStatus, siteName, design, globalSeo, sections, catalog, offers, articles, galleries, navItems } = bundle;
+const capabilities = await loadCapabilities({ isHome: true });
+const { context, siteStatus, siteName, globalSeo, modules } = capabilities;
+const sections = modules.sections.data;
+const catalog = modules.catalog.items;
+const offers = modules.offers.items;
+const articles = modules.blog.items;
+const galleries = modules.gallery.items;
 
 const hero = sections.hero;
 const about = sections.about;
@@ -64,16 +66,7 @@ const latestArticles = articles.slice(0, 3);
 const previewGalleries = galleries.slice(0, 2);
 ---
 
-<BaseLayout
-  siteStatus={siteStatus}
-  seo={seo}
-  theme={design.theme}
-  siteName={siteName}
-  faviconHref={design.faviconHref}
-  customCss={design.customCss}
->
-  <SiteHeader slot="header" siteName={siteName} navItems={navItems} />
-
+<SiteLayout capabilities={capabilities} seo={seo}>
   {
     hero && (
       <HeroSection
@@ -159,6 +152,4 @@ const previewGalleries = galleries.slice(0, 2);
       />
     )
   }
-
-  <SiteFooter slot="footer" siteName={siteName} />
-</BaseLayout>
+</SiteLayout>

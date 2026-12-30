@@ -1,13 +1,15 @@
-import type {
-  BlogArticleDetail,
-  BlogArticleSummary,
-  CatalogItemView,
-  GallerySummary,
-  PublicWebCalendarSummary,
-  SiteSectionsMap,
+import {
+  withBase as kitWithBase,
+  type BlogArticleDetail,
+  type BlogArticleSummary,
+  type CatalogItemView,
+  type GallerySummary,
+  type PublicWebCalendarSummary,
+  type SiteSectionsMap,
 } from '@kropy/astro-kit';
 import { blueprint } from '../blueprint';
-import { withBase } from './base';
+
+const withBase = (path: string) => kitWithBase(path, import.meta.env.BASE_URL);
 
 /**
  * Local demo sections derived directly from `src/blueprint.ts` (single source of truth),

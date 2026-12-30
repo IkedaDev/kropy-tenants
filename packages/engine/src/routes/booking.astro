@@ -1,0 +1,47 @@
+---
+import { resolveSiteSeo, withBase } from '@kropy/astro-kit';
+import { NotFoundView } from '@kropy/ui-blocks';
+// @ts-ignore virtual module resolved by `@kropy/engine` Vite plugin
+import { SiteLayout, overrides, siteLoader } from 'virtual:kropy/site-config';
+
+export async function getStaticPaths() {
+  const capabilities = await siteLoader.loadCapabilities({ isHome: false });
+  if (capabilities.siteStatus.suspended || !capabilities.modules.booking.enabled) {
+    return [];
+  }
+  return [{ params: { slug: undefined } }];
+}
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+const capabilities = await siteLoader.loadCapabilities({ isHome: false });
+const { context, siteStatus, globalSeo } = capabilities;
+
+const seo = resolveSiteSeo({
+  siteStatus,
+  globalSeo,
+  siteUrl: context.siteUrl,
+  route: {
+    title: 'Agendar Hora',
+    description: 'Consulta nuestra disponibilidad en tiempo real y solicita tu próxima atención.',
+    canonicalPath: '/agendar/',
+  },
+  allowHttpUrls: context.allowHttpUrls,
+});
+
+const OverrideBookingPage = overrides.BookingPage;
+---
+
+<SiteLayout capabilities={capabilities} seo={seo}>
+  {
+    OverrideBookingPage ? (
+      <OverrideBookingPage capabilities={capabilities} />
+    ) : (
+      <NotFoundView
+        title="Agenda disponible"
+        description="Define src/overrides/BookingPage.astro para montar tu isla de @kropy/booking-kit."
+        homeHref={withBase('/', baseUrl)}
+        homeLabel="Volver al inicio"
+      />
+    )
+  }
+</SiteLayout>

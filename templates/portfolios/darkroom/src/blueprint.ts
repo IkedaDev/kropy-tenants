@@ -7,6 +7,49 @@ import {
   createSeoSettingsValues,
   type GlobalSeoDefaults,
 } from '@kropy/astro-kit/seo-schema';
+import {
+  SITE_MANIFEST_SCHEMA_VERSION,
+  type SiteManifest,
+} from '@kropy/astro-kit/manifest';
+
+export const manifest: SiteManifest = {
+  schema_version: SITE_MANIFEST_SCHEMA_VERSION,
+  id: 'portfolio-darkroom',
+  tier: 'template',
+  package_name: '@kropy/tpl-portfolio-darkroom',
+  worker_name_default: 'kropy-tpl-portfolio-darkroom',
+  runtime: {
+    mode: 'static-only',
+    adapter: 'none',
+    compatibility_flags: [],
+    build_env: [
+      'IKEDA_API_URL',
+      'IKEDA_API_KEY',
+      'IKEDA_TENANT_ID',
+      'SITE_URL',
+      'SITE_BASE',
+      'SITE_THEME',
+    ],
+    runtime_secrets: [],
+    ssr_endpoints: [],
+  },
+  modules: {
+    supported: ['sections', 'catalog', 'blog', 'gallery'],
+    inject_routes: {
+      blog: true,
+      gallery: true,
+      notFound: true,
+    },
+  },
+  slots: {
+    'before-contact': ['gallery-preview', 'blog-preview'],
+  },
+  themes: {
+    default: 'darkroom-dark',
+    available: ['darkroom-dark', 'darkroom-light'],
+    supports_color_mode_toggle: true,
+  },
+};
 
 export const DARKROOM_SEO_DEFAULTS: GlobalSeoDefaults = {
   siteName: 'Lumbre Estudio',

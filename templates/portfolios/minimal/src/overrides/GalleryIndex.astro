@@ -1,0 +1,22 @@
+---
+import type { GallerySummary, TenantCapabilities } from '@kropy/astro-kit';
+import PortfolioGallery from '../components/PortfolioGallery.astro';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  galleries: GallerySummary[];
+}
+
+const { capabilities, galleries } = Astro.props;
+---
+
+<PortfolioGallery
+  eyebrow="Muestra Visual"
+  title="Galería"
+  subtitle={`Selección fotográfica y archivo visual de ${capabilities.siteName}.`}
+  galleries={galleries}
+  basePath={withBase('/galeria')}
+  isStandalonePage={true}
+  allowHttpUrls={capabilities.context.allowHttpUrls}
+/>

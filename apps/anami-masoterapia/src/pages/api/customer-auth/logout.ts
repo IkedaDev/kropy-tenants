@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   if (csrfError) return csrfError;
 
   const refreshToken = cookies.get(REFRESH_TOKEN_COOKIE)?.value?.trim();
-  const client = buildRuntimeIkedaClient(locals);
+  const client = await buildRuntimeIkedaClient(locals);
 
   if (client && refreshToken) {
     try {

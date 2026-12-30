@@ -25,7 +25,7 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const invoiceId = Astro.params.id?.trim() ?? "";
-const client = buildRuntimeIkedaClient(Astro.locals);
+const client = await buildRuntimeIkedaClient(Astro.locals);
 const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
 
 if (!client || !portalState.available) {

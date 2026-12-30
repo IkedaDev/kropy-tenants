@@ -20,6 +20,8 @@ const FORBIDDEN_PATTERNS = [
   { name: 'createTenantClient server helper', regex: /\bcreateTenantClient\b/ },
   { name: 'createIkedaClient server helper', regex: /\bcreateIkedaClient\b/ },
   { name: 'getAstroSiteStatus server helper', regex: /\bgetAstroSiteStatus\b/ },
+  { name: 'readCloudflareRuntimeEnv server helper', regex: /\breadCloudflareRuntimeEnv\b/ },
+  { name: 'createRuntimeTenantClient server helper', regex: /\bcreateRuntimeTenantClient\b/ },
 ];
 
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.css', '.json', '.html', '.map', '.txt']);

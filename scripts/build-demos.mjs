@@ -25,6 +25,8 @@ const FORBIDDEN_PATTERNS = [
   { name: 'createTenantClient server helper', regex: /\bcreateTenantClient\b/ },
   { name: 'createIkedaClient server helper', regex: /\bcreateIkedaClient\b/ },
   { name: 'getAstroSiteStatus server helper', regex: /\bgetAstroSiteStatus\b/ },
+  { name: 'readCloudflareRuntimeEnv server helper', regex: /\breadCloudflareRuntimeEnv\b/ },
+  { name: 'createRuntimeTenantClient server helper', regex: /\bcreateRuntimeTenantClient\b/ },
 ];
 
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.css', '.json', '.html', '.map', '.txt']);
@@ -293,6 +295,7 @@ function buildDemo(demo) {
   env.SITE_BASE = routePath;
   env.SITE_THEME = demo.theme;
   env.SITE_URL = DEMOS_ORIGIN;
+  env.KROPY_STATIC_DEMO = '1';
 
   console.log(`\n[build-demos] Building ${demo.id} (${demo.packageName}) -> ${routePath} [theme=${demo.theme}]`);
   execSync(`pnpm --filter ${demo.packageName} build`, {

@@ -796,7 +796,7 @@ function mapRemoteArticle(article: Article): MergedBlogPost {
 function mapLocalArticle(entry: CollectionEntry<"blog">): MergedBlogPost {
   return {
     source: "local",
-    slug: entry.slug,
+    slug: entry.id,
     title: entry.data.title,
     description: entry.data.description,
     pubDate: entry.data.pubDate,
@@ -829,7 +829,7 @@ export async function getMergedBlogPosts(): Promise<MergedBlogPost[]> {
     const bySlug = new Map<string, MergedBlogPost>();
 
     for (const entry of localEntries) {
-      bySlug.set(entry.slug, mapLocalArticle(entry));
+      bySlug.set(entry.id, mapLocalArticle(entry));
     }
 
     const client = getIkedaClient();

@@ -10,13 +10,14 @@ import {
   isAllowedOAuthProvider,
 } from "../lib/customer-runtime";
 import { getAuthenticatedCustomer } from "../lib/customer-session";
+import { normalizeSixDigitCode } from "../lib/customer-billing";
 import { defaultLandingSections, toWhatsappPhone } from "../utils/data";
 
 export const prerender = false;
 
 applyNoStoreHeaders(Astro.response.headers);
 
-const client = buildRuntimeIkedaClient(Astro.locals);
+const client = await buildRuntimeIkedaClient(Astro.locals);
 const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
 
 if (client && portalState.available) {
@@ -49,6 +50,16 @@ const publicConfig: PublicPortalConfigView | null = portalState.config
   : null;
 
 const initialEmail = Astro.url.searchParams.get("email")?.trim() ?? "";
+const initialVerifyCode = normalizeSixDigitCode(
+  Astro.url.searchParams.get("code") ?? ""
+);
+const initialVerifyStep =
+  Astro.url.searchParams.get("verify") === "1" ||
+  (Boolean(initialEmail) && initialVerifyCode.length === 6);
+const initialNotice =
+  initialVerifyStep && initialVerifyCode.length === 6
+    ? "Tu código de verificación ya está cargado. Presiona «Confirmar código» para verificar tu correo."
+    : "";
 ---
 
 <Layout
@@ -77,6 +88,9 @@ const initialEmail = Astro.url.searchParams.get("email")?.trim() ?? "";
           config={publicConfig}
           whatsappHref={whatsappHref}
           initialEmail={initialEmail}
+          initialVerifyStep={initialVerifyStep}
+          initialVerifyCode={initialVerifyCode}
+          initialNotice={initialNotice}
         />
       ) : (
         <div class="an-portal__card an-portal__stack" style="text-align: center;">

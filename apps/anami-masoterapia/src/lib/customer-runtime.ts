@@ -1,15 +1,12 @@
 import {
-  createIkedaClient,
   IkedaApiError,
   type CustomerAuthPublicConfig,
   type IkedaClient,
 } from "@ikedadev/sdk";
-
-interface CloudflareRuntimeLocals {
-  runtime?: {
-    env?: Record<string, string | undefined>;
-  };
-}
+import {
+  createRuntimeTenantClient,
+  readCloudflareRuntimeEnv,
+} from "@kropy/astro-kit/cloudflare";
 
 export type RuntimeEnvKey =
   | "IKEDA_API_URL"
@@ -29,55 +26,30 @@ export interface CustomerPortalRuntimeState {
   config: CustomerAuthPublicConfig | null;
 }
 
-export function readRuntimeEnv(
+export async function readRuntimeEnv(
   locals: unknown,
   key: RuntimeEnvKey
-): string | undefined {
-  const runtimeEnv = (locals as CloudflareRuntimeLocals | undefined)?.runtime
-    ?.env;
-  const fromRuntime = runtimeEnv?.[key]?.trim();
-  if (fromRuntime) return fromRuntime;
-
-  const fromProcess =
-    typeof process !== "undefined" ? process.env[key]?.trim() : undefined;
-  if (fromProcess) return fromProcess;
-
-  if (import.meta.env.DEV) {
-    const fromViteDev = (
-      import.meta.env as Record<string, string | undefined>
-    )[key]?.trim();
-    if (fromViteDev) return fromViteDev;
-  }
-
-  return undefined;
+): Promise<string | undefined> {
+  const devEnv = import.meta.env.DEV
+    ? (import.meta.env as Record<string, unknown>)
+    : undefined;
+  return readCloudflareRuntimeEnv(locals, key, { devEnv });
 }
 
-export function getRuntimeTenantSlug(locals: unknown): string | null {
-  const slug = readRuntimeEnv(locals, "IKEDA_TENANT_SLUG");
+export async function getRuntimeTenantSlug(
+  locals: unknown
+): Promise<string | null> {
+  const slug = await readRuntimeEnv(locals, "IKEDA_TENANT_SLUG");
   return slug && slug.length > 0 ? slug : null;
 }
 
-export function buildRuntimeIkedaClient(locals: unknown): IkedaClient | null {
-  const baseUrl = readRuntimeEnv(locals, "IKEDA_API_URL");
-  const apiKey = readRuntimeEnv(locals, "IKEDA_API_KEY");
-  if (!baseUrl || !apiKey) {
-    return null;
-  }
-
-  return createIkedaClient({
-    routing: {
-      mode: "monolith",
-      baseUrl,
-    },
-    auth: {
-      type: "apiKey",
-      apiKey,
-    },
-    // En Cloudflare Workers (`workerd`), invocar `globalThis.fetch` como método de otra instancia
-    // lanza `TypeError: Illegal invocation`.
-    fetch: (input, init) => globalThis.fetch(input, init),
-    timeoutMs: 10_000,
-  });
+export async function buildRuntimeIkedaClient(
+  locals: unknown
+): Promise<IkedaClient | null> {
+  const devEnv = import.meta.env.DEV
+    ? (import.meta.env as Record<string, unknown>)
+    : undefined;
+  return createRuntimeTenantClient(locals, { devEnv, timeoutMs: 10_000 });
 }
 
 export function isModuleDisabledApiError(error: unknown): boolean {
@@ -92,11 +64,12 @@ export async function getRuntimeCustomerPortalState(
   locals: unknown,
   existingClient?: IkedaClient | null
 ): Promise<CustomerPortalRuntimeState> {
-  const tenantSlug = getRuntimeTenantSlug(locals);
-  const client =
+  const [tenantSlug, client] = await Promise.all([
+    getRuntimeTenantSlug(locals),
     existingClient !== undefined
-      ? existingClient
-      : buildRuntimeIkedaClient(locals);
+      ? Promise.resolve(existingClient)
+      : buildRuntimeIkedaClient(locals),
+  ]);
 
   if (!client || !tenantSlug) {
     return {

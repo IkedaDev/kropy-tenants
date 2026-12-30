@@ -1,0 +1,117 @@
+---
+import { resolveSiteSeo, withBase, type BlogArticleDetail } from '@kropy/astro-kit';
+import { BlogList, BlogPostView, NotFoundView } from '@kropy/ui-blocks';
+// @ts-ignore virtual module resolved by `@kropy/engine` Vite plugin
+import { SiteLayout, overrides, siteLoader } from 'virtual:kropy/site-config';
+
+export async function getStaticPaths() {
+  const capabilities = await siteLoader.loadCapabilities({ isHome: false });
+  if (
+    capabilities.siteStatus.suspended ||
+    capabilities.modules.blog.status !== 'ENABLED' ||
+    capabilities.modules.blog.items.length === 0
+  ) {
+    return [];
+  }
+
+  return [
+    { params: { slug: undefined } },
+    ...capabilities.modules.blog.items.map((article: { slug: string }) => ({
+      params: { slug: article.slug },
+    })),
+  ];
+}
+
+const slugParam = Astro.params.slug;
+const isIndexRoute = !slugParam;
+const baseUrl = import.meta.env.BASE_URL || '/';
+
+const [capabilities, article] = await Promise.all([
+  siteLoader.loadCapabilities({ isHome: false }),
+  isIndexRoute ? Promise.resolve(null) : siteLoader.loadArticleBySlug(slugParam),
+]);
+
+const { context, siteStatus, siteName, globalSeo, modules } = capabilities;
+const resolvedArticle: BlogArticleDetail | null = siteStatus.suspended ? null : article;
+
+const seo = isIndexRoute
+  ? resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title: 'Blog',
+        description: `Artículos y novedades de ${globalSeo.siteName || siteName}.`,
+        canonicalPath: '/blog/',
+        noindex: modules.blog.items.length === 0,
+      },
+      fallbackOgImage: modules.blog.items[0]?.cover_image_url ?? null,
+      allowHttpUrls: context.allowHttpUrls,
+    })
+  : resolveSiteSeo({
+      siteStatus,
+      globalSeo,
+      siteUrl: context.siteUrl,
+      route: {
+        title:
+          resolvedArticle?.seo.meta_title || resolvedArticle?.title || 'Artículo no encontrado',
+        description: resolvedArticle?.seo.meta_description || resolvedArticle?.excerpt || undefined,
+        canonicalUrl: resolvedArticle?.seo.canonical_url,
+        canonicalPath: resolvedArticle
+          ? `/blog/${encodeURIComponent(resolvedArticle.slug)}/`
+          : undefined,
+        ogImage: resolvedArticle?.seo.og_image_url || resolvedArticle?.cover_image_url || undefined,
+        ogType: resolvedArticle ? 'article' : 'website',
+        noindex: !resolvedArticle || resolvedArticle.seo.noindex,
+      },
+      allowHttpUrls: context.allowHttpUrls,
+    });
+
+const OverrideBlogIndex = overrides.BlogIndex;
+const OverrideBlogPost = overrides.BlogPost;
+const OverrideNotFound = overrides.NotFound;
+---
+
+<SiteLayout capabilities={capabilities} seo={seo}>
+  {
+    isIndexRoute ? (
+      OverrideBlogIndex ? (
+        <OverrideBlogIndex capabilities={capabilities} articles={modules.blog.items} />
+      ) : (
+        <BlogList
+          eyebrow="Editorial"
+          title="Blog"
+          subtitle={`Todas las publicaciones recientes de ${siteName}.`}
+          articles={modules.blog.items}
+          basePath={withBase('/blog', baseUrl)}
+          allowHttpUrls={context.allowHttpUrls}
+        />
+      )
+    ) : resolvedArticle ? (
+      OverrideBlogPost ? (
+        <OverrideBlogPost capabilities={capabilities} article={resolvedArticle} />
+      ) : (
+        <BlogPostView
+          article={resolvedArticle}
+          backHref={withBase('/blog', baseUrl)}
+          allowHttpUrls={context.allowHttpUrls}
+        />
+      )
+    ) : OverrideNotFound ? (
+      <OverrideNotFound
+        capabilities={capabilities}
+        title="Artículo no encontrado"
+        description="El artículo que buscas no existe o fue retirado."
+        homeHref={withBase('/blog', baseUrl)}
+        homeLabel="Volver al blog"
+      />
+    ) : (
+      <NotFoundView
+        title="Artículo no encontrado"
+        description="El artículo que buscas no existe o fue retirado."
+        homeHref={withBase('/blog', baseUrl)}
+        homeLabel="Volver al blog"
+      />
+    )
+  }
+</SiteLayout>

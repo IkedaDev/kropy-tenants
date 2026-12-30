@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ params, request, locals, cookies, url }) 
     return jsonNoStore({ error: "Comprobante no válido." }, 400);
   }
 
-  const client = buildRuntimeIkedaClient(locals);
+  const client = await buildRuntimeIkedaClient(locals);
   if (!client) {
     return jsonNoStore(
       { error: "El portal de clientes no está disponible en este momento." },

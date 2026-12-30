@@ -1,0 +1,60 @@
+---
+import type { BlogArticleDetail, TenantCapabilities } from '@kropy/astro-kit';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  article: BlogArticleDetail;
+}
+
+const { article } = Astro.props;
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(parsed);
+}
+---
+
+<section class="tc-subpage-hero">
+  <div class="tc-container">
+    <a class="tc-breadcrumb" href={withBase('/blog/')}>
+      ← Volver al diario
+    </a>
+    {article.category_name && <p class="tc-eyebrow">{article.category_name}</p>}
+    <h1 class="tc-section-title">{article.title}</h1>
+    <div class="tc-blog-card__meta" style="margin-top: 0.85rem;">
+      {article.author_name && <span>Por {article.author_name}</span>}
+      {formatDate(article.published_at) && <span>· {formatDate(article.published_at)}</span>}
+      <span>· {article.reading_time_minutes} min de lectura</span>
+    </div>
+  </div>
+</section>
+
+<section class="tc-section">
+  <div class="tc-container">
+    {article.cover_image_url && (
+      <figure class="tc-article-cover">
+        <img
+          class="tc-article-cover__img"
+          src={article.cover_image_url}
+          alt={article.title}
+          width="800"
+          height="450"
+          loading="eager"
+          decoding="async"
+          referrerpolicy={
+            /^https?:\/\//i.test(article.cover_image_url) ? 'no-referrer' : undefined
+          }
+        />
+      </figure>
+    )}
+
+    <article class="tc-prose" set:html={article.content_html} />
+  </div>
+</section>

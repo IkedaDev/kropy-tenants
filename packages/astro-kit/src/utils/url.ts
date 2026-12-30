@@ -61,3 +61,28 @@ export function normalizeHtmlContent(html: string | null | undefined): string {
   if (typeof html !== 'string') return '';
   return html.trim();
 }
+
+/**
+ * Prefixes root-relative paths with a configured `baseUrl` (e.g. `SITE_BASE`)
+ * without creating double slashes (`//`), while leaving external URLs (`https:`,
+ * `http:`, `mailto:`, `tel:`) and pure hash anchors (`#...`) untouched.
+ */
+export function withBase(path: string, baseUrl: string = '/'): string {
+  const trimmed = path.trim();
+  if (!trimmed) return baseUrl || '/';
+  if (/^(https?:|mailto:|tel:|#)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  const normalizedBase = (baseUrl || '/').replace(/\/+$/, '');
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  if (!normalizedBase) {
+    return normalizedPath;
+  }
+
+  if (normalizedPath === normalizedBase || normalizedPath.startsWith(`${normalizedBase}/`)) {
+    return normalizedPath;
+  }
+
+  return `${normalizedBase}${normalizedPath}`;
+}

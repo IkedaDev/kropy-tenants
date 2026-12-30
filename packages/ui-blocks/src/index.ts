@@ -1,4 +1,5 @@
 export { default as BaseLayout } from './layouts/BaseLayout.astro';
+export { default as KropyDocument } from './layouts/KropyDocument.astro';
 export { default as SeoHead } from './components/SeoHead.astro';
 export { default as ServiceUnavailable } from './components/ServiceUnavailable.astro';
 export { default as NotFoundView } from './components/NotFoundView.astro';

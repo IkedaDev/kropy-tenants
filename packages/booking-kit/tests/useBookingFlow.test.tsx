@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   useBookingFlow,
@@ -12,6 +13,10 @@ import {
   type UseBookingFlowOptions,
   type UseBookingFlowResult,
 } from '../src/headless.js';
+import {
+  AvailabilityFetchError,
+  createWhatsAppSubmitAdapter,
+} from '../src/adapters/index.js';
 import { BookingWidget } from '../src/ui/BookingWidget.js';
 
 // Habilitar entorno `act` para React 19
@@ -468,5 +473,198 @@ describe('useBookingFlow', () => {
       buttons[0]!.click();
     });
     expect(mountedContainer.querySelector('.bk-selection-box.is-ready')).toBeNull();
+  });
+
+  it('produce markup SSR/SSG determinista e hidrata sin mismatch (#418) cuando no se inyecta initialNow', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.useFakeTimers();
+
+    try {
+      const source: AvailabilitySource = {
+        fetchWeek: vi.fn(async () => SAMPLE_SCHEDULE),
+      };
+
+      // Simular build SSG en una fecha
+      vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+      const buildHtml = renderToString(
+        <BookingWidget
+          availabilitySource={source}
+          services={SERVICES}
+          clockRefreshMs={0}
+          readServiceFromUrlParam={false}
+        />,
+      );
+
+      // Simular visita del cliente meses después (Lunes 08:00 CLT, antes de los bloques 09:00-11:00)
+      vi.setSystemTime(new Date('2026-12-28T11:00:00Z'));
+      const laterServerHtml = renderToString(
+        <BookingWidget
+          availabilitySource={source}
+          services={SERVICES}
+          clockRefreshMs={0}
+          readServiceFromUrlParam={false}
+        />,
+      );
+
+      expect(buildHtml).toBe(laterServerHtml);
+
+      mountedContainer = document.createElement('div');
+      mountedContainer.innerHTML = buildHtml;
+      document.body.appendChild(mountedContainer);
+
+      await act(async () => {
+        mountedRoot = hydrateRoot(
+          mountedContainer!,
+          <BookingWidget
+            availabilitySource={source}
+            services={SERVICES}
+            clockRefreshMs={0}
+            readServiceFromUrlParam={false}
+          />,
+        );
+      });
+
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+      expect(
+        mountedContainer.querySelector('.bk-cal-card__range')?.textContent?.trim(),
+      ).not.toBe('');
+      expect(mountedContainer.querySelectorAll('.bk-cal-slot').length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+      consoleErrorSpy.mockRestore();
+    }
+  });
+
+  it('degrada limpiamente ante fallo de red en fetch de disponibilidad sin console.error', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failingSource: AvailabilitySource = {
+      fetchWeek: vi.fn(async () => {
+        throw new AvailabilityFetchError(
+          'network',
+          'No fue posible conectar con el servicio de agenda.',
+        );
+      }),
+    };
+    const submitAdapter = createWhatsAppSubmitAdapter({
+      phone: '56963564897',
+      businessName: 'Anami',
+    });
+
+    mountedContainer = document.createElement('div');
+    document.body.appendChild(mountedContainer);
+    mountedRoot = createRoot(mountedContainer);
+
+    await act(async () => {
+      mountedRoot!.render(
+        <BookingWidget
+          availabilitySource={failingSource}
+          submitAdapter={submitAdapter}
+          services={SERVICES}
+          initialNow={FIXED_NOW}
+          clockRefreshMs={0}
+          readServiceFromUrlParam={false}
+        />,
+      );
+    });
+
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    const errorCard = mountedContainer.querySelector('.bk-state-card--error');
+    expect(errorCard).not.toBeNull();
+    expect(errorCard?.textContent).toContain(
+      'No fue posible conectar con el servicio de agenda.',
+    );
+    expect(errorCard?.querySelector('a[href^="https://wa.me/"]')).not.toBeNull();
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('no preselecciona el primer servicio cuando autoSelectFirstService es false (pero respeta initialServiceId)', async () => {
+    const emptyHook = await mountHook({
+      availabilitySource: { fetchWeek: vi.fn(async () => SAMPLE_SCHEDULE) },
+      services: SERVICES,
+      autoSelectFirstService: false,
+      initialNow: FIXED_NOW,
+      clockRefreshMs: 0,
+      readServiceFromUrlParam: false,
+    });
+
+    expect(emptyHook.current.selectedLines).toHaveLength(0);
+    expect(emptyHook.current.selectedServicesList).toHaveLength(0);
+
+    await act(async () => {
+      mountedRoot!.unmount();
+    });
+    mountedRoot = null;
+    mountedContainer!.remove();
+    mountedContainer = null;
+
+    const explicitHook = await mountHook({
+      availabilitySource: { fetchWeek: vi.fn(async () => SAMPLE_SCHEDULE) },
+      services: SERVICES,
+      autoSelectFirstService: false,
+      initialServiceId: SERVICES[1]!.id,
+      initialNow: FIXED_NOW,
+      clockRefreshMs: 0,
+      readServiceFromUrlParam: false,
+    });
+
+    expect(explicitHook.current.selectedLines).toHaveLength(1);
+    expect(explicitHook.current.selectedLines[0]?.service.id).toBe(SERVICES[1]!.id);
+  });
+
+  it('sincroniza initialCustomer asíncrono en campos vacíos sin sobrescribir lo que ya escribió el cliente', async () => {
+    const source: AvailabilitySource = {
+      fetchWeek: vi.fn(async () => SAMPLE_SCHEDULE),
+    };
+    const ref: { current: UseBookingFlowResult | null } = { current: null };
+    function Harness({
+      initialCustomer,
+    }: {
+      initialCustomer?: { name?: string; email?: string };
+    }) {
+      ref.current = useBookingFlow({
+        availabilitySource: source,
+        services: SERVICES,
+        autoSelectFirstService: false,
+        initialCustomer,
+        initialNow: FIXED_NOW,
+        clockRefreshMs: 0,
+        readServiceFromUrlParam: false,
+      });
+      return null;
+    }
+
+    mountedContainer = document.createElement('div');
+    document.body.appendChild(mountedContainer);
+    mountedRoot = createRoot(mountedContainer);
+
+    await act(async () => {
+      mountedRoot!.render(<Harness initialCustomer={undefined} />);
+    });
+    expect(ref.current!.customer.name).toBe('');
+
+    // Llega la sesión del cliente de forma asíncrona -> rellena campos vacíos
+    await act(async () => {
+      mountedRoot!.render(
+        <Harness
+          initialCustomer={{ name: 'Camila Rojas', email: 'camila@example.com' }}
+        />,
+      );
+    });
+    expect(ref.current!.customer.name).toBe('Camila Rojas');
+    expect(ref.current!.customer.email).toBe('camila@example.com');
+
+    // Si el usuario edita el nombre, nuevas actualizaciones no lo sobrescriben
+    await act(async () => {
+      ref.current!.setCustomerField('name', 'Camila R.');
+    });
+    await act(async () => {
+      mountedRoot!.render(
+        <Harness
+          initialCustomer={{ name: 'Otro Nombre', email: 'camila@example.com' }}
+        />,
+      );
+    });
+    expect(ref.current!.customer.name).toBe('Camila R.');
   });
 });

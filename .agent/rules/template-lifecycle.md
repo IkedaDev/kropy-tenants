@@ -10,10 +10,10 @@ Esta regla aplica a **todas las plantillas presentes y futuras** (`templates/bas
   - **PROHIBIDO** fallar el build de producción.
   - El módulo debe degradar limpiamente a estado `DISABLED` / vacío sin afectar el resto de secciones ni módulos activos.
 
-## 2. Cero Rutas Huérfanas al Desactivar un Módulo (Patrón `[...slug].astro` Obligatorio en SSG)
+## 2. Cero Rutas Huérfanas al Desactivar un Módulo (Inyección `@kropy/engine` + `[...slug].astro`)
 
-- Toda ruta multipágina de módulo opcional (`/galeria`, `/blog`, etc.) **NO** puede usar un `index.astro` fijo que quede vacío o accesible cuando el módulo se apaga.
-- Debe implementarse mediante `src/pages/<modulo>/[...slug].astro`:
+- Toda nueva plantilla o app semi-custom **DEBE** delegar las rutas opcionales (`/blog`, `/galeria`, `/agendar`, `/404`) y endpoints SSR (`/api/offers/quote`, `/api/booking/availability`) a `kropyIntegration()` de `@kropy/engine`, personalizando la UI solo cuando sea necesario vía `src/overrides/` (`BlogIndex.astro`, `BlogPost.astro`, `GalleryIndex.astro`, `GalleryDetail.astro`, `BookingPage.astro`, `NotFound.astro`).
+- Internamente, las rutas inyectadas usan el patrón `[...slug].astro` (nunca `index.astro` fijo):
   - `{ params: { slug: undefined } }` genera el índice `/<modulo>/`.
   - `{ params: { slug: item.slug } }` genera el detalle `/<modulo>/<slug>/`.
 - Cuando el módulo devuelve `403 MODULE_DISABLED`, no tiene ítems publicados (`EMPTY`), o `siteStatus.suspended === true`:
