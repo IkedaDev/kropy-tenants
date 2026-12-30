@@ -17,8 +17,8 @@ export const POST: APIRoute = async ({ request, locals, cookies, url }) => {
   const csrfError = assertSameOriginOrResponse(request, url);
   if (csrfError) return csrfError;
 
-  const client = buildRuntimeIkedaClient(locals);
-  const tenantSlug = getRuntimeTenantSlug(locals);
+  const client = await buildRuntimeIkedaClient(locals);
+  const tenantSlug = await getRuntimeTenantSlug(locals);
   if (!client || !tenantSlug) {
     return jsonNoStore(
       { error: "El portal de clientes no está disponible en este momento." },

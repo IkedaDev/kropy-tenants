@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     );
   }
 
-  const client = buildRuntimeIkedaClient(locals);
+  const client = await buildRuntimeIkedaClient(locals);
   const portalState = await getRuntimeCustomerPortalState(locals, client);
   if (!client || !portalState.available || !portalState.tenantSlug || !portalState.config) {
     return jsonNoStore(

@@ -29,10 +29,28 @@ export interface CustomerPortalRuntimeState {
   config: CustomerAuthPublicConfig | null;
 }
 
-export function readRuntimeEnv(
+async function readCloudflareWorkersEnv(
+  key: RuntimeEnvKey
+): Promise<string | undefined> {
+  try {
+    const cfWorkers = (await import("cloudflare:workers")) as {
+      env?: Record<string, string | undefined>;
+    };
+    const val = cfWorkers?.env?.[key]?.trim();
+    if (val) return val;
+  } catch {
+    // Not running inside Cloudflare Workers runtime (e.g. local Node dev or tests)
+  }
+  return undefined;
+}
+
+export async function readRuntimeEnv(
   locals: unknown,
   key: RuntimeEnvKey
-): string | undefined {
+): Promise<string | undefined> {
+  const fromCfWorkers = await readCloudflareWorkersEnv(key);
+  if (fromCfWorkers) return fromCfWorkers;
+
   const runtimeEnv = (locals as CloudflareRuntimeLocals | undefined)?.runtime
     ?.env;
   const fromRuntime = runtimeEnv?.[key]?.trim();
@@ -52,14 +70,20 @@ export function readRuntimeEnv(
   return undefined;
 }
 
-export function getRuntimeTenantSlug(locals: unknown): string | null {
-  const slug = readRuntimeEnv(locals, "IKEDA_TENANT_SLUG");
+export async function getRuntimeTenantSlug(
+  locals: unknown
+): Promise<string | null> {
+  const slug = await readRuntimeEnv(locals, "IKEDA_TENANT_SLUG");
   return slug && slug.length > 0 ? slug : null;
 }
 
-export function buildRuntimeIkedaClient(locals: unknown): IkedaClient | null {
-  const baseUrl = readRuntimeEnv(locals, "IKEDA_API_URL");
-  const apiKey = readRuntimeEnv(locals, "IKEDA_API_KEY");
+export async function buildRuntimeIkedaClient(
+  locals: unknown
+): Promise<IkedaClient | null> {
+  const [baseUrl, apiKey] = await Promise.all([
+    readRuntimeEnv(locals, "IKEDA_API_URL"),
+    readRuntimeEnv(locals, "IKEDA_API_KEY"),
+  ]);
   if (!baseUrl || !apiKey) {
     return null;
   }
@@ -92,11 +116,12 @@ export async function getRuntimeCustomerPortalState(
   locals: unknown,
   existingClient?: IkedaClient | null
 ): Promise<CustomerPortalRuntimeState> {
-  const tenantSlug = getRuntimeTenantSlug(locals);
-  const client =
+  const [tenantSlug, client] = await Promise.all([
+    getRuntimeTenantSlug(locals),
     existingClient !== undefined
-      ? existingClient
-      : buildRuntimeIkedaClient(locals);
+      ? Promise.resolve(existingClient)
+      : buildRuntimeIkedaClient(locals),
+  ]);
 
   if (!client || !tenantSlug) {
     return {

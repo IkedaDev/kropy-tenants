@@ -16,7 +16,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   const csrfError = assertSameOriginOrResponse(request, url);
   if (csrfError) return csrfError;
 
-  const client = buildRuntimeIkedaClient(locals);
+  const client = await buildRuntimeIkedaClient(locals);
   const portalState = await getRuntimeCustomerPortalState(locals, client);
   if (!client || !portalState.available || !portalState.tenantSlug) {
     return jsonNoStore(

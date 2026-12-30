@@ -16,7 +16,7 @@ export const prerender = false;
 
 applyNoStoreHeaders(Astro.response.headers);
 
-const client = buildRuntimeIkedaClient(Astro.locals);
+const client = await buildRuntimeIkedaClient(Astro.locals);
 const portalState = await getRuntimeCustomerPortalState(Astro.locals, client);
 
 if (client && portalState.available) {
