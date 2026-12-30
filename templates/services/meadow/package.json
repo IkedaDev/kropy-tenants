@@ -8,8 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "deploy": "wrangler deploy --config wrangler.jsonc",
-    "deploy:dry-run": "wrangler deploy --config wrangler.jsonc --dry-run"
+    "deploy": "cf deploy --prebuilt --no-provision --force",
+    "deploy:dry-run": "cf deploy --prebuilt --no-provision --dry-run"
   },
   "dependencies": {
     "@astrojs/cloudflare": "catalog:",
@@ -28,7 +28,7 @@
     "@astrojs/check": "catalog:",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-    "typescript": "catalog:",
-    "wrangler": "catalog:"
+    "cf": "catalog:",
+    "typescript": "catalog:"
   }
 }

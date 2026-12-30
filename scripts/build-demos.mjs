@@ -296,6 +296,7 @@ function buildDemo(demo) {
   env.SITE_THEME = demo.theme;
   env.SITE_URL = DEMOS_ORIGIN;
   env.KROPY_STATIC_DEMO = '1';
+  env.KROPY_DEMO_BUILD = '1';
 
   console.log(`\n[build-demos] Building ${demo.id} (${demo.packageName}) -> ${routePath} [theme=${demo.theme}]`);
   execSync(`pnpm --filter ${demo.packageName} build`, {

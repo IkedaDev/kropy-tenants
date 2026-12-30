@@ -27,13 +27,22 @@ const FORBIDDEN_PATTERNS = [
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.css', '.json', '.html', '.map', '.txt']);
 
 function resolvePublicDist(siteDir) {
-  const cfAssetsDist = path.join(siteDir, '.cloudflare', 'output', 'v1', 'workers', 'default', 'assets');
-  if (fs.existsSync(cfAssetsDist)) return cfAssetsDist;
+  const cfWorkerDir = path.join(siteDir, '.cloudflare', 'output', 'v1', 'workers', 'default');
+  const cfAssetsDist = path.join(cfWorkerDir, 'assets');
+  if (fs.existsSync(cfAssetsDist)) {
+    return {
+      distDir: cfAssetsDist,
+      workerConfigPath: path.join(cfWorkerDir, 'worker.config.json'),
+    };
+  }
   const rawDist = path.join(siteDir, 'dist');
   const clientDist = path.join(rawDist, 'client');
-  if (fs.existsSync(clientDist)) return clientDist;
-  return fs.existsSync(rawDist) ? rawDist : null;
+  if (fs.existsSync(clientDist)) return { distDir: clientDist, workerConfigPath: null };
+  return fs.existsSync(rawDist) ? { distDir: rawDist, workerConfigPath: null } : null;
 }
+
+const ALLOWED_WORKER_BINDING_TYPES = new Set(['assets', 'text', 'secret', 'json']);
+const FORBIDDEN_WORKER_BINDING_NAMES = new Set(['SESSION']);
 
 function collectSiteDirs() {
   const dirs = [];
@@ -47,12 +56,13 @@ function collectSiteDirs() {
       if (!entry.isDirectory() || IGNORED_DIRS.has(entry.name)) continue;
 
       const level1Path = path.join(groupPath, entry.name);
-      const level1Public = resolvePublicDist(level1Path);
-      if (level1Public) {
+      const level1Resolved = resolvePublicDist(level1Path);
+      if (level1Resolved) {
         dirs.push({
           label: `${group}/${entry.name}`,
-          distDir: level1Public,
-          astroDir: path.join(level1Public, '_astro'),
+          distDir: level1Resolved.distDir,
+          astroDir: path.join(level1Resolved.distDir, '_astro'),
+          workerConfigPath: level1Resolved.workerConfigPath,
         });
         continue;
       }
@@ -61,12 +71,13 @@ function collectSiteDirs() {
       for (const subEntry of fs.readdirSync(level1Path, { withFileTypes: true })) {
         if (!subEntry.isDirectory() || IGNORED_DIRS.has(subEntry.name)) continue;
         const level2Path = path.join(level1Path, subEntry.name);
-        const level2Public = resolvePublicDist(level2Path);
-        if (level2Public) {
+        const level2Resolved = resolvePublicDist(level2Path);
+        if (level2Resolved) {
           dirs.push({
             label: `${group}/${entry.name}/${subEntry.name}`,
-            distDir: level2Public,
-            astroDir: path.join(level2Public, '_astro'),
+            distDir: level2Resolved.distDir,
+            astroDir: path.join(level2Resolved.distDir, '_astro'),
+            workerConfigPath: level2Resolved.workerConfigPath,
           });
         }
       }
@@ -117,6 +128,36 @@ for (const site of sites) {
         violations += 1;
         console.error(`[audit-dist] VIOLATION (${pattern.name}) in ${relPath}`);
       }
+    }
+  }
+
+  if (site.workerConfigPath && fs.existsSync(site.workerConfigPath)) {
+    const rawCfg = fs.readFileSync(site.workerConfigPath, 'utf8');
+    const relCfg = path.relative(repoRoot, site.workerConfigPath).replace(/\\/g, '/');
+    try {
+      const cfg = JSON.parse(rawCfg);
+      const envBindings = cfg?.env && typeof cfg.env === 'object' ? cfg.env : {};
+      for (const [bindingName, bindingSpec] of Object.entries(envBindings)) {
+        const bindingType =
+          bindingSpec && typeof bindingSpec === 'object' ? String(bindingSpec.type ?? '') : '';
+        if (FORBIDDEN_WORKER_BINDING_NAMES.has(bindingName)) {
+          violations += 1;
+          console.error(
+            `[audit-dist] VIOLATION (Forbidden Worker binding "${bindingName}" type="${bindingType}") in ${relCfg}`,
+          );
+        } else if (!ALLOWED_WORKER_BINDING_TYPES.has(bindingType)) {
+          violations += 1;
+          console.error(
+            `[audit-dist] VIOLATION (Unauthorized Worker binding "${bindingName}" type="${bindingType}") in ${relCfg}`,
+          );
+        }
+      }
+      console.log(
+        `[audit-dist] Audited ${site.label} worker.config.json: name="${cfg.name}", bindings=[${Object.keys(envBindings).join(', ')}].`,
+      );
+    } catch (err) {
+      violations += 1;
+      console.error(`[audit-dist] VIOLATION (Invalid JSON in ${relCfg}): ${err.message}`);
     }
   }
 

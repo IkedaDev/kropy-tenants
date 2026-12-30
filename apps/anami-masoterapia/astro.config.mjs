@@ -10,6 +10,7 @@ export default defineConfig({
 
   // SSG por defecto para todas las páginas .astro; solo /api/offers/quote.ts usa `prerender = false`
   output: "static",
+  session: false,
   adapter: cloudflare({
     imageService: "passthrough",
     prerenderEnvironment: "node",
