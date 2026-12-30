@@ -6,6 +6,7 @@ import { manifest } from './src/blueprint.ts';
 
 export default defineConfig({
   output: 'static',
+  session: false,
   adapter: cloudflare({
     imageService: 'passthrough',
     prerenderEnvironment: 'node',

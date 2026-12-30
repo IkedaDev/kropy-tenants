@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "catalog:",
+    "cf": "catalog:",
     "sass-embedded": "^1.99.0",
     "typescript": "catalog:"
   }

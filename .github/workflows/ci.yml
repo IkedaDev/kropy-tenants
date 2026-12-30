@@ -41,6 +41,8 @@ jobs:
         run: pnpm test
 
       - name: Build all sites
+        env:
+          KROPY_DEMO_BUILD: '1'
         run: pnpm build
 
       - name: Audit compiled client bundles (zero-leak)

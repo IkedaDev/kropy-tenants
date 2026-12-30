@@ -1,14 +1,11 @@
 # Convenciones Cloudflare Workers Static Assets
 
-## 1. Plataforma Obligatoria
+## 1. Plataforma Obligatoria (`wrangler.jsonc` vs `cloudflare.config.ts`)
 
-- Todos los sitios de `kropy-tenants` se despliegan en **Cloudflare Workers Static Assets** (no Cloudflare Pages clásico).
-- La configuración vive en `wrangler.jsonc` con:
-  - `"name"` por defecto (ej. `"kropy-site-base"`), sobrescribible por tenant con `--name <worker-name>`.
-  - `"compatibility_date"` vigente.
-  - `"assets": { "directory": "./dist", "not_found_handling": "404-page" }`.
-  - `"preview_urls": false` (y `"workers_dev": false` en Workers que ya tengan dominio propio en producción; mantener `workers_dev` habilitado en `wrangler.demos.jsonc`, `templates/*` y sitios en desarrollo sin dominio propio).
-  - `"observability"` con control de costos obligatorio (ver `.agent/rules/cloudflare-cost-guardrails.md`): `"enabled": true`, `"head_sampling_rate": 0.1`, `"logs": { "enabled": true, "head_sampling_rate": 0.1, "persist": true, "invocation_logs": false }`, `"traces": { "enabled": false }`.
+- Todos los sitios de `kropy-tenants` se despliegan en **Cloudflare Workers** (no Cloudflare Pages clásico), manteniendo **una sola fuente de verdad por proyecto**:
+  - **Sitios `static-only`** (`templates/base`, `templates/portfolios/*`, `wrangler.demos.jsonc`): usan `wrangler.jsonc` + `wrangler deploy --config <path>/wrangler.jsonc --name <worker-name>`.
+  - **Sitios `hybrid-worker` con `@astrojs/cloudflare@^15`** (`templates/services/meadow`, `apps/anami-masoterapia`): usan `cloudflare.config.ts` (sin `wrangler.jsonc`) + `session: false` en `astro.config.mjs` (prohibido el binding auto-generado `SESSION` KV, validado por `scripts/audit-dist.mjs`) + `cf deploy --prebuilt --no-provision --force`, con `CLOUDFLARE_WORKER_NAME` obligatorio en CI (*fail-closed*).
+- Observabilidad con control de costos obligatorio (ver `.agent/rules/cloudflare-cost-guardrails.md`): `"enabled": true`, `"head_sampling_rate": 0.1`, `"logs": { "enabled": true, "head_sampling_rate": 0.1, "persist": true, "invocation_logs": false }`, `"traces": { "enabled": false }`.
 - Cabeceras de seguridad básicas en `public/_headers` (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`).
 
 ## 2. Despliegue Multi-Tenant con `--name`
