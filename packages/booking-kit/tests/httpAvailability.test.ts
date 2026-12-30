@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHttpAvailabilitySource } from '../src/adapters/httpAvailability.js';
+import {
+  AvailabilityFetchError,
+  createHttpAvailabilitySource,
+} from '../src/adapters/httpAvailability.js';
 
 describe('createHttpAvailabilitySource', () => {
   it('propaga from, to, calendarId y resourceId y aísla caché por instancia y alcance', async () => {
@@ -52,5 +55,42 @@ describe('createHttpAvailabilitySource', () => {
     expect(calls[1]).toBe(
       'https://api.example.com/v1/appointments/public-schedule?from=2026-12-07&to=2026-12-13&calendarId=cal-b&resourceId=pro-1',
     );
+  });
+
+  it('rechaza limpiamente con AvailabilityFetchError(unconfigured) sin invocar fetch si baseUrl está vacío', async () => {
+    const mockFetch = vi.fn() as unknown as typeof globalThis.fetch;
+    const source = createHttpAvailabilitySource({
+      baseUrl: '',
+      fetchImpl: mockFetch,
+    });
+
+    await expect(
+      source.fetchWeek({ from: '2026-12-07', to: '2026-12-13' }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof AvailabilityFetchError && err.kind === 'unconfigured',
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('convierte fallos de red (ERR_CONNECTION_REFUSED / TypeError) en AvailabilityFetchError(network) sin console.error', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const mockFetch = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }) as unknown as typeof globalThis.fetch;
+
+    const source = createHttpAvailabilitySource({
+      baseUrl: 'https://api.example.com/v1',
+      fetchImpl: mockFetch,
+    });
+
+    await expect(
+      source.fetchWeek({ from: '2026-12-07', to: '2026-12-13' }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof AvailabilityFetchError && err.kind === 'network',
+    );
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
   });
 });

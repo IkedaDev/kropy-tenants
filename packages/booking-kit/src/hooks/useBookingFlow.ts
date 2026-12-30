@@ -62,6 +62,8 @@ const INITIAL_COUPON_STATE: CouponState = {
 const EMPTY_SERVICES: BookingServiceItem[] = [];
 const EMPTY_OFFERS: PublicActiveOffer[] = [];
 const EMPTY_CALENDARS: BookingCalendarOption[] = [];
+/** Fecha determinista usada durante SSR/SSG y primer render de hidratación cuando no se inyecta `initialNow`. */
+const SSR_FALLBACK_NOW = new Date(0);
 
 export interface UseBookingFlowOptions {
   availabilitySource: AvailabilitySource;
@@ -95,6 +97,8 @@ export interface UseBookingFlowOptions {
   resourceId?: string;
   /** Servicio preseleccionado inicial. */
   initialServiceId?: string;
+  /** Preselecciona automáticamente el primer servicio del catálogo cuando no hay `initialServiceId`. Default: `true`. */
+  autoSelectFirstService?: boolean;
   /** Nombre del query param de URL para preseleccionar servicio (ej. `"service"`), o `false` para desactivar. Default: `"service"`. */
   readServiceFromUrlParam?: string | false;
   /** Valores iniciales del cliente. */
@@ -237,6 +241,7 @@ export function useBookingFlow(
     initialCalendarId,
     resourceId,
     initialServiceId,
+    autoSelectFirstService = true,
     readServiceFromUrlParam = 'service',
     initialCustomer,
     metadata,
@@ -300,7 +305,11 @@ export function useBookingFlow(
     [customLabels],
   );
 
-  const [now, setNow] = useState<Date>(() => initialNow ?? new Date());
+  const [hydratedNow, setHydratedNow] = useState<Date | null>(
+    () => initialNow ?? null,
+  );
+  const isClockReady = hydratedNow !== null;
+  const now = hydratedNow ?? SSR_FALLBACK_NOW;
   const [timezone, setTimezone] = useState<string>(safeDefaultTz);
 
   const [selectedItems, setSelectedItems] = useState<SelectedServiceEntry[]>(
@@ -312,6 +321,7 @@ export function useBookingFlow(
         );
         if (found) return [{ serviceId: found.id, quantity: 1 }];
       }
+      if (!autoSelectFirstService) return [];
       const firstService = services[0];
       return firstService ? [{ serviceId: firstService.id, quantity: 1 }] : [];
     },
@@ -327,6 +337,41 @@ export function useBookingFlow(
     taxId: initialCustomer?.taxId ?? '',
     notes: initialCustomer?.notes ?? '',
   }));
+
+  // Sincroniza `initialCustomer` cuando llega de forma asíncrona (ej. sesión en página SSG)
+  // sin sobrescribir campos que el visitante ya haya editado.
+  useEffect(() => {
+    if (!initialCustomer) return;
+    setCustomer((prev) => {
+      const nextName = prev.name || initialCustomer.name || '';
+      const nextPhone = prev.phone || initialCustomer.phone || '';
+      const nextEmail = prev.email || initialCustomer.email || '';
+      const nextTaxId = prev.taxId || initialCustomer.taxId || '';
+      const nextNotes = prev.notes || initialCustomer.notes || '';
+      if (
+        nextName === prev.name &&
+        nextPhone === prev.phone &&
+        nextEmail === prev.email &&
+        nextTaxId === prev.taxId &&
+        nextNotes === prev.notes
+      ) {
+        return prev;
+      }
+      return {
+        name: nextName,
+        phone: nextPhone,
+        email: nextEmail,
+        taxId: nextTaxId,
+        notes: nextNotes,
+      };
+    });
+  }, [
+    initialCustomer?.name,
+    initialCustomer?.phone,
+    initialCustomer?.email,
+    initialCustomer?.taxId,
+    initialCustomer?.notes,
+  ]);
 
   const [couponOpen, setCouponOpen] = useState<boolean>(false);
   const [couponInput, setCouponInput] = useState<string>('');
@@ -439,22 +484,33 @@ export function useBookingFlow(
   );
 
   const [weekStartKey, setWeekStartKey] = useState<string>(() =>
-    getMondayOfWeekKey(
-      getZonedDateParts(initialNow ?? new Date(), safeDefaultTz).dateKey,
-    ),
+    initialNow
+      ? getMondayOfWeekKey(getZonedDateParts(initialNow, safeDefaultTz).dateKey)
+      : '',
   );
-  const [selectedDateKey, setSelectedDateKey] = useState<string>(
-    () => getZonedDateParts(initialNow ?? new Date(), safeDefaultTz).dateKey,
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(() =>
+    initialNow ? getZonedDateParts(initialNow, safeDefaultTz).dateKey : '',
   );
 
+  // Inicializar reloj y semana actual únicamente en cliente cuando no se inyecta `initialNow`
+  // para garantizar markup idéntico entre SSR/SSG e hidratación inicial (evita React #418).
+  useEffect(() => {
+    if (hydratedNow !== null) return;
+    const clientNow = new Date();
+    const parts = getZonedDateParts(clientNow, safeDefaultTz);
+    setHydratedNow(clientNow);
+    setWeekStartKey((prev) => prev || getMondayOfWeekKey(parts.dateKey));
+    setSelectedDateKey((prev) => prev || parts.dateKey);
+  }, [hydratedNow, safeDefaultTz]);
+
   const weekEndKey = useMemo(
-    () => addDaysToDateKey(weekStartKey, 6),
+    () => (weekStartKey ? addDaysToDateKey(weekStartKey, 6) : ''),
     [weekStartKey],
   );
 
   const [scheduleData, setScheduleData] = useState<PublicScheduleData | null>(
     () =>
-      hasExplicitEmptyCalendars
+      hasExplicitEmptyCalendars || !weekStartKey
         ? null
         : (availabilitySource.getCachedWeek?.({
             from: weekStartKey,
@@ -464,7 +520,7 @@ export function useBookingFlow(
           }) ?? null),
   );
   const [loading, setLoading] = useState<boolean>(
-    !hasExplicitEmptyCalendars && !scheduleData,
+    !hasExplicitEmptyCalendars && (!weekStartKey || !scheduleData),
   );
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -473,7 +529,7 @@ export function useBookingFlow(
   useEffect(() => {
     if (clockRefreshMs <= 0 || typeof window === 'undefined') return;
     const timer = window.setInterval(() => {
-      setNow(new Date());
+      setHydratedNow(new Date());
     }, clockRefreshMs);
     return () => window.clearInterval(timer);
   }, [clockRefreshMs]);
@@ -498,6 +554,11 @@ export function useBookingFlow(
       setScheduleData(null);
       setError(null);
       setLoading(false);
+      return;
+    }
+
+    if (!weekStartKey || !weekEndKey) {
+      setLoading(true);
       return;
     }
 
@@ -542,8 +603,15 @@ export function useBookingFlow(
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        const message =
-          err instanceof Error && err.message
+        const isConnectionError =
+          err instanceof TypeError ||
+          (err instanceof Error &&
+            'kind' in err &&
+            ((err as { kind?: unknown }).kind === 'network' ||
+              (err as { kind?: unknown }).kind === 'unconfigured'));
+        const message = isConnectionError
+          ? labels.errorConnectionMessage
+          : err instanceof Error && err.message
             ? labels.errorGenericMessage
             : labels.errorConnectionMessage;
         setError(message);
@@ -565,13 +633,13 @@ export function useBookingFlow(
   ]);
 
   const model = useMemo(() => {
-    if (!scheduleData) return null;
+    if (!scheduleData || !weekStartKey || !isClockReady) return null;
     return buildWeekSchedule({
       weekStartKey,
       schedule: scheduleData,
       now,
     });
-  }, [weekStartKey, scheduleData, now]);
+  }, [weekStartKey, scheduleData, isClockReady, now]);
 
   useEffect(() => {
     if (!model) return;
@@ -743,8 +811,11 @@ export function useBookingFlow(
     [],
   );
 
-  const canGoPrev = weekStartKey > currentWeekMondayKey;
-  const isCurrentWeek = weekStartKey === currentWeekMondayKey;
+  const canGoPrev = Boolean(
+    isClockReady && weekStartKey && weekStartKey > currentWeekMondayKey,
+  );
+  const isCurrentWeek =
+    !isClockReady || !weekStartKey || weekStartKey === currentWeekMondayKey;
 
   const goPrevWeek = useCallback(() => {
     if (!canGoPrev) return;
@@ -756,15 +827,17 @@ export function useBookingFlow(
   }, [canGoPrev, currentWeekMondayKey]);
 
   const goNextWeek = useCallback(() => {
+    if (!weekStartKey) return;
     setReloadToken(0);
     setWeekStartKey((prev) => addDaysToDateKey(prev, 7));
-  }, []);
+  }, [weekStartKey]);
 
   const goToday = useCallback(() => {
+    if (!isClockReady) return;
     setReloadToken(0);
     setWeekStartKey(currentWeekMondayKey);
     setSelectedDateKey(todayParts.dateKey);
-  }, [currentWeekMondayKey, todayParts.dateKey]);
+  }, [isClockReady, currentWeekMondayKey, todayParts.dateKey]);
 
   const retry = useCallback(() => {
     setReloadToken((n) => n + 1);
@@ -922,7 +995,9 @@ export function useBookingFlow(
   }, []);
 
   const hasHappyHourForSelection = useMemo(() => {
-    if (!offersEnabled || selectedServicesList.length === 0) return false;
+    if (!isClockReady || !offersEnabled || selectedServicesList.length === 0) {
+      return false;
+    }
     return selectedServicesList.some((svc) =>
       effectiveOffers.some(
         (offer) =>
@@ -931,7 +1006,7 @@ export function useBookingFlow(
           isOfferTargetingService(offer, svc),
       ),
     );
-  }, [offersEnabled, effectiveOffers, selectedServicesList, now]);
+  }, [isClockReady, offersEnabled, effectiveOffers, selectedServicesList, now]);
 
   const pricingSummary = useMemo<BookingPricingSummary | null>(() => {
     if (selectedLines.length === 0) return null;
@@ -1140,7 +1215,10 @@ export function useBookingFlow(
   }, [draft, submitting, onSubmit, submitAdapter]);
 
   const headerRangeLabel = useMemo(
-    () => formatCompactWeekRange(weekStartKey, weekEndKey),
+    () =>
+      weekStartKey && weekEndKey
+        ? formatCompactWeekRange(weekStartKey, weekEndKey)
+        : '',
     [weekStartKey, weekEndKey],
   );
 

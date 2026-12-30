@@ -1,5 +1,7 @@
 export {
+  AvailabilityFetchError,
   createHttpAvailabilitySource,
+  type AvailabilityFetchErrorKind,
   type HttpAvailabilitySourceOptions,
   type PublicScheduleApiEnvelope,
 } from './httpAvailability.js';

@@ -11,6 +11,28 @@ export interface PublicScheduleApiEnvelope {
   message?: string;
 }
 
+export type AvailabilityFetchErrorKind =
+  | 'unconfigured'
+  | 'network'
+  | 'http'
+  | 'invalid_response';
+
+export class AvailabilityFetchError extends Error {
+  readonly kind: AvailabilityFetchErrorKind;
+  readonly status?: number;
+
+  constructor(
+    kind: AvailabilityFetchErrorKind,
+    message: string,
+    status?: number,
+  ) {
+    super(message);
+    this.name = 'AvailabilityFetchError';
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
 export interface HttpAvailabilitySourceOptions {
   /** URL base del backend público (ej. `https://api.midominio.cl/v1`). Nunca leer `import.meta.env` aquí. */
   baseUrl: string;
@@ -66,7 +88,23 @@ export function createHttpAvailabilitySource(
         if (cached) return cached;
       }
 
-      const url = new URL(`${cleanBaseUrl}${endpointPath}`);
+      if (!cleanBaseUrl) {
+        throw new AvailabilityFetchError(
+          'unconfigured',
+          'El servicio de disponibilidad no está configurado.',
+        );
+      }
+
+      let url: URL;
+      try {
+        url = new URL(`${cleanBaseUrl}${endpointPath}`);
+      } catch {
+        throw new AvailabilityFetchError(
+          'unconfigured',
+          'La URL del servicio de disponibilidad no es válida.',
+        );
+      }
+
       url.searchParams.set('from', query.from);
       url.searchParams.set('to', query.to);
       if (query.calendarId) {
@@ -76,23 +114,48 @@ export function createHttpAvailabilitySource(
         url.searchParams.set('resourceId', query.resourceId);
       }
 
-      const response = await fetchFn(url.toString(), {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          ...options.headers,
-        },
-        signal: query.signal,
-      });
+      let response: Response;
+      try {
+        response = await fetchFn(url.toString(), {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            ...options.headers,
+          },
+          signal: query.signal,
+        });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          throw error;
+        }
+        throw new AvailabilityFetchError(
+          'network',
+          'No fue posible conectar con el servicio de agenda.',
+        );
+      }
 
       if (!response.ok) {
         const errorBody = await response.text().catch(() => '');
-        throw new Error(`API Error (${response.status}): ${errorBody}`);
+        throw new AvailabilityFetchError(
+          'http',
+          `API Error (${response.status}): ${errorBody}`,
+          response.status,
+        );
       }
 
-      const payload = (await response.json()) as PublicScheduleApiEnvelope;
+      let payload: PublicScheduleApiEnvelope;
+      try {
+        payload = (await response.json()) as PublicScheduleApiEnvelope;
+      } catch {
+        throw new AvailabilityFetchError(
+          'invalid_response',
+          'No se pudo interpretar la disponibilidad de la agenda.',
+        );
+      }
+
       if (!payload?.success || !payload.data) {
-        throw new Error(
+        throw new AvailabilityFetchError(
+          'invalid_response',
           payload?.message || 'No se pudo obtener la disponibilidad de la agenda.',
         );
       }

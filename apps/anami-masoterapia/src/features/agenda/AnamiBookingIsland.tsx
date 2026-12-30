@@ -1,15 +1,39 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { PublicActiveOffer } from "@ikedadev/sdk";
 import {
+  AvailabilityFetchError,
   createHttpAvailabilitySource,
   createWhatsAppSubmitAdapter,
 } from "@kropy/booking-kit/adapters";
-import type { BookingLabels, BookingServiceItem } from "@kropy/booking-kit/headless";
+import type {
+  AvailabilitySource,
+  BookingCustomerInput,
+  BookingLabels,
+  BookingServiceItem,
+} from "@kropy/booking-kit/headless";
 import { BookingWidget } from "@kropy/booking-kit/ui";
 import "@kropy/booking-kit/ui/styles.css";
 import "./anami-booking-theme.css";
 
 const FALLBACK_ANAMI_WHATSAPP_PHONE = "56963564897";
+
+function isLoopbackHost(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase();
+  return (
+    normalized === "localhost" ||
+    normalized === "127.0.0.1" ||
+    normalized === "::1" ||
+    normalized === "[::1]"
+  );
+}
+
+function isLoopbackUrl(rawUrl: string): boolean {
+  try {
+    return isLoopbackHost(new URL(rawUrl).hostname);
+  } catch {
+    return false;
+  }
+}
 
 export interface AnamiBookingIslandProps {
   siteName?: string;
@@ -24,19 +48,74 @@ export const AnamiBookingIsland: React.FC<AnamiBookingIslandProps> = ({
   services = [],
   offers = [],
 }) => {
-  const apiBaseUrl = (
-    import.meta.env.PUBLIC_API_URL || "http://localhost:3000/v1"
-  ).replace(/\/+$/, "");
+  const configuredApiBaseUrl = (import.meta.env.PUBLIC_API_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "");
 
-  const availabilitySource = useMemo(
-    () =>
-      createHttpAvailabilitySource({
-        baseUrl: apiBaseUrl,
-        endpointPath: "/appointments/public-schedule",
-        defaultTimezone: "America/Santiago",
-      }),
-    [apiBaseUrl]
-  );
+  const [sessionCustomer, setSessionCustomer] = useState<
+    Partial<BookingCustomerInput> | undefined
+  >(undefined);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSessionCustomer() {
+      try {
+        const response = await fetch("/api/account/profile", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          authenticated?: boolean;
+          customer?: { fullName?: string | null; email?: string | null } | null;
+        };
+        if (!data?.authenticated || !data.customer) return;
+
+        const fullName = data.customer.fullName?.trim() ?? "";
+        const email = data.customer.email?.trim() ?? "";
+        if (fullName || email) {
+          setSessionCustomer({
+            ...(fullName ? { name: fullName } : {}),
+            ...(email ? { email } : {}),
+          });
+        }
+      } catch {
+        // Silencioso: si no hay sesión o no hay runtime SSR (ej. preview estático), la agenda sigue normal.
+      }
+    }
+
+    void loadSessionCustomer();
+    return () => controller.abort();
+  }, []);
+
+  const availabilitySource = useMemo<AvailabilitySource>(() => {
+    const httpSource = createHttpAvailabilitySource({
+      baseUrl: configuredApiBaseUrl,
+      endpointPath: "/appointments/public-schedule",
+      defaultTimezone: "America/Santiago",
+    });
+
+    return {
+      ...httpSource,
+      async fetchWeek(query) {
+        if (
+          configuredApiBaseUrl &&
+          typeof window !== "undefined" &&
+          isLoopbackUrl(configuredApiBaseUrl) &&
+          !isLoopbackHost(window.location.hostname)
+        ) {
+          throw new AvailabilityFetchError(
+            "unconfigured",
+            "El servicio de disponibilidad no está disponible en este entorno."
+          );
+        }
+        return httpSource.fetchWeek(query);
+      },
+    };
+  }, [configuredApiBaseUrl]);
 
   const submitAdapter = useMemo(
     () =>
@@ -74,6 +153,8 @@ export const AnamiBookingIsland: React.FC<AnamiBookingIslandProps> = ({
       offersQuoteUrl="/api/offers/quote"
       enableOffers={true}
       allowMultipleServices={true}
+      autoSelectFirstService={false}
+      initialCustomer={sessionCustomer}
       defaultTimezone="America/Santiago"
       locale="es-CL"
       currency="CLP"
