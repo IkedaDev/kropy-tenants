@@ -49,3 +49,4 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 - Onboarding de tenants: `docs/onboarding-tenant.md`.
 - Esquema CMS portafolios: `docs/portfolio-sections-schema.md`.
 - Blueprint Fase 3 SSR: `docs/phase-3-edge-ssr.md`.
+- Arquitectura Cloudflare (fuente de verdad multi-cuenta): `ikedadev-infra/docs/cloudflare-architecture.md`.
