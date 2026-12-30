@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-30T02:50:22.704Z",
+  "exported_at": "2026-12-30T19:47:30.952Z",
   "sites": [
     {
       "schema_version": 1,
@@ -26,6 +26,7 @@
           "IKEDA_API_KEY"
         ],
         "ssr_endpoints": [
+          "/api/booking/availability",
           "/api/offers/quote",
           "/api/customer-auth/*",
           "/api/account/*"

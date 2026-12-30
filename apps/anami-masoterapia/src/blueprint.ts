@@ -31,6 +31,7 @@ export const manifest: SiteManifest = {
     ],
     runtime_secrets: ['IKEDA_API_URL', 'IKEDA_API_KEY'],
     ssr_endpoints: [
+      '/api/booking/availability',
       '/api/offers/quote',
       '/api/customer-auth/*',
       '/api/account/*',

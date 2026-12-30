@@ -1,21 +1,35 @@
 ---
 import Layout from "../layouts/HomeLayout.astro";
 import AnamiBookingIsland from "../features/agenda/AnamiBookingIsland";
+import type { BookingCalendarOption } from "@kropy/booking-kit/headless";
 import {
   getActiveOffers,
   getActiveServices,
+  getPublicWebCalendars,
   getPublishedSections,
   getSiteSettingsBundle,
 } from "../lib/ikeda";
 
-const [sections, services, offers, { globalSeo }] = await Promise.all([
-  getPublishedSections(),
-  getActiveServices(),
-  getActiveOffers(),
-  getSiteSettingsBundle(),
-]);
+const [sections, services, offers, publicCalendars, { globalSeo }] =
+  await Promise.all([
+    getPublishedSections(),
+    getActiveServices(),
+    getActiveOffers(),
+    getPublicWebCalendars(),
+    getSiteSettingsBundle(),
+  ]);
 
 const whatsappPhone = sections.contact.phone;
+const bookingCalendars: BookingCalendarOption[] = publicCalendars.items.map(
+  (cal) => ({
+    id: cal.id,
+    label: cal.label,
+    timezone: cal.timezone,
+    contactPhone: cal.contact_phone,
+  })
+);
+const bookingTimezone =
+  publicCalendars.items[0]?.timezone || "America/Santiago";
 ---
 
 <Layout
@@ -41,6 +55,9 @@ const whatsappPhone = sections.contact.phone;
         client:load
         siteName={globalSeo.siteName}
         whatsappPhone={whatsappPhone}
+        whatsappMode={publicCalendars.whatsappMode}
+        timezone={bookingTimezone}
+        calendars={bookingCalendars.length > 0 ? bookingCalendars : undefined}
         services={services}
         offers={offers}
       />

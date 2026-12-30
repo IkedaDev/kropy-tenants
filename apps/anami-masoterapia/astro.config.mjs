@@ -8,7 +8,7 @@ export default defineConfig({
   // Dominio oficial por defecto; sobreescribible vía SITE_URL en entornos de prueba
   site: process.env.SITE_URL?.trim() || "https://temucomasajes.cl",
 
-  // SSG por defecto para todas las páginas .astro; solo /api/offers/quote.ts usa `prerender = false`
+  // SSG por defecto para páginas públicas .astro; endpoints bajo /api/* y el portal /mi-cuenta usan `prerender = false`
   output: "static",
   session: false,
   adapter: cloudflare({

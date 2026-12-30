@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { PublicActiveOffer } from "@ikedadev/sdk";
 import {
-  AvailabilityFetchError,
   createHttpAvailabilitySource,
   createWhatsAppSubmitAdapter,
 } from "@kropy/booking-kit/adapters";
 import type {
   AvailabilitySource,
+  BookingCalendarOption,
   BookingCustomerInput,
   BookingLabels,
   BookingServiceItem,
+  BookingWhatsAppMode,
 } from "@kropy/booking-kit/headless";
 import { BookingWidget } from "@kropy/booking-kit/ui";
 import "@kropy/booking-kit/ui/styles.css";
@@ -17,27 +18,12 @@ import "./anami-booking-theme.css";
 
 const FALLBACK_ANAMI_WHATSAPP_PHONE = "56963564897";
 
-function isLoopbackHost(hostname: string): boolean {
-  const normalized = hostname.trim().toLowerCase();
-  return (
-    normalized === "localhost" ||
-    normalized === "127.0.0.1" ||
-    normalized === "::1" ||
-    normalized === "[::1]"
-  );
-}
-
-function isLoopbackUrl(rawUrl: string): boolean {
-  try {
-    return isLoopbackHost(new URL(rawUrl).hostname);
-  } catch {
-    return false;
-  }
-}
-
 export interface AnamiBookingIslandProps {
   siteName?: string;
   whatsappPhone?: string;
+  whatsappMode?: BookingWhatsAppMode;
+  timezone?: string;
+  calendars?: BookingCalendarOption[];
   services?: BookingServiceItem[];
   offers?: PublicActiveOffer[];
 }
@@ -45,13 +31,12 @@ export interface AnamiBookingIslandProps {
 export const AnamiBookingIsland: React.FC<AnamiBookingIslandProps> = ({
   siteName = "Anami Masoterapia",
   whatsappPhone,
+  whatsappMode = "GENERAL",
+  timezone = "America/Santiago",
+  calendars,
   services = [],
   offers = [],
 }) => {
-  const configuredApiBaseUrl = (import.meta.env.PUBLIC_API_URL ?? "")
-    .trim()
-    .replace(/\/+$/, "");
-
   const [sessionCustomer, setSessionCustomer] = useState<
     Partial<BookingCustomerInput> | undefined
   >(undefined);
@@ -92,42 +77,28 @@ export const AnamiBookingIsland: React.FC<AnamiBookingIslandProps> = ({
   }, []);
 
   const availabilitySource = useMemo<AvailabilitySource>(() => {
-    const httpSource = createHttpAvailabilitySource({
-      baseUrl: configuredApiBaseUrl,
-      endpointPath: "/appointments/public-schedule",
-      defaultTimezone: "America/Santiago",
-    });
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://localhost";
 
-    return {
-      ...httpSource,
-      async fetchWeek(query) {
-        if (
-          configuredApiBaseUrl &&
-          typeof window !== "undefined" &&
-          isLoopbackUrl(configuredApiBaseUrl) &&
-          !isLoopbackHost(window.location.hostname)
-        ) {
-          throw new AvailabilityFetchError(
-            "unconfigured",
-            "El servicio de disponibilidad no está disponible en este entorno."
-          );
-        }
-        return httpSource.fetchWeek(query);
-      },
-    };
-  }, [configuredApiBaseUrl]);
+    return createHttpAvailabilitySource({
+      baseUrl: origin,
+      endpointPath: "/api/booking/availability",
+      defaultTimezone: timezone,
+    });
+  }, [timezone]);
 
   const submitAdapter = useMemo(
     () =>
       createWhatsAppSubmitAdapter({
         phone: whatsappPhone?.trim() || FALLBACK_ANAMI_WHATSAPP_PHONE,
+        whatsappMode,
         businessName: "Anami",
         locale: "es-CL",
         sessionPluralLabel: "sesiones",
         generalMessage:
           "Hola, revisé la agenda en la web de Anami Masoterapia y me gustaría consultar por una hora disponible.",
       }),
-    [whatsappPhone]
+    [whatsappPhone, whatsappMode]
   );
 
   const labels = useMemo<Partial<BookingLabels>>(
@@ -148,6 +119,8 @@ export const AnamiBookingIsland: React.FC<AnamiBookingIslandProps> = ({
       className="an-booking-theme"
       availabilitySource={availabilitySource}
       submitAdapter={submitAdapter}
+      calendars={calendars && calendars.length > 0 ? calendars : undefined}
+      whatsappMode={whatsappMode}
       services={services}
       offers={offers}
       offersQuoteUrl="/api/offers/quote"
@@ -155,7 +128,7 @@ export const AnamiBookingIsland: React.FC<AnamiBookingIslandProps> = ({
       allowMultipleServices={true}
       autoSelectFirstService={false}
       initialCustomer={sessionCustomer}
-      defaultTimezone="America/Santiago"
+      defaultTimezone={timezone}
       locale="es-CL"
       currency="CLP"
       labels={labels}
