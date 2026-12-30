@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "exported_at": "2026-12-30T02:50:22.704Z",
+  "sites": [
+    {
+      "schema_version": 1,
+      "id": "anami-masoterapia",
+      "tier": "enterprise",
+      "package_name": "@kropy/anami-masoterapia",
+      "worker_name_default": "anami-web",
+      "runtime": {
+        "mode": "hybrid-worker",
+        "adapter": "cloudflare",
+        "compatibility_flags": [
+          "nodejs_compat"
+        ],
+        "build_env": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY",
+          "IKEDA_TENANT_SLUG",
+          "IKEDA_HOTEL_CATEGORY_ID",
+          "SITE_URL"
+        ],
+        "runtime_secrets": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY"
+        ],
+        "ssr_endpoints": [
+          "/api/offers/quote",
+          "/api/customer-auth/*",
+          "/api/account/*"
+        ]
+      },
+      "modules": {
+        "supported": [
+          "sections",
+          "catalog",
+          "offers",
+          "blog",
+          "booking",
+          "customer_auth"
+        ],
+        "inject_routes": {}
+      },
+      "slots": {},
+      "themes": {
+        "default": "anami-default",
+        "available": [
+          "anami-default"
+        ],
+        "supports_color_mode_toggle": false
+      },
+      "rel_dir": "apps/anami-masoterapia"
+    },
+    {
+      "schema_version": 1,
+      "id": "base",
+      "tier": "template",
+      "package_name": "@kropy/site-base",
+      "worker_name_default": "kropy-site-base",
+      "runtime": {
+        "mode": "static-only",
+        "adapter": "none",
+        "compatibility_flags": [],
+        "build_env": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY",
+          "IKEDA_TENANT_ID",
+          "SITE_URL",
+          "SITE_BASE",
+          "SITE_THEME"
+        ],
+        "runtime_secrets": [],
+        "ssr_endpoints": []
+      },
+      "modules": {
+        "supported": [
+          "sections",
+          "catalog",
+          "offers",
+          "blog",
+          "gallery"
+        ],
+        "inject_routes": {
+          "blog": true,
+          "gallery": true,
+          "notFound": true
+        }
+      },
+      "slots": {
+        "before-contact": [
+          "gallery-preview",
+          "blog-preview"
+        ]
+      },
+      "themes": {
+        "default": "default",
+        "available": [
+          "default",
+          "editorial",
+          "minimal"
+        ],
+        "supports_color_mode_toggle": false
+      },
+      "rel_dir": "templates/base"
+    },
+    {
+      "schema_version": 1,
+      "id": "portfolio-darkroom",
+      "tier": "template",
+      "package_name": "@kropy/tpl-portfolio-darkroom",
+      "worker_name_default": "kropy-tpl-portfolio-darkroom",
+      "runtime": {
+        "mode": "static-only",
+        "adapter": "none",
+        "compatibility_flags": [],
+        "build_env": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY",
+          "IKEDA_TENANT_ID",
+          "SITE_URL",
+          "SITE_BASE",
+          "SITE_THEME"
+        ],
+        "runtime_secrets": [],
+        "ssr_endpoints": []
+      },
+      "modules": {
+        "supported": [
+          "sections",
+          "catalog",
+          "blog",
+          "gallery"
+        ],
+        "inject_routes": {
+          "blog": true,
+          "gallery": true,
+          "notFound": true
+        }
+      },
+      "slots": {
+        "before-contact": [
+          "gallery-preview",
+          "blog-preview"
+        ]
+      },
+      "themes": {
+        "default": "darkroom-dark",
+        "available": [
+          "darkroom-dark",
+          "darkroom-light"
+        ],
+        "supports_color_mode_toggle": true
+      },
+      "rel_dir": "templates/portfolios/darkroom"
+    },
+    {
+      "schema_version": 1,
+      "id": "portfolio-minimal",
+      "tier": "template",
+      "package_name": "@kropy/tpl-portfolio-minimal",
+      "worker_name_default": "kropy-tpl-portfolio-minimal",
+      "runtime": {
+        "mode": "static-only",
+        "adapter": "none",
+        "compatibility_flags": [],
+        "build_env": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY",
+          "IKEDA_TENANT_ID",
+          "SITE_URL",
+          "SITE_BASE",
+          "SITE_THEME"
+        ],
+        "runtime_secrets": [],
+        "ssr_endpoints": []
+      },
+      "modules": {
+        "supported": [
+          "sections",
+          "blog",
+          "gallery"
+        ],
+        "inject_routes": {
+          "blog": true,
+          "gallery": true,
+          "notFound": true
+        }
+      },
+      "slots": {
+        "before-contact": [
+          "gallery-preview",
+          "blog-preview"
+        ]
+      },
+      "themes": {
+        "default": "minimal-light",
+        "available": [
+          "minimal-light",
+          "minimal-dark",
+          "minimal-classic"
+        ],
+        "supports_color_mode_toggle": true
+      },
+      "rel_dir": "templates/portfolios/minimal"
+    },
+    {
+      "schema_version": 1,
+      "id": "portfolio-terracotta",
+      "tier": "template",
+      "package_name": "@kropy/tpl-portfolio-terracotta",
+      "worker_name_default": "kropy-tpl-portfolio-terracotta",
+      "runtime": {
+        "mode": "static-only",
+        "adapter": "none",
+        "compatibility_flags": [],
+        "build_env": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY",
+          "IKEDA_TENANT_ID",
+          "SITE_URL",
+          "SITE_BASE",
+          "SITE_THEME"
+        ],
+        "runtime_secrets": [],
+        "ssr_endpoints": []
+      },
+      "modules": {
+        "supported": [
+          "sections",
+          "catalog",
+          "blog",
+          "gallery"
+        ],
+        "inject_routes": {
+          "blog": true,
+          "gallery": true,
+          "notFound": true
+        }
+      },
+      "slots": {
+        "before-contact": [
+          "gallery-preview",
+          "blog-preview"
+        ]
+      },
+      "themes": {
+        "default": "terracotta-warm",
+        "available": [
+          "terracotta-warm",
+          "terracotta-espresso"
+        ],
+        "supports_color_mode_toggle": true
+      },
+      "rel_dir": "templates/portfolios/terracotta"
+    },
+    {
+      "schema_version": 1,
+      "id": "services-meadow",
+      "tier": "template",
+      "package_name": "@kropy/tpl-services-meadow",
+      "worker_name_default": "kropy-tpl-services-meadow",
+      "runtime": {
+        "mode": "hybrid-worker",
+        "adapter": "cloudflare",
+        "compatibility_flags": [
+          "nodejs_compat"
+        ],
+        "build_env": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY",
+          "IKEDA_TENANT_ID",
+          "SITE_URL",
+          "SITE_BASE",
+          "SITE_THEME"
+        ],
+        "runtime_secrets": [
+          "IKEDA_API_URL",
+          "IKEDA_API_KEY"
+        ],
+        "ssr_endpoints": [
+          "/api/booking/availability",
+          "/api/offers/quote"
+        ]
+      },
+      "modules": {
+        "supported": [
+          "sections",
+          "catalog",
+          "offers",
+          "blog",
+          "gallery",
+          "booking"
+        ],
+        "inject_routes": {
+          "blog": true,
+          "gallery": true,
+          "booking": true,
+          "notFound": true
+        }
+      },
+      "slots": {
+        "before-contact": [
+          "gallery-preview",
+          "blog-preview"
+        ]
+      },
+      "themes": {
+        "default": "meadow-light",
+        "available": [
+          "meadow-light",
+          "meadow-dark"
+        ],
+        "supports_color_mode_toggle": true
+      },
+      "rel_dir": "templates/services/meadow"
+    }
+  ]
+}

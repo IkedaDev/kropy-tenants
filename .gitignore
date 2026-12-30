@@ -5,7 +5,6 @@ node_modules/
 # Build outputs
 dist/
 dist-demos/
-blueprints/
 .astro/
 .wrangler/
 .cloudflare/
