@@ -284,6 +284,23 @@ describe('@kropy/astro-kit/cloudflare runtime env helpers', () => {
       devEnv: { CUSTOM_TEST_KEY_123: 'dev-val' },
     });
     expect(fromDev).toBe('dev-val');
+
+    // Simulates `@astrojs/cloudflare@15` (Astro 6/7) where accessing `locals.runtime.env` throws
+    const astro7Locals = {
+      runtime: {
+        get env() {
+          throw new Error(
+            'Astro.locals.runtime.env has been removed in Astro v6. Use \'import { env } from "cloudflare:workers"\' instead.',
+          );
+        },
+      },
+    };
+    const fromThrowingLocals = await readCloudflareRuntimeEnv(
+      astro7Locals,
+      'CUSTOM_TEST_KEY_456',
+      { devEnv: { CUSTOM_TEST_KEY_456: 'fallback-ok' } },
+    );
+    expect(fromThrowingLocals).toBe('fallback-ok');
   });
 
   it('creates an IkedaClient when runtime credentials exist and returns null otherwise', async () => {

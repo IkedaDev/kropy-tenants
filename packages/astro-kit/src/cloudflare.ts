@@ -21,9 +21,10 @@ export interface CreateRuntimeTenantClientOptions extends ReadCloudflareRuntimeE
 
 async function readFromCloudflareWorkersModule(key: string): Promise<string | undefined> {
   try {
-    // Dynamic specifier prevents bundlers from failing when building in pure Node/Vitest.
-    const moduleName = 'cloudflare:workers';
-    const cfWorkers = (await import(/* @vite-ignore */ moduleName)) as {
+    // Literal specifier allows Vite / `@astrojs/cloudflare@15` to resolve `cloudflare:workers`
+    // in both `astro dev` (workerd) and production Workers, while falling back cleanly in Node/Vitest.
+    // @ts-expect-error `cloudflare:workers` is a runtime-provided module inside Cloudflare Workers.
+    const cfWorkers = (await import('cloudflare:workers')) as {
       env?: Record<string, string | undefined>;
     };
     const val = cfWorkers?.env?.[key]?.trim();
@@ -34,12 +35,26 @@ async function readFromCloudflareWorkersModule(key: string): Promise<string | un
   return undefined;
 }
 
+function readFromLocalsRuntimeEnv(locals: unknown, key: string): string | undefined {
+  try {
+    // In `@astrojs/cloudflare@15` (Astro 6/7), accessing `locals.runtime.env` invokes a getter
+    // that throws an error instructing callers to use `cloudflare:workers`. Catch safely here
+    // while keeping compatibility with plain-object mocks in unit tests.
+    const runtimeEnv = (locals as CloudflareRuntimeLocals | undefined)?.runtime?.env;
+    const fromRuntime = runtimeEnv?.[key]?.trim();
+    if (fromRuntime) return fromRuntime;
+  } catch {
+    // Ignore Astro 6/7 removed `locals.runtime.env` getter error and fall through.
+  }
+  return undefined;
+}
+
 /**
  * Unified server-only runtime secret reader for Astro 7 + `@astrojs/cloudflare@^15`.
  *
  * Resolution order:
  * 1. `import('cloudflare:workers').env[key]` (Cloudflare Workers runtime / Astro 7)
- * 2. `locals.runtime.env[key]` (legacy/test adapter injection)
+ * 2. `locals.runtime.env[key]` (legacy/test adapter injection, guarded against Astro 6/7 throwing getter)
  * 3. `process.env[key]` (Node prerender / local dev / tests)
  * 4. `options.devEnv[key]` (explicit dev fallback passed by caller)
  */
@@ -51,8 +66,7 @@ export async function readCloudflareRuntimeEnv(
   const fromCfWorkers = await readFromCloudflareWorkersModule(key);
   if (fromCfWorkers) return fromCfWorkers;
 
-  const runtimeEnv = (locals as CloudflareRuntimeLocals | undefined)?.runtime?.env;
-  const fromRuntime = runtimeEnv?.[key]?.trim();
+  const fromRuntime = readFromLocalsRuntimeEnv(locals, key);
   if (fromRuntime) return fromRuntime;
 
   const nodeProcess = (
