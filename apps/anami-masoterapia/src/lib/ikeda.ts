@@ -18,6 +18,8 @@ import {
   extractGlobalSeoSettings,
   resolveSiteSettings,
   sanitizeHexColor,
+  type CalendarWhatsappMode,
+  type PublicWebCalendarSummary,
   type ResolvedGlobalSeo,
 } from "@kropy/astro-kit";
 import { ANAMI_SEO_DEFAULTS, blueprint } from "../blueprint";
@@ -905,4 +907,82 @@ export async function getCustomerPortalPublicConfig(): Promise<CustomerAuthPubli
   }
 
   return customerPortalConfigCache;
+}
+
+export interface PublicWebCalendarsBundle {
+  whatsappMode: CalendarWhatsappMode;
+  items: PublicWebCalendarSummary[];
+}
+
+/**
+ * Obtiene los calendarios públicos web (`events-api`) en build-time para
+ * configurar zona horaria, modo de WhatsApp y selector multi-profesional.
+ * Degrada limpiamente a lista vacía ante `401`, `403 MODULE_DISABLED`, `404`
+ * o ausencia de credenciales locales; el endpoint SSR `/api/booking/availability`
+ * sigue resolviendo la disponibilidad en vivo en runtime.
+ */
+export async function getPublicWebCalendars(): Promise<PublicWebCalendarsBundle> {
+  const siteStatus = await getSiteStatus();
+  if (siteStatus.suspended) {
+    return { whatsappMode: "GENERAL", items: [] };
+  }
+
+  const client = getIkedaClient();
+  if (!client) {
+    return { whatsappMode: "GENERAL", items: [] };
+  }
+
+  try {
+    const res = await client.events.listPublicCalendars();
+    if (res.notModified || !res.data || !Array.isArray(res.data.calendars)) {
+      return { whatsappMode: "GENERAL", items: [] };
+    }
+
+    const whatsappMode: CalendarWhatsappMode =
+      res.data.whatsapp_mode === "PER_CALENDAR" ? "PER_CALENDAR" : "GENERAL";
+
+    const items: PublicWebCalendarSummary[] = res.data.calendars.map((cal) => {
+      const publicLabel =
+        typeof cal.public_label === "string" && cal.public_label.trim().length > 0
+          ? cal.public_label.trim()
+          : null;
+      const contactPhone =
+        typeof cal.contact_phone === "string" && cal.contact_phone.trim().length > 0
+          ? cal.contact_phone.trim()
+          : null;
+      const slotInterval =
+        typeof cal.slot_interval_minutes === "number" &&
+        Number.isFinite(cal.slot_interval_minutes) &&
+        cal.slot_interval_minutes >= 10
+          ? Math.round(cal.slot_interval_minutes)
+          : 30;
+
+      return {
+        id: cal.id,
+        name: cal.name,
+        public_label: publicLabel,
+        label: publicLabel ?? cal.name,
+        timezone: cal.timezone || "America/Santiago",
+        slot_interval_minutes: slotInterval,
+        contact_phone: contactPhone,
+        display_order: typeof cal.display_order === "number" ? cal.display_order : 0,
+      };
+    });
+
+    return { whatsappMode, items };
+  } catch (error) {
+    if (
+      error instanceof IkedaApiError &&
+      (error.status === 401 || error.status === 403 || error.status === 404)
+    ) {
+      console.warn(
+        `[ikeda] Omitiendo calendarios públicos (${error.status} ${error.code}): ${error.message}`
+      );
+      return { whatsappMode: "GENERAL", items: [] };
+    }
+    console.warn("[ikeda] No se pudo consultar events.listPublicCalendars en build-time:", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return { whatsappMode: "GENERAL", items: [] };
+  }
 }
