@@ -6,7 +6,8 @@ import type {
   SiteSectionsMap,
 } from '@kropy/astro-kit';
 import { blueprint } from '../blueprint';
-import { withBase } from './base';
+import { withBase as kitWithBase } from '@kropy/astro-kit';
+const withBase = (path: string) => kitWithBase(path, import.meta.env.BASE_URL);
 
 function buildDemoSections(): SiteSectionsMap {
   const map: SiteSectionsMap = {};

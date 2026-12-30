@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { validateSiteManifest } from '../packages/astro-kit/src/manifest.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -110,7 +111,7 @@ function buildProjectEntry(dir, pkgPath, group) {
   };
 }
 
-async function loadBlueprint(templateEntry) {
+async function loadBlueprintModule(templateEntry) {
   if (!fs.existsSync(templateEntry.blueprintPath)) {
     throw new Error(`Missing src/blueprint.ts in ${templateEntry.relDir}`);
   }
@@ -119,6 +120,11 @@ async function loadBlueprint(templateEntry) {
   if (!bp || typeof bp !== 'object') {
     throw new Error(`${templateEntry.relDir}/src/blueprint.ts must export \`blueprint\``);
   }
+  return { bp, manifest: mod.manifest ?? null };
+}
+
+async function loadBlueprint(templateEntry) {
+  const { bp } = await loadBlueprintModule(templateEntry);
   return bp;
 }
 
@@ -477,6 +483,7 @@ function validateBlueprint(bp, relDir) {
 function parseArgs(argv) {
   const args = {
     check: false,
+    manifest: false,
     all: false,
     noContent: false,
     out: null,
@@ -487,6 +494,8 @@ function parseArgs(argv) {
     const token = argv[i];
     if (token === '--check') {
       args.check = true;
+    } else if (token === '--manifest') {
+      args.manifest = true;
     } else if (token === '--all') {
       args.all = true;
     } else if (token === '--no-content') {
@@ -519,8 +528,15 @@ async function runCheck(projects) {
   let totalErrors = 0;
   for (const project of projects) {
     try {
-      const bp = await loadBlueprint(project);
+      const { bp, manifest } = await loadBlueprintModule(project);
       const errors = validateBlueprint(bp, project.relDir);
+      if (!manifest || typeof manifest !== 'object') {
+        errors.push(`${project.relDir} -> missing required \`export const manifest: SiteManifest\``);
+      } else {
+        for (const mErr of validateSiteManifest(manifest)) {
+          errors.push(`${project.relDir} -> manifest: ${mErr}`);
+        }
+      }
       if (errors.length > 0) {
         totalErrors += errors.length;
         console.error(`[blueprint:check] FAILED ${project.relDir}:`);
@@ -530,7 +546,7 @@ async function runCheck(projects) {
       } else {
         const keys = bp.sections.map((s) => s.section_key).join(', ');
         console.log(
-          `[blueprint:check] OK ${project.relDir} (template="${bp.template}", ${bp.sections.length} sections: ${keys})`,
+          `[blueprint:check] OK ${project.relDir} (template="${bp.template}", tier="${manifest.tier}", runtime="${manifest.runtime.mode}", ${bp.sections.length} sections: ${keys})`,
         );
       }
     } catch (err) {
@@ -727,11 +743,77 @@ async function runExport(projects, args) {
   writeExportFile(bp, payload, args.out, args.noContent);
 }
 
+async function runExportCatalogManifest(projects, customOut) {
+  if (projects.length === 0) {
+    console.error('[manifest:export] No projects found under templates/ or apps/.');
+    process.exit(1);
+  }
+
+  let totalErrors = 0;
+  const seenIds = new Map();
+  const sites = [];
+
+  for (const project of projects) {
+    try {
+      const { manifest } = await loadBlueprintModule(project);
+      if (!manifest || typeof manifest !== 'object') {
+        totalErrors += 1;
+        console.error(`[manifest:export] Missing \`export const manifest\` in ${project.relDir}`);
+        continue;
+      }
+      const errors = validateSiteManifest(manifest);
+      if (errors.length > 0) {
+        totalErrors += errors.length;
+        console.error(`[manifest:export] Invalid manifest in ${project.relDir}:`);
+        for (const err of errors) console.error(`  - ${err}`);
+        continue;
+      }
+      if (seenIds.has(manifest.id)) {
+        totalErrors += 1;
+        console.error(
+          `[manifest:export] Duplicate manifest id "${manifest.id}" in ${seenIds.get(manifest.id)} and ${project.relDir}`,
+        );
+        continue;
+      }
+      seenIds.set(manifest.id, project.relDir);
+      sites.push({
+        ...manifest,
+        rel_dir: project.relDir,
+      });
+    } catch (err) {
+      totalErrors += 1;
+      console.error(`[manifest:export] FAILED ${project.relDir}: ${err.message}`);
+    }
+  }
+
+  if (totalErrors > 0) {
+    console.error(`\n[manifest:export] Failed with ${totalErrors} error(s).`);
+    process.exit(1);
+  }
+
+  const payload = {
+    schema_version: 1,
+    exported_at: new Date().toISOString(),
+    sites,
+  };
+
+  const outPath = customOut
+    ? path.resolve(process.cwd(), customOut)
+    : path.join(repoRoot, 'blueprints', 'catalog.manifest.json');
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+
+  const relOut = path.relative(repoRoot, outPath).replace(/\\/g, '/');
+  console.log(`[manifest:export] SUCCESS: Exported ${sites.length} site manifest(s) -> ${relOut}`);
+}
+
 const args = parseArgs(process.argv.slice(2));
 const projects = discoverProjects();
 
 if (args.check) {
   await runCheck(projects);
+} else if (args.manifest) {
+  await runExportCatalogManifest(projects, args.out);
 } else {
   await runExport(projects, args);
 }

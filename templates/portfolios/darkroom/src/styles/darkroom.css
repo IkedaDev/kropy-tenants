@@ -36,18 +36,32 @@
   --duration-fast: 160ms;
   --duration-base: 300ms;
 
-  /* Bridge for @kropy/ui-blocks */
-  --kropy-bg: var(--bg);
-  --kropy-surface: var(--surface);
-  --kropy-text: var(--ink);
-  --kropy-text-muted: var(--ink-muted);
-  --kropy-border: var(--border-subtle);
-  --kropy-primary: var(--accent);
-  --kropy-primary-hover: var(--accent-hover);
-  --kropy-primary-contrast: var(--accent-contrast);
-  --kropy-font-display: var(--font-display);
+  /* Canonical @kropy/* token contract (fixes mismatch with @kropy/ui-blocks & kits) */
+  --kropy-color-bg: var(--bg);
+  --kropy-color-surface: var(--surface);
+  --kropy-color-surface-alt: var(--surface-elevated);
+  --kropy-color-surface-subtle: var(--surface);
+  --kropy-color-text: var(--ink);
+  --kropy-color-text-muted: var(--ink-muted);
+  --kropy-color-text-inverse: var(--accent-contrast);
+  --kropy-color-border: var(--border-subtle);
+  --kropy-color-border-strong: var(--border-strong);
+  --kropy-color-primary: var(--accent);
+  --kropy-color-primary-hover: var(--accent-hover);
+  --kropy-color-primary-contrast: var(--accent-contrast);
+  --kropy-color-primary-soft: var(--accent-soft);
+  --kropy-color-accent: var(--accent);
+  --kropy-color-accent-hover: var(--accent-hover);
+  --kropy-color-accent-contrast: var(--accent-contrast);
+  --kropy-color-accent-soft: var(--accent-soft);
+  --kropy-font-heading: var(--font-display);
   --kropy-font-sans: var(--font-sans);
-  --kropy-radius: var(--radius-card);
+  --kropy-font-mono: var(--font-mono);
+  --kropy-radius-sm: 10px;
+  --kropy-radius-md: var(--radius-card);
+  --kropy-radius-lg: 20px;
+  --kropy-radius-pill: var(--radius-pill);
+  --kropy-shadow-md: var(--shadow-card);
 
   color-scheme: dark;
 }

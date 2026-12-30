@@ -32,7 +32,7 @@
   - Para `templates/portfolios/minimal`: `pnpm-workspace.yaml`, `packages/**`, `templates/portfolios/minimal/**`
 - **NO** incluir `pnpm-lock.yaml` en los Build Watch Paths para evitar rebuilds masivos de todos los tenants cuando se modifica otra plantilla o una app en `apps/*`.
 
-## 4. Higiene de Variables: Build vs. Runtime
+## 4. Higiene de Variables: `static-only` vs. `hybrid-worker`
 
-- **Sitios 100% estáticos** (`templates/base`, `templates/portfolios/*`, `kropy-templates`): **cero** variables o secretos en Worker Runtime. Todas las variables (`GITHUB_TOKEN`, `IKEDA_API_URL`, `IKEDA_API_KEY`, etc.) viven exclusivamente en **Workers Builds → Variables and secrets**.
-- **Sitios híbridos con endpoints `prerender = false`** (`templates/services/meadow`, `apps/anami-masoterapia`): configurar en **Worker Runtime** únicamente las credenciales que leen los endpoints SSR (`IKEDA_API_URL` e `IKEDA_API_KEY` como `secret_text`), manteniendo `GITHUB_TOKEN` y variables exclusivas de SSG únicamente en Build.
+- **Sitios `static-only`** (`templates/base`, `templates/portfolios/*`, `kropy-templates`): **cero** variables o secretos en Worker Runtime (`manifest.runtime.runtime_secrets: []`). Todas las variables (`GITHUB_TOKEN`, `IKEDA_API_URL`, `IKEDA_API_KEY`, etc.) viven exclusivamente en **Workers Builds → Variables and secrets**.
+- **Sitios `hybrid-worker` con endpoints `prerender = false`** (`templates/services/meadow`, `apps/anami-masoterapia`): configurar en **Worker Runtime** únicamente las credenciales declaradas en `manifest.runtime.runtime_secrets` (`IKEDA_API_URL` e `IKEDA_API_KEY` como `secret_text`), leídas mediante `@kropy/astro-kit/cloudflare` (`cloudflare:workers`), manteniendo `GITHUB_TOKEN` exclusivamente en Build. Durante `pnpm build:demos`, `KROPY_STATIC_DEMO=1` omite automáticamente los endpoints SSR en sitios gestionados por `@kropy/engine`.

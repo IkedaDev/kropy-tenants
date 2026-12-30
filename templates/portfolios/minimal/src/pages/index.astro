@@ -4,29 +4,16 @@ import { BlogList } from '@kropy/ui-blocks';
 import PortfolioAbout from '../components/PortfolioAbout.astro';
 import PortfolioContact from '../components/PortfolioContact.astro';
 import PortfolioExperience from '../components/PortfolioExperience.astro';
-import PortfolioFooter from '../components/PortfolioFooter.astro';
 import PortfolioGallery from '../components/PortfolioGallery.astro';
-import PortfolioHeader from '../components/PortfolioHeader.astro';
 import PortfolioHero from '../components/PortfolioHero.astro';
 import PortfolioProjects from '../components/PortfolioProjects.astro';
 import PortfolioSkills from '../components/PortfolioSkills.astro';
 import PortfolioLayout from '../layouts/PortfolioLayout.astro';
-import { withBase } from '../lib/base';
-import { loadPortfolioBundle } from '../lib/ikeda';
+import { derivePortfolioView, loadCapabilities, withBase } from '../lib/ikeda';
 
-const {
-  context,
-  siteStatus,
-  siteName,
-  design,
-  globalSeo,
-  portfolio,
-  articles,
-  blogStatus,
-  galleries,
-  galleryStatus,
-  navItems,
-} = await loadPortfolioBundle();
+const capabilities = await loadCapabilities({ isHome: true });
+const { context, siteStatus, globalSeo, modules } = capabilities;
+const { portfolio } = derivePortfolioView(capabilities);
 
 const seo = resolveSiteSeo({
   siteStatus,
@@ -49,8 +36,10 @@ const contactSocialLinks = [
     : []),
 ].filter((item, idx, arr) => arr.findIndex((other) => other.href === item.href) === idx);
 
-const previewGalleries = galleryStatus === 'ENABLED' ? galleries.slice(0, 2) : [];
-const latestArticles = blogStatus === 'ENABLED' ? articles.slice(0, 3) : [];
+const previewGalleries =
+  modules.gallery.status === 'ENABLED' ? modules.gallery.items.slice(0, 2) : [];
+const latestArticles =
+  modules.blog.status === 'ENABLED' ? modules.blog.items.slice(0, 3) : [];
 
 // Dynamic sequential editorial numbering across active sections & modules
 let sectionCounter = 0;
@@ -64,25 +53,7 @@ const blogIndex = latestArticles.length > 0 ? nextIndex() : '';
 const contactIndex = portfolio.contact ? nextIndex() : '';
 ---
 
-<PortfolioLayout
-  siteStatus={siteStatus}
-  seo={seo}
-  theme={design.theme}
-  siteName={siteName}
-  faviconHref={design.faviconHref}
-  customCss={design.customCss}
-  showThemeToggle={design.showThemeToggle}
->
-  <PortfolioHeader
-    slot="header"
-    brandName={siteName}
-    brandHref={withBase('/')}
-    navItems={navItems}
-    cvUrl={portfolio.hero?.cvUrl}
-    allowHttpUrls={context.allowHttpUrls}
-    showThemeToggle={design.showThemeToggle}
-  />
-
+<PortfolioLayout capabilities={capabilities} seo={seo}>
   {portfolio.hero && (
     <PortfolioHero hero={portfolio.hero} allowHttpUrls={context.allowHttpUrls} />
   )}
@@ -142,7 +113,7 @@ const contactIndex = portfolio.contact ? nextIndex() : '';
       title="Notas y Artículos"
       articles={latestArticles}
       basePath={withBase('/blog')}
-      viewAllHref={articles.length > 3 ? withBase('/blog') : undefined}
+      viewAllHref={modules.blog.items.length > 3 ? withBase('/blog') : undefined}
       allowHttpUrls={context.allowHttpUrls}
     />
   )}
@@ -156,6 +127,4 @@ const contactIndex = portfolio.contact ? nextIndex() : '';
       allowHttpUrls={context.allowHttpUrls}
     />
   )}
-
-  <PortfolioFooter slot="footer" siteName={siteName} navItems={navItems} />
 </PortfolioLayout>

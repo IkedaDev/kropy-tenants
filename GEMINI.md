@@ -4,11 +4,12 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 
 ## Estructura del Monorepo
 
-- `packages/astro-kit` (`@kropy/astro-kit`): Capa de datos, SDK, suspensión, disponibilidad de módulos, contratos de portafolio, SEO y utilidades. **100% agnóstica a SSG/SSR y libre de estado global.**
-- `packages/ui-blocks` (`@kropy/ui-blocks`): Componentes Astro 100% presentacionales + sistema de tokens CSS y temas (`default`, `editorial`, `minimal`, `minimal-light`, `minimal-dark`, `minimal-classic`).
-- `templates/base` (`@kropy/site-base`): Plantilla SSG estándar parametrizada por env vars.
-- `templates/<categoria>/<estilo>`: Plantillas comerciales agrupadas por vertical (ej. `templates/portfolios/minimal` — `@kropy/tpl-portfolio-minimal`), desplegadas en $N$ Workers independientes mediante `--name <worker-name>`.
-- `apps/`: Webs a medida de clientes (Fase 2, ej. `apps/anami-masoterapia` — `@kropy/anami-masoterapia`) y futuro `apps/edge-engine` SSR (Fase 3).
+- `packages/astro-kit` (`@kropy/astro-kit`): Capa de datos, SDK, suspensión, capacidades (`TenantCapabilities` / `resolveTenantCapabilities`), esquemas de `SiteManifest` (`@kropy/astro-kit/manifest`), SEO (`@kropy/astro-kit/seo-schema`), helper server-only de runtime Cloudflare (`@kropy/astro-kit/cloudflare`) y utilidades (`withBase`, `sanitizeSafeUrl`). **100% agnóstica a SSG/SSR y libre de estado global.**
+- `packages/engine` (`@kropy/engine`): Astro 7 Integration (`kropyIntegration()`), `createSiteLoader()`, inyección declarativa de rutas opcionales (`/blog`, `/galeria`, `/agendar`, `/404`) y endpoints SSR bajo compuerta triple (`hybrid-worker && adapter && KROPY_STATIC_DEMO !== '1'`), `<KropySlot />` (0 KB JS) y *shadowing* por convención en `src/overrides/`.
+- `packages/ui-blocks` (`@kropy/ui-blocks`): Componentes Astro 100% presentacionales (0 KB JS) + `<KropyDocument>` + contrato canónico de tokens CSS (`--kropy-*`).
+- `packages/booking-kit` (`@kropy/booking-kit`): Kit interactivo React 19 de agenda y cotización, con fallback automático de `--bk-*` hacia los tokens canónicos `--kropy-*`.
+- `templates/base` (`@kropy/site-base`) y `templates/<categoria>/<estilo>`: Plantillas comerciales (`tier: 'template'`), niveladas en Astro 7 y conducidas por `@kropy/engine`.
+- `apps/`: Webs semi-custom (`tier: 'semi-custom'` bajo *Contract-Driven Shell*) y Enterprise (`tier: 'enterprise'`, ej. `apps/anami-masoterapia` con BFF B2C propio en Astro 7) + futuro `apps/edge-engine` SSR (Fase 3).
 - `scripts/audit-dist.mjs`: Auditoría Zero-Leak de bundles compilados (descubre 1 y 2 niveles bajo `templates/` y `apps/`).
 
 ## Invariantes Críticos
@@ -34,7 +35,8 @@ Monorepo oficial de webs públicas multi-tenant de **IkedaDev / Kropy** construi
 - `pnpm dev:portfolio-minimal` — Desarrollo local de `templates/portfolios/minimal`.
 - `pnpm --filter @kropy/anami-masoterapia build` — Build estático de `apps/anami-masoterapia` (Worker `anami-web`).
 - `pnpm blueprint:export <sitio-o-plantilla>` — Exporta `blueprints/<template>.blueprint.json` listo para importar en `portal/web` para cualquier proyecto en `templates/` o `apps/` (admite `--out`, `--no-content` y `--all`).
-- `pnpm blueprint:check` — Valida `src/blueprint.ts` en todas las plantillas de `templates/` y apps de `apps/`.
+- `pnpm blueprint:check` — Valida `blueprint` y `manifest` (`SiteManifest`) en `src/blueprint.ts` en todas las plantillas de `templates/` y apps de `apps/`.
+- `pnpm manifest:export` — Genera `blueprints/catalog.manifest.json` consolidando todos los `SiteManifest` del monorepo para aprovisionamiento automatizado en `portal/bff`.
 - `pnpm check` — TypeScript + `astro check` en todo el workspace.
 - `pnpm test` — Tests unitarios en el workspace (`@kropy/astro-kit` y `@kropy/anami-masoterapia`).
 - `pnpm build` — Build estático de todos los sitios.

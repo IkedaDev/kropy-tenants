@@ -1,0 +1,66 @@
+---
+import type { GalleryDetail, TenantCapabilities } from '@kropy/astro-kit';
+import DarkroomLightbox from '../components/DarkroomLightbox.astro';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  gallery: GalleryDetail;
+}
+
+const { gallery } = Astro.props;
+---
+
+<section class="dr-subpage-hero">
+  <div class="dr-container">
+    <a class="dr-breadcrumb" href={withBase('/galeria/')}>
+      ← Volver al portafolio
+    </a>
+    {gallery.category && <p class="dr-eyebrow">{gallery.category}</p>}
+    <h1 class="dr-section-title">{gallery.title}</h1>
+    {gallery.description && (
+      <p class="dr-contact__subtitle" style="max-width: 62ch;">
+        {gallery.description}
+      </p>
+    )}
+  </div>
+</section>
+
+<section class="dr-section">
+  <div class="dr-container">
+    <div class="dr-gallery-photos">
+      {gallery.images.map((img, index) => {
+        const isRemote = /^https?:\/\//i.test(img.url);
+        return (
+          <button
+            type="button"
+            class="dr-photo-trigger"
+            data-dr-photo-index={index}
+            aria-label={`Ampliar imagen ${index + 1}: ${img.title ?? img.alt}`}
+          >
+            <img
+              src={img.url}
+              alt={img.alt}
+              width="800"
+              height="600"
+              loading={index < 2 ? 'eager' : 'lazy'}
+              decoding="async"
+              transition:name={index === 0 ? `dr-gallery-${gallery.slug}` : undefined}
+              referrerpolicy={isRemote ? 'no-referrer' : undefined}
+            />
+            {(img.title || img.caption) && (
+              <div class="dr-photo-trigger__cap">
+                {img.title && (
+                  <strong style="display:block; color:var(--ink);">{img.title}</strong>
+                )}
+                {img.caption && <span>{img.caption}</span>}
+              </div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<DarkroomLightbox images={gallery.images} />

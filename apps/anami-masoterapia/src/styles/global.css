@@ -1,3 +1,27 @@
+/* Contrato canónico de tokens --kropy-* mapeado desde la paleta Anami */
+:root {
+  --kropy-font-sans: "Outfit", sans-serif;
+  --kropy-color-primary: var(--anami-brand-primary-dark, #9c5642);
+  --kropy-color-primary-hover: var(--anami-brand-primary-dark-hover, #7f4434);
+  --kropy-color-primary-contrast: #ffffff;
+  --kropy-color-primary-soft: #f9ebe7;
+  --kropy-color-accent: var(--anami-brand-primary, #c47f6b);
+  --kropy-color-accent-soft: #f6e7e1;
+  --kropy-color-bg: #ffffff;
+  --kropy-color-surface: #f5f0ee;
+  --kropy-color-surface-subtle: rgba(245, 240, 238, 0.55);
+  --kropy-color-border: rgba(232, 211, 205, 0.92);
+  --kropy-color-text: #4a403a;
+  --kropy-color-text-muted: #6b5f59;
+  --kropy-color-success: #1f7a5c;
+  --kropy-color-danger: #b9291f;
+  --kropy-radius-sm: 8px;
+  --kropy-radius-md: 12px;
+  --kropy-radius-lg: 22px;
+  --kropy-radius-pill: 50px;
+  --kropy-shadow-md: 0 10px 40px -10px rgba(74, 64, 58, 0.08);
+}
+
 /* Reset básico y configuración global */
 html {
   scroll-behavior: smooth; /* Para que los enlaces # se deslicen suavemente */

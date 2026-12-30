@@ -221,6 +221,9 @@ importers:
       '@kropy/astro-kit':
         specifier: workspace:*
         version: link:../../../packages/astro-kit
+      '@kropy/engine':
+        specifier: workspace:*
+        version: link:../../../packages/engine
       '@kropy/ui-blocks':
         specifier: workspace:*
         version: link:../../../packages/ui-blocks
@@ -249,6 +252,9 @@ importers:
       '@kropy/astro-kit':
         specifier: workspace:*
         version: link:../../../packages/astro-kit
+      '@kropy/engine':
+        specifier: workspace:*
+        version: link:../../../packages/engine
       '@kropy/ui-blocks':
         specifier: workspace:*
         version: link:../../../packages/ui-blocks
@@ -277,6 +283,9 @@ importers:
       '@kropy/astro-kit':
         specifier: workspace:*
         version: link:../../../packages/astro-kit
+      '@kropy/engine':
+        specifier: workspace:*
+        version: link:../../../packages/engine
       '@kropy/ui-blocks':
         specifier: workspace:*
         version: link:../../../packages/ui-blocks

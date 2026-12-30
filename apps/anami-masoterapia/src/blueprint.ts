@@ -7,6 +7,46 @@ import {
   createSeoSettingsValues,
   type GlobalSeoDefaults,
 } from '@kropy/astro-kit/seo-schema';
+import {
+  SITE_MANIFEST_SCHEMA_VERSION,
+  type SiteManifest,
+} from '@kropy/astro-kit/manifest';
+
+export const manifest: SiteManifest = {
+  schema_version: SITE_MANIFEST_SCHEMA_VERSION,
+  id: 'anami-masoterapia',
+  tier: 'enterprise',
+  package_name: '@kropy/anami-masoterapia',
+  worker_name_default: 'anami-web',
+  runtime: {
+    mode: 'hybrid-worker',
+    adapter: 'cloudflare',
+    compatibility_flags: ['nodejs_compat'],
+    build_env: [
+      'IKEDA_API_URL',
+      'IKEDA_API_KEY',
+      'IKEDA_TENANT_SLUG',
+      'IKEDA_HOTEL_CATEGORY_ID',
+      'SITE_URL',
+    ],
+    runtime_secrets: ['IKEDA_API_URL', 'IKEDA_API_KEY'],
+    ssr_endpoints: [
+      '/api/offers/quote',
+      '/api/customer-auth/*',
+      '/api/account/*',
+    ],
+  },
+  modules: {
+    supported: ['sections', 'catalog', 'offers', 'blog', 'booking', 'customer_auth'],
+    inject_routes: {},
+  },
+  slots: {},
+  themes: {
+    default: 'anami-default',
+    available: ['anami-default'],
+    supports_color_mode_toggle: false,
+  },
+};
 
 export const ANAMI_SEO_DEFAULTS: GlobalSeoDefaults = {
   siteName: 'Anami Masoterapia',

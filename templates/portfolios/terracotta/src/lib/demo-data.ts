@@ -6,7 +6,8 @@ import type {
   SiteSectionsMap,
 } from '@kropy/astro-kit';
 import { blueprint } from '../blueprint';
-import { withBase } from './base';
+import { withBase as kitWithBase } from '@kropy/astro-kit';
+const withBase = (path: string) => kitWithBase(path, import.meta.env.BASE_URL);
 
 /**
  * Derives local demo `site_sections` directly from `src/blueprint.ts` (single source of truth),

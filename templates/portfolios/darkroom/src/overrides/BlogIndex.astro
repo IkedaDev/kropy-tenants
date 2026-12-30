@@ -1,0 +1,73 @@
+---
+import type { BlogArticleSummary, TenantCapabilities } from '@kropy/astro-kit';
+import { withBase } from '../lib/ikeda';
+
+export interface Props {
+  capabilities: TenantCapabilities;
+  articles: BlogArticleSummary[];
+}
+
+const { articles } = Astro.props;
+
+function formatDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CL', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(parsed);
+}
+---
+
+<section class="dr-subpage-hero">
+  <div class="dr-container">
+    <a class="dr-breadcrumb" href={withBase('/')}>
+      ← Volver al inicio
+    </a>
+    <p class="dr-eyebrow">Diario editorial</p>
+    <h1 class="dr-section-title">Notas de cuarto oscuro</h1>
+  </div>
+</section>
+
+<section class="dr-section">
+  <div class="dr-container">
+    <div class="dr-blog-grid">
+      {articles.map((item) => {
+        const href = withBase(`/blog/${item.slug}/`);
+        const cover = item.cover_image_url;
+        const isRemote = Boolean(cover && /^https?:\/\//i.test(cover));
+        const dateLabel = formatDate(item.published_at);
+        return (
+          <a class="dr-blog-card" href={href}>
+            {cover && (
+              <div class="dr-blog-card__media">
+                <img
+                  class="dr-blog-card__img"
+                  src={cover}
+                  alt={item.title}
+                  width="800"
+                  height="500"
+                  loading="lazy"
+                  decoding="async"
+                  transition:name={`dr-blog-${item.slug}`}
+                  referrerpolicy={isRemote ? 'no-referrer' : undefined}
+                />
+              </div>
+            )}
+            <div class="dr-blog-card__body">
+              <div class="dr-blog-card__meta">
+                {item.category_name && <span>{item.category_name}</span>}
+                {dateLabel && <span>· {dateLabel}</span>}
+                <span>· {item.reading_time_minutes} min</span>
+              </div>
+              <h2 class="dr-blog-card__title">{item.title}</h2>
+              {item.excerpt && <p class="dr-blog-card__excerpt">{item.excerpt}</p>}
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+</section>

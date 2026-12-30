@@ -40,12 +40,14 @@ Esta regla aplica a **todas las plantillas comerciales y webs a medida presentes
   3. SEO global del tenant (`site_settings.values`). Para `robots`, se aplica `Boolean(routeNoindex || globalSeo.robotsNoindex)` para que un `noindex` global proteja todo el sitio.
   4. Defaults del Blueprint local (modo demo sin `IKEDA_API_KEY` o campos aún no guardados).
 
-## 5. Validación y Exportación Obligatoria
+## 5. Manifiesto de Capacidades (`export const manifest: SiteManifest`) y Validación Obligatoria
 
-- Todo cambio en `templates/` o `apps/` debe pasar `pnpm blueprint:check` (integrado en `pnpm validate` y CI), que valida tanto `sections` (incluyendo `is_structure_locked: true`) como `settings` en ambos directorios.
-- Para generar el JSON portable listo para importar en `portal/web` (Mi Sitio Web):
+- Todo `src/blueprint.ts` en `templates/` y `apps/` **DEBE** exportar además `export const manifest: SiteManifest` (importado desde `@kropy/astro-kit/manifest`), declarando `tier` (`template` | `semi-custom` | `enterprise`), `runtime.mode` (`static-only` | `hybrid-worker`), `modules.supported`, `modules.inject_routes`, `slots` y `themes`.
+- Todo cambio en `templates/` o `apps/` debe pasar `pnpm blueprint:check` (integrado en `pnpm validate` y CI), que valida `sections`, `settings` y `manifest` en ambos directorios.
+- Para generar el JSON portable listo para importar en `portal/web` (Mi Sitio Web) o el catálogo de manifiestos para `portal/bff`:
   ```bash
   pnpm blueprint:export <nombre-o-ruta> [--out ./ruta.json] [--no-content]
   pnpm blueprint:export --all [--no-content]
+  pnpm manifest:export
   ```
   Acepta nombre corto (`minimal`, `anami-masoterapia`), ruta relativa (`templates/portfolios/minimal`, `apps/anami-masoterapia`), nombre de paquete o `blueprint.template`, fallando con error claro ante cualquier ambigüedad.

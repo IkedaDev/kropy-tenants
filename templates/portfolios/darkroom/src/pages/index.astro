@@ -3,32 +3,19 @@ import { resolveSiteSeo } from '@kropy/astro-kit';
 import DarkroomAbout from '../components/DarkroomAbout.astro';
 import DarkroomBlogPreview from '../components/DarkroomBlogPreview.astro';
 import DarkroomContact from '../components/DarkroomContact.astro';
-import DarkroomFooter from '../components/DarkroomFooter.astro';
-import DarkroomHeader from '../components/DarkroomHeader.astro';
 import DarkroomHero from '../components/DarkroomHero.astro';
 import DarkroomOfferings from '../components/DarkroomOfferings.astro';
 import DarkroomPortfolioFan from '../components/DarkroomPortfolioFan.astro';
 import DarkroomLayout from '../layouts/DarkroomLayout.astro';
-import { withBase } from '../lib/base';
-import { loadDarkroomBundle } from '../lib/ikeda';
+import { deriveDarkroomView, loadCapabilities, withBase } from '../lib/ikeda';
 
-const {
-  context,
-  siteStatus,
-  siteName,
-  design,
-  globalSeo,
-  content,
-  galleries,
-  galleryStatus,
-  articles,
-  blogStatus,
-  effectiveOfferings,
-  navItems,
-} = await loadDarkroomBundle({ isHome: true });
+const capabilities = await loadCapabilities({ isHome: true });
+const { context, siteStatus, globalSeo, modules } = capabilities;
+const { content, effectiveOfferings } = deriveDarkroomView(capabilities);
 
-const hasGalleries = galleryStatus === 'ENABLED' && galleries.length > 0;
-const hasBlog = blogStatus === 'ENABLED' && articles.length > 0;
+const hasGalleries =
+  modules.gallery.status === 'ENABLED' && modules.gallery.items.length > 0;
+const hasBlog = modules.blog.status === 'ENABLED' && modules.blog.items.length > 0;
 
 const seo = resolveSiteSeo({
   siteStatus,
@@ -40,30 +27,18 @@ const seo = resolveSiteSeo({
 ---
 
 <DarkroomLayout
+  capabilities={capabilities}
   seo={seo}
-  siteStatus={siteStatus}
-  theme={design.theme}
-  faviconHref={design.faviconHref}
-  customCss={design.customCss}
-  showThemeToggle={design.showThemeToggle}
-  enableFanTilt={design.enableFanTilt}
+  overlayHeader={true}
+  currentPath={withBase('/')}
 >
-  <DarkroomHeader
-    slot="header"
-    brandPrimary={content.hero.brandPrimary}
-    brandSecondary={content.hero.brandSecondary}
-    navItems={navItems}
-    ctaLabel={content.hero.headerCtaLabel}
-    ctaHref={content.hero.headerCtaHref}
-    showThemeToggle={design.showThemeToggle}
-    overlay={true}
-    currentPath={withBase('/')}
-  />
-
   <DarkroomHero hero={content.hero} hasGalleries={hasGalleries} />
 
   {hasGalleries && (
-    <DarkroomPortfolioFan galleries={galleries} showcase={content.portfolioShowcase} />
+    <DarkroomPortfolioFan
+      galleries={modules.gallery.items}
+      showcase={content.portfolioShowcase}
+    />
   )}
 
   {effectiveOfferings.length > 0 && (
@@ -72,14 +47,7 @@ const seo = resolveSiteSeo({
 
   {content.about && <DarkroomAbout about={content.about} />}
 
-  {hasBlog && <DarkroomBlogPreview articles={articles} maxItems={2} />}
+  {hasBlog && <DarkroomBlogPreview articles={modules.blog.items} maxItems={2} />}
 
   {content.contact && <DarkroomContact contact={content.contact} />}
-
-  <DarkroomFooter
-    slot="footer"
-    siteName={siteName}
-    navItems={navItems}
-    anchorId={content.contact ? undefined : 'contacto'}
-  />
 </DarkroomLayout>

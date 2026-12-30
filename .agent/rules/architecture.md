@@ -1,10 +1,11 @@
 # Arquitectura del Monorepo `kropy-tenants`
 
-## 1. Carriles de Ejecución
+## 1. Clasificación Formal de Sitios y Carriles de Ejecución
 
-- **Fase 1 (`templates/base` — `@kropy/site-base`):** Plantilla oficial Astro SSG parametrizada por variables de entorno y desplegada en $N$ proyectos independientes de Cloudflare Workers Static Assets (`--name <worker-name>`).
-- **Fase 2 (`apps/*`):** Sitios públicos a medida (ej. `apps/anami-masoterapia`, `apps/ikedadev-portfolio`) que comparten `@kropy/astro-kit` y `@kropy/ui-blocks`.
-- **Fase 3 (`apps/edge-engine` — futuro, no implementar aún):** Worker SSR multi-tenant que resolverá tenants por `Host` + Cloudflare KV reutilizando exactamente los mismos paquetes compartidos sin reescrituras.
+- **Estándar (`tier: 'template'` en `templates/*` y `templates/*/*`):** 100% conducidas por `@kropy/engine` (`kropyIntegration()`, `createSiteLoader()`, `<KropyDocument>`, `src/overrides/`). Niveladas en Astro 7 (`catalog:`).
+- **Semi-custom (`tier: 'semi-custom'` en `apps/*`):** Portada y layout propios bajo *Contract-Driven Shell*: tokens canónicos `--kropy-*`, puntos de montaje `<KropySlot name="..." />`, rutas de módulos inyectadas por `kropyIntegration()`, y escape hatch en `src/overrides/`.
+- **Enterprise (`tier: 'enterprise'` en `apps/*`, ej. `apps/anami-masoterapia`):** Mantiene su BFF privado y rutas propias (ej. Customer Auth B2C), adoptando Astro 7 (`catalog:`), `@kropy/astro-kit/cloudflare`, tokens canónicos `--kropy-*` y `export const manifest: SiteManifest`.
+- **Fase 3 (`apps/edge-engine` — futuro, no implementar aún):** Worker SSR multi-tenant que resolverá tenants por `Host` + Cloudflare KV reutilizando `resolveTenantCapabilities()` de `@kropy/astro-kit` sin estado global.
 
 ## 2. Inyección Estricta de Dependencias en `@kropy/astro-kit` (Clave para Fase 3)
 
