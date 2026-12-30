@@ -15,6 +15,10 @@
     "./offers": {
       "types": "./src/offers.ts",
       "default": "./src/offers.ts"
+    },
+    "./cloudflare": {
+      "types": "./src/cloudflare.ts",
+      "default": "./src/cloudflare.ts"
     }
   },
   "scripts": {

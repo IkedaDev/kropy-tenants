@@ -1,0 +1,103 @@
+---
+import { withBase, type TenantCapabilities } from '@kropy/astro-kit';
+import { BlogList, ContactSection, GalleryGrid, ServicesGrid } from '@kropy/ui-blocks';
+
+export interface Props {
+  /** Named slot declared in the site's `manifest.slots` (e.g. `after-services`, `before-contact`). */
+  name: string;
+  capabilities: TenantCapabilities;
+  /** Optional explicit slot-to-block mapping (overrides `manifest.slots`). */
+  slots?: Record<string, string[]>;
+  /** Optional custom block components keyed by block id (e.g. `{ 'blog-preview': CustomBlogPreview }`). */
+  blocks?: Record<string, any>;
+  /** Optional base URL for internal links (defaults to `import.meta.env.BASE_URL`). */
+  baseUrl?: string;
+}
+
+const {
+  name,
+  capabilities,
+  slots,
+  blocks = {},
+  baseUrl = import.meta.env.BASE_URL || '/',
+} = Astro.props;
+
+const isSuspended = capabilities.siteStatus?.suspended === true;
+const blockIds = isSuspended ? [] : (slots?.[name] ?? []);
+const allowHttpUrls = capabilities.context.allowHttpUrls === true;
+const activeBlog =
+  capabilities.modules.blog.status === 'ENABLED' && capabilities.modules.blog.items.length > 0;
+const activeGallery =
+  capabilities.modules.gallery.status === 'ENABLED' &&
+  capabilities.modules.gallery.items.length > 0;
+const activeCatalog =
+  capabilities.modules.catalog.status === 'ENABLED' &&
+  capabilities.modules.catalog.items.length > 0;
+const activeContact = Boolean(capabilities.modules.sections.data.contact);
+---
+
+{
+  blockIds.map((blockId) => {
+    const CustomBlock = blocks[blockId];
+    if (CustomBlock) {
+      return <CustomBlock capabilities={capabilities} baseUrl={baseUrl} />;
+    }
+
+    if (blockId === 'gallery-preview' && activeGallery) {
+      return (
+        <GalleryGrid
+          id="galeria"
+          eyebrow="Galería"
+          title="Nuestro trabajo"
+          galleries={capabilities.modules.gallery.items}
+          basePath={withBase('/galeria', baseUrl)}
+          allowHttpUrls={allowHttpUrls}
+        />
+      );
+    }
+
+    if (blockId === 'blog-preview' && activeBlog) {
+      return (
+        <BlogList
+          id="blog"
+          eyebrow="Editorial"
+          title="Últimas publicaciones"
+          articles={capabilities.modules.blog.items.slice(0, 3)}
+          basePath={withBase('/blog', baseUrl)}
+          allowHttpUrls={allowHttpUrls}
+        />
+      );
+    }
+
+    if (blockId === 'catalog-preview' && activeCatalog) {
+      return (
+        <ServicesGrid
+          id="servicios"
+          eyebrow="Catálogo"
+          title="Nuestros servicios"
+          items={capabilities.modules.catalog.items}
+          offers={capabilities.modules.offers.items}
+          allowHttpUrls={allowHttpUrls}
+        />
+      );
+    }
+
+    if (blockId === 'contact-section' && activeContact) {
+      const contact = capabilities.modules.sections.data.contact;
+      return (
+        <ContactSection
+          id="contacto"
+          title={contact?.title || 'Contacto'}
+          email={typeof contact?.content?.email === 'string' ? contact.content.email : undefined}
+          phone={typeof contact?.content?.phone === 'string' ? contact.content.phone : undefined}
+          address={
+            typeof contact?.content?.address === 'string' ? contact.content.address : undefined
+          }
+          allowHttpUrls={allowHttpUrls}
+        />
+      );
+    }
+
+    return null;
+  })
+}

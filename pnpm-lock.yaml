@@ -141,6 +141,28 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(happy-dom@17.6.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
 
+  packages/engine:
+    dependencies:
+      '@astrojs/sitemap':
+        specifier: 'catalog:'
+        version: 3.7.8
+      '@kropy/astro-kit':
+        specifier: workspace:*
+        version: link:../astro-kit
+      '@kropy/ui-blocks':
+        specifier: workspace:*
+        version: link:../ui-blocks
+    devDependencies:
+      astro:
+        specifier: 'catalog:'
+        version: 7.5.2(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(happy-dom@17.6.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(sass-embedded@1.109.0)(sass@1.109.0)(yaml@2.9.1))
+
   packages/ui-blocks:
     dependencies:
       '@kropy/astro-kit':

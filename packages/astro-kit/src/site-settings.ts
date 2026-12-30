@@ -191,18 +191,90 @@ export function resolveSiteSettings(
   return resolved;
 }
 
+export interface CanonicalThemeVarsInput {
+  primaryColor?: string | null;
+  accentColor?: string | null;
+  backgroundColor?: string | null;
+  /** Optional extra CSS custom properties (e.g. template-local aliases). */
+  extraVars?: Record<string, string | null | undefined>;
+}
+
+/**
+ * Builds canonical `--kropy-color-*` CSS custom properties from validated hex
+ * tenant colors, automatically deriving `-hover` and `-soft` interactive states.
+ */
+export function buildCanonicalThemeVars(
+  input: CanonicalThemeVarsInput,
+): Record<string, string> {
+  const vars: Record<string, string> = {};
+  const primary = sanitizeHexColor(input.primaryColor);
+  const accent = sanitizeHexColor(input.accentColor);
+  const bg = sanitizeHexColor(input.backgroundColor);
+
+  if (primary) {
+    vars['--kropy-color-primary'] = primary;
+    vars['--kropy-color-primary-hover'] = `color-mix(in srgb, ${primary} 85%, #000000)`;
+    vars['--kropy-color-primary-soft'] = `color-mix(in srgb, ${primary} 14%, transparent)`;
+  }
+
+  if (accent) {
+    vars['--kropy-color-accent'] = accent;
+    vars['--kropy-color-accent-hover'] = `color-mix(in srgb, ${accent} 85%, #000000)`;
+    vars['--kropy-color-accent-soft'] = `color-mix(in srgb, ${accent} 14%, transparent)`;
+  }
+
+  if (bg) {
+    vars['--kropy-color-bg'] = bg;
+  }
+
+  if (input.extraVars) {
+    for (const [key, value] of Object.entries(input.extraVars)) {
+      if (typeof value === 'string' && value.trim()) {
+        vars[key] = value.trim();
+      }
+    }
+  }
+
+  return vars;
+}
+
 /**
  * Builds a safe `<style>` CSS rule declaring validated CSS Custom Properties.
- * Uses high-specificity default selector `:root, :root[data-theme], :root[data-color-mode]`
- * so tenant overrides are never shadowed by preset theme selectors in `tokens.css` or `editorial.css`.
+ * Uses high-specificity default selector `html:root[data-theme][data-color-mode], html:root[data-theme], html:root`
+ * so tenant overrides are never shadowed by preset theme selectors.
+ *
+ * When canonical `--kropy-color-primary` or `--kropy-color-accent` is provided as a valid hex color
+ * and its `-hover` / `-soft` tokens are omitted, they are derived automatically via `color-mix()`.
  */
 export function buildSafeCssVarsRule(
   vars: Record<string, string | null | undefined>,
   selector: string = DEFAULT_CSS_VARS_SELECTOR,
 ): string | null {
+  const expanded: Record<string, string | null | undefined> = { ...vars };
+
+  const primaryHex = sanitizeHexColor(expanded['--kropy-color-primary']);
+  if (primaryHex) {
+    if (!expanded['--kropy-color-primary-hover']) {
+      expanded['--kropy-color-primary-hover'] = `color-mix(in srgb, ${primaryHex} 85%, #000000)`;
+    }
+    if (!expanded['--kropy-color-primary-soft']) {
+      expanded['--kropy-color-primary-soft'] = `color-mix(in srgb, ${primaryHex} 14%, transparent)`;
+    }
+  }
+
+  const accentHex = sanitizeHexColor(expanded['--kropy-color-accent']);
+  if (accentHex) {
+    if (!expanded['--kropy-color-accent-hover']) {
+      expanded['--kropy-color-accent-hover'] = `color-mix(in srgb, ${accentHex} 85%, #000000)`;
+    }
+    if (!expanded['--kropy-color-accent-soft']) {
+      expanded['--kropy-color-accent-soft'] = `color-mix(in srgb, ${accentHex} 14%, transparent)`;
+    }
+  }
+
   const declarations: string[] = [];
 
-  for (const [name, rawValue] of Object.entries(vars)) {
+  for (const [name, rawValue] of Object.entries(expanded)) {
     if (!CSS_VAR_NAME_REGEX.test(name)) continue;
     if (typeof rawValue !== 'string') continue;
     const trimmed = rawValue.trim();
